@@ -88,12 +88,12 @@ export async function proxy(request: NextRequest) {
     return res;
   }
   if (!claims) return isPublic(path) ? response : redirectTo("/login", true);
-  if (path === "/welcome") return redirectTo("/");
-
   const onboarded = Boolean(claims.user_metadata?.handle);
-  if (path === "/login") return redirectTo(onboarded ? "/" : "/onboarding");
+  // Signed-in home is Daily progress. The old Overview page is gone.
+  if (path === "/welcome" || (onboarded && path === "/")) return redirectTo(onboarded ? "/progress" : "/onboarding");
+  if (path === "/login") return redirectTo(onboarded ? "/progress" : "/onboarding");
   if (!onboarded && path !== "/onboarding" && !path.startsWith("/auth")) return redirectTo("/onboarding");
-  if (onboarded && path === "/onboarding") return redirectTo("/");
+  if (onboarded && path === "/onboarding") return redirectTo("/progress");
 
   return response;
 }

@@ -4,16 +4,16 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useMotionTemplate, useScroll, useTransform } from "motion/react";
 import { useReduced } from "./motion-bits";
 
-const VALUES = [0, 125_000, 250_000, 375_000, 500_000];
+const VALUES = [0, 250_000, 375_000, 500_000];
 const label = (v: number) => (v >= 500_000 ? "500K" : v < 500 ? "0" : `${Math.round(v / 1000)}K`);
 
 /** Where the milestones sit: as scroll progress, and as a fraction of the line's length. */
 type Stops = { scroll: number[]; line: number[] };
-const EVEN: Stops = { scroll: [0, 0.25, 0.5, 0.75, 1], line: [0, 0.25, 0.5, 0.75, 1] };
+const EVEN: Stops = { scroll: [0, 0.33, 0.66, 1], line: [0, 0.33, 0.66, 1] };
 
 /**
  * The page's one idea: a line that fills from 0 to 500K as you scroll. Each milestone is measured
- * so the line and the counter reach exactly 125K, 250K and 375K as that section meets mid-screen.
+ * so the line and the counter reach exactly 250K and 375K as that section meets mid-screen.
  */
 export function RaceTrack({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);

@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
-import { Bot, ChartSpline, CirclePlus, LayoutGrid, Share2, Trophy, type LucideIcon } from "lucide-react";
+import { Bot, ChartSpline, CirclePlus, Share2, Trophy, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type NavItem = { href: string; label: string; short: string; icon: LucideIcon; badge?: boolean };
 
 export const NAV: NavItem[] = [
-  { href: "/", label: "Overview", short: "Overview", icon: LayoutGrid },
   { href: "/progress", label: "Daily progress", short: "Log", icon: CirclePlus },
   { href: "/analytics", label: "Analytics", short: "Analytics", icon: ChartSpline },
   { href: "/leaderboard", label: "Leaderboard", short: "Ranks", icon: Trophy },
@@ -71,9 +70,9 @@ export function SidebarNav({ section, connectBadge = false }: SidebarProps) {
 }
 
 // Share is the main action, so it sits in the middle. Connect lives in the account menu.
-const PHONE_TABS = ["/", "/progress", "/share", "/analytics", "/leaderboard"];
+const PHONE_TABS = ["/progress", "/analytics", "/share", "/leaderboard"];
 
-/** Phone tabs: four quiet ones around one lime Share button. */
+/** Phone tabs: three quiet ones around one lime Share button. */
 export function BottomNav() {
   const isActive = useActive();
   return (
@@ -81,7 +80,7 @@ export function BottomNav() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-surface-lowest/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5">
+      <ul className="mx-auto grid max-w-md grid-cols-4">
         {PHONE_TABS.map((tab) => NAV.find((n) => n.href === tab)!).map(({ href, short, icon: Icon }) => {
           const active = isActive(href);
           if (href === "/share") {

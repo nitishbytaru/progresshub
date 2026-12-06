@@ -21,7 +21,7 @@ export default function GlobalNotFound() {
           actions={
             <>
               <Link href="/" className={statusAction.primary}>
-                Go to Overview
+                Go home
               </Link>
               <Link href="/leaderboard" className={statusAction.secondary}>
                 See the leaderboard

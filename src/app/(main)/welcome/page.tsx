@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BellRing, PenLine, Trophy } from "lucide-react";
 import { BrandMark } from "@/components/shell/brand";
-import { CountUp, HeroScreen, MotionRoot, Reveal, ScreenFrame, TypedLog, WipeIn } from "@/components/landing/motion-bits";
+import { HeroScreen, MotionRoot, Reveal, ScreenFrame, TypedLog, WipeIn } from "@/components/landing/motion-bits";
 import { RaceTrack, Stop } from "@/components/landing/race-track";
 import { ScoreCheck, ScoreCheckButton } from "@/components/landing/score-check";
 import { FinishMark, PhoneChat } from "@/components/landing/telegram-finale";
@@ -38,12 +38,6 @@ function Lede({ short, children }: { short: string; children: React.ReactNode })
     </p>
   );
 }
-
-const STATS = [
-  { label: "Total", node: <CountUp to={146444} className="text-foreground" /> },
-  { label: "7-day pace", node: <CountUp to={5028} prefix="+" className="text-foreground" /> },
-  { label: "500K estimate", node: <span className="text-primary">Jan 18</span> },
-];
 
 const BOT = [
   { icon: BellRing, label: "Nudge", tags: ["missed days"], meaning: "A reminder on days you haven't logged" },
@@ -96,47 +90,20 @@ export default function WelcomePage() {
               </Link>
             </Reveal>
             <div className="mt-16 lg:mt-20">
-              <HeroScreen name="overview" alt="The progresshub Overview, showing total impressions, pace and the road to 500,000" priority />
-            </div>
-          </section>
-
-          {/* Overview */}
-          <section className="relative pb-28 lg:pb-40">
-            <Stop value="125K" />
-            <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
-              <Reveal>
-                <h2 className={heading}>Know exactly where you stand.</h2>
-                <Lede short="Your total, pace and estimated 500K date.">Overview turns your logs into a total, a pace and an estimated date for 500K. It&apos;s an estimate, and it updates with every log.</Lede>
-              </Reveal>
-              <Reveal delay={0.1}>
-                <dl className="divide-y divide-hairline rounded-2xl border border-border">
-                  {STATS.map(({ label, node }) => (
-                    <div key={label} className="flex items-center justify-between gap-4 px-5 py-4">
-                      <dt className="text-sm font-semibold text-muted-foreground">{label}</dt>
-                      <dd className="font-mono text-3xl font-semibold tracking-[-0.03em]">{node}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="mt-2 text-right font-mono text-xs text-subtle">from a real account</p>
-              </Reveal>
+              <HeroScreen name="progress" alt="The Daily progress page, with the log box, gain for the day and a calendar of logged days" priority />
             </div>
           </section>
 
           {/* Daily progress */}
           <section className="relative pb-28 lg:pb-40">
             <Stop value="250K" />
-            <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
-              <Reveal>
-                <h2 className={heading}>One number a day.</h2>
-                <Lede short="Copy it from X analytics. Ten seconds.">Copy your total from X analytics and log it. It takes ten seconds, and it never touches your X account.</Lede>
-                <div className="mt-8 max-w-sm">
-                  <TypedLog />
-                </div>
-              </Reveal>
-              <Reveal delay={0.1}>
-                <ScreenFrame name="progress" alt="The Daily progress page, with the log box, gain for the day and a calendar of logged days" />
-              </Reveal>
-            </div>
+            <Reveal className="max-w-xl">
+              <h2 className={heading}>One number a day.</h2>
+              <Lede short="Copy it from X analytics. Ten seconds.">Copy your total from X analytics and log it. It takes ten seconds, and it never touches your X account.</Lede>
+              <div className="mt-8 max-w-sm">
+                <TypedLog />
+              </div>
+            </Reveal>
           </section>
 
           {/* Leaderboard */}
