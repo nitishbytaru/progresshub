@@ -155,18 +155,6 @@ export async function getCustomFoods(): Promise<CustomFood[]> {
   }));
 }
 
-export type FitDay = { day: string; water_ml: number; sleep_h: number | null; steps: number | null; note: string | null };
-
-export async function getFitDays(from: string, to: string): Promise<FitDay[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("fit_days").select("day, water_ml, sleep_h, steps, note").gte("day", from).lte("day", to).order("day");
-  if (error) {
-    if (missingTable(error)) return [];
-    throw error;
-  }
-  return (data ?? []).map((r) => ({ day: r.day, water_ml: r.water_ml, sleep_h: r.sleep_h === null ? null : Number(r.sleep_h), steps: r.steps, note: r.note }));
-}
-
 /** Your own exercises, oldest first (so each keeps its colour). Empty until the table exists. */
 export async function getCustomExercises(): Promise<CustomExerciseRow[]> {
   const supabase = await createClient();

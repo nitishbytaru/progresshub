@@ -70,30 +70,6 @@ export async function deleteSet(id: string): Promise<SetResult> {
   return { ok: true };
 }
 
-/** Minutes asleep from bedtime to wake-up ("23:30" → "07:00" = 450), crossing midnight when needed. */
-function sleepMinutes(bed: string, wake: string): number | null {
-  const t = (v: string) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? Number(v.slice(0, 2)) * 60 + Number(v.slice(3)) : null);
-  const b = t(bed);
-  const w = t(wake);
-  if (b === null || w === null) return null;
-  return ((w - b + 1440) % 1440) || 1440;
-}
-
-/** Last night's sleep from bedtime and wake-up time. Saves only sleep (steps stay as they were). */
-export async function setSleep(day: string, times: { bed: string; wake: string }): Promise<SetResult & { hours?: number }> {
-  const mins = sleepMinutes(String(times.bed ?? ""), String(times.wake ?? ""));
-  if (mins === null) return { error: "Pick a bedtime and a wake-up time." };
-  if (mins < 30 || mins > 16 * 60) return { error: "That's not a night's sleep: check the times (30 min to 16 h)." };
-  const hours = Math.round((mins / 60) * 10) / 10;
-  const { supabase, user, dayError } = await ctx(day);
-  if (!user) return { error: "Your session expired. Sign in again." };
-  if (dayError) return { error: dayError };
-  const { error } = await supabase.from("fit_days").upsert({ user_id: user.id, day, sleep_h: hours, updated_at: new Date().toISOString() }, { onConflict: "user_id,day" });
-  if (error) return fail(error.code);
-  revalidatePath("/fit", "layout");
-  return { ok: true, hours };
-}
-
 export type ExerciseResult = { error?: string; exercise?: { id: string; name: string; muscle: Muscle; bodyweight: boolean } };
 
 /** Save your own exercise (anything missing from the built-in list). */

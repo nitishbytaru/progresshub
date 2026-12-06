@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { hostKind, productOrigins } from "@/lib/hosts";
 import { COOKIE_OPTIONS, SUPABASE_KEY, SUPABASE_URL, hasSupabaseEnv } from "@/lib/supabase/env";
 
 const PUBLIC_PATHS = ["/login", "/auth", "/welcome"];
@@ -48,10 +49,28 @@ export async function proxy(request: NextRequest) {
     return res;
   };
 
-  // fit.progresshub.space (fit.localhost in dev) is the Fitness app: same account, its own /fit route tree.
-  // Sign-in reuses the main /login and /auth pages on this host; everything else is served from /fit.
-  const host = (request.headers.get("host") ?? "").toLowerCase();
-  if (host.startsWith("fit.")) {
+  // progresshub.space is the chooser. x.progresshub.space is the impressions app.
+  // fit.progresshub.space (fit.localhost in dev) is the Fitness app.
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
+  const kind = hostKind(host);
+  if (kind !== "hub" && (path === "/hub" || path.startsWith("/hub/"))) {
+    return NextResponse.rewrite(new URL("/404-no-route", request.url));
+  }
+  if (kind === "hub") {
+    if (path === "/" || path === "/welcome") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/hub";
+      const res = NextResponse.rewrite(url);
+      response.cookies.getAll().forEach((c) => res.cookies.set(c));
+      return res;
+    }
+    // Every other apex URL keeps going to the X app, the way the domain redirect did.
+    const dest = new URL(path + request.nextUrl.search, productOrigins(host).x);
+    const res = NextResponse.redirect(dest, 308);
+    response.cookies.getAll().forEach((c) => res.cookies.set(c));
+    return res;
+  }
+  if (kind === "fit") {
     const rewriteTo = (to: string) => {
       const url = request.nextUrl.clone();
       url.pathname = to;

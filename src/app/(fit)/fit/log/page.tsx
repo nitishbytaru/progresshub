@@ -3,20 +3,17 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import {
   getCustomExercises,
-  getFitDays,
   getProfile,
   getSets,
   getWeights,
   trainerReady,
 } from "@/lib/fit";
 import { LogFlow } from "@/components/fit/log-flow";
-import { LogHistory } from "@/components/fit/log-history";
 import { LogStage } from "@/components/fit/log-stage";
-import { RecoveryButton } from "@/components/fit/recovery-dialog";
 import { SetLogger } from "@/components/fit/set-logger";
 import type { FlowGoal } from "@/lib/fit-mascot";
 import { e1rm } from "@/lib/fit-exercises";
-import { addDays, weekStart } from "@/lib/fit-stats";
+import { addDays } from "@/lib/fit-stats";
 import { UNIT_COOKIE, isUnit } from "@/lib/fit-units";
 
 const isGoal = (v: unknown): v is FlowGoal => v === "lose" || v === "maintain" || v === "gain";
@@ -57,10 +54,9 @@ async function Logger() {
   const goal = profile?.goal ?? (isGoal(cookieGoal) ? cookieGoal : null);
   const saved = jar.get(UNIT_COOKIE)?.value;
   const unit = isUnit(saved) ? saved : "kg";
-  const [sets, history, extras, ready, customEx] = await Promise.all([
+  const [sets, history, ready, customEx] = await Promise.all([
     getSets(today, today),
     getSets(addDays(today, -365), addDays(today, -1)),
-    getFitDays(today, today),
     trainerReady(),
     getCustomExercises(),
   ]);
@@ -76,22 +72,11 @@ async function Logger() {
       )),
   );
   const todayLog = logs.find((l) => l.day === today);
-  // Two panes: the load-the-bar flow with the week beside it, and (sliding in on "Log sets") the sets logger.
   return (
     <LogStage
       heading={HEADING}
       gymToday={Boolean(todayLog?.gym)}
-      actions={<RecoveryButton day={today} sleep={extras[0]?.sleep_h ?? null} />}
-      weigh={
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-start md:gap-6 lg:gap-10">
-        <div className="min-w-0 md:col-span-7">
-          <LogFlow inline data={{ today, logs, gymBefore, unit, goal, goalFromProfile: Boolean(profile) }} />
-        </div>
-        <div className="min-w-0 md:col-span-5">
-          <LogHistory logs={logs} today={today} unit={unit} goal={goal} week={Array.from({ length: 7 }, (_, i) => addDays(weekStart(today), i))} />
-        </div>
-      </div>
-      }
+      weigh={<LogFlow inline data={{ today, logs, gymBefore, unit, goal, goalFromProfile: Boolean(profile) }} />}
       sets={
         ready ? (
           <SetLogger

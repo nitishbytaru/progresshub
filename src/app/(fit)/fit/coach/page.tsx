@@ -74,7 +74,7 @@ async function Coach() {
     line = `Today is ${musclesText(todayDay.muscles)}. Warm up, then go load the bar.`;
     mood = "flex";
   } else {
-    line = "Rest day today. Recovery builds the muscle. Let's sort your meals.";
+    line = "Rest day today. Let's sort your meals.";
     mood = "sleepy";
   }
 

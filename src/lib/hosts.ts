@@ -1,0 +1,25 @@
+/** Which product a request host belongs to. The apex is the chooser; the apps live on subdomains. */
+
+export type HostKind = "hub" | "fit" | "x";
+
+export function hostname(hostHeader: string) {
+  return hostHeader.toLowerCase().split(":")[0] ?? "";
+}
+
+export function hostKind(hostHeader: string): HostKind {
+  const name = hostname(hostHeader);
+  if (name.startsWith("fit.")) return "fit";
+  if (name === "progresshub.space" || name === "www.progresshub.space" || name === "progresshub.localhost") return "hub";
+  return "x";
+}
+
+/** Absolute origins for the two products, matching the host the visitor is on. */
+export function productOrigins(hostHeader: string) {
+  const name = hostname(hostHeader);
+  const local = name === "localhost" || name === "127.0.0.1" || name.endsWith(".localhost");
+  if (local) {
+    const port = hostHeader.split(":")[1] || "3000";
+    return { x: `http://x.localhost:${port}`, fit: `http://fit.localhost:${port}` };
+  }
+  return { x: "https://x.progresshub.space", fit: "https://fit.progresshub.space" };
+}

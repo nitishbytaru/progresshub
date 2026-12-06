@@ -10,7 +10,7 @@ import {
   useTransition,
   type CSSProperties,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AnimatePresence,
   animate,
@@ -121,6 +121,7 @@ export function LogFlow({
   inline?: boolean;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const reduce = useReducedMotion();
   const { today, logs } = data;
   const byDay = useMemo(() => new Map(logs.map((l) => [l.day, l])), [logs]);
@@ -257,6 +258,19 @@ export function LogFlow({
   useEffect(() => {
     pickRef.current = pickDay;
   });
+  // Home's This week card links here with ?d= so that day opens on the weight step.
+  const jumped = useRef(false);
+  useEffect(() => {
+    if (!inline || jumped.current) return;
+    const d = searchParams.get("d");
+    if (!d || d > today || d < addDays(today, -365)) return;
+    jumped.current = true;
+    setDone("no");
+    setErr(null);
+    pickRef.current(d);
+    setDir(1);
+    setStep(1);
+  }, [inline, searchParams, today]);
   useEffect(() => {
     if (!inline) return;
     const onPick = (e: Event) => {
@@ -1035,7 +1049,7 @@ export function LogFlow({
                         {
                           v: false,
                           label: "Rest day",
-                          sub: "Recovery counts",
+                          sub: "No gym today",
                           Icon: Moon,
                         },
                       ].map(({ v, label, sub, Icon }) => {

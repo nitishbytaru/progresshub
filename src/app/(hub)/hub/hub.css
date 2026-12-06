@@ -1,0 +1,50 @@
+/* Doorway between the two products. Each half keeps that product's own colours. */
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-jakarta);
+  --font-display: var(--font-barlow);
+  --color-night: #0b0b0c;
+  --color-lime: #c8f432;
+  --color-rubber: #141414;
+  --color-chalk: #f4f4f2;
+  --color-chalk-dim: #a3a39e;
+  --color-seam: #2a2a2c;
+}
+
+html {
+  background: #0b0b0c;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-jakarta), sans-serif;
+  background: #0b0b0c;
+}
+
+::selection {
+  background: #c8f432;
+  color: #0b0b0c;
+}
+
+.hub-fit ::selection {
+  background: #f4f4f2;
+  color: #141414;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hub-line {
+    transform-origin: left center;
+    animation: hub-load 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes hub-load {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

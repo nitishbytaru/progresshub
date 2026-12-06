@@ -33,7 +33,7 @@ type Last = Record<string, { reps: number; weight_kg: number }>;
 /**
  * Today's lifting. Pick a group and exercise; reps and weight start from your last set of it.
  * Every set slides a plate onto the sleeve (the clank); "same again" repeats the last one; deletes
- * can be undone for a few seconds. (Recovery lives in its own dialog on the Log page.)
+ * can be undone for a few seconds.
  */
 export function SetLogger({
   day,
