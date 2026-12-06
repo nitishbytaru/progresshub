@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
 import { Tri, goalDir, type GoalDir } from "./tri";
 import { MotionConfig, motion } from "motion/react";
 import { Pencil, Plus } from "lucide-react";
@@ -37,8 +38,9 @@ function dayStreak(has: (d: string) => boolean, today: string) {
  * (sliced into the muscles trained, rubber on rest days) under a trace of the week's weigh-ins; empty
  * pegs wait to be logged. Tapping a day loads it into the flow to log or edit. The last seven weigh-ins follow.
  */
-export function LogHistory({ logs, today, week, unit, goal = null }: { logs: FitLog[]; today: string; week: string[]; unit: Unit; goal?: string | null }) {
+export function LogHistory({ logs, today, week, unit, goal = null, mode = "edit" }: { logs: FitLog[]; today: string; week: string[]; unit: Unit; goal?: string | null; mode?: "edit" | "home" }) {
   const dir = goalDir(goal);
+  const router = useRouter();
   const [picked, setPicked] = useState<string | null>(null);
   const byDay = new Map(logs.map((l) => [l.day, l]));
   const weekLogs = week.flatMap((d) => byDay.get(d) ?? []);
@@ -63,12 +65,13 @@ export function LogHistory({ logs, today, week, unit, goal = null }: { logs: Fit
 
   const pick = (d: string) => {
     setPicked(d);
-    editDayInFlow(d);
+    if (mode === "home") router.push(`/log?d=${d}`);
+    else editDayInFlow(d);
   };
 
   return (
     <MotionConfig reducedMotion="user">
-      <section aria-label="This week" className="card-in divide-y divide-outline-variant rounded-2xl border border-outline-variant bg-surface md:sticky md:top-6" style={{ ["--card-i" as string]: 1 }}>
+      <section aria-label="This week" className={`card-in divide-y divide-outline-variant rounded-2xl border border-outline-variant bg-surface ${mode === "home" ? "md:col-span-12" : "md:sticky md:top-6"}`} style={{ ["--card-i" as string]: 1 }}>
         <div className="flex flex-col gap-5 p-5 sm:p-6">
           <div className="flex items-baseline justify-between">
             <span className={rim}>This week</span>

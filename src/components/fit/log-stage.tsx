@@ -20,15 +20,12 @@ export function LogStage({
   weigh,
   sets,
   gymToday,
-  actions,
 }: {
   heading: ReactNode;
   weigh: ReactNode;
   sets: ReactNode | null;
   /** Today is logged as a gym day: only then can sets be logged (rest days hide "Log sets"). */
   gymToday: boolean;
-  /** Always-on buttons beside "Log sets" (e.g. Recovery). */
-  actions?: ReactNode;
 }) {
   const reduce = useReducedMotion();
   const [picked, setPicked] = useState<View>("weigh");
@@ -68,7 +65,6 @@ export function LogStage({
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pt-6 pb-6 sm:pt-10 lg:pb-8">
             {heading}
             <div className="mb-1 flex flex-wrap items-center gap-2">
-            {actions}
             {canSets && (
               <motion.button
                 type="button"

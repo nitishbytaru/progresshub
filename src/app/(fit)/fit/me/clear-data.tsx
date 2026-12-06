@@ -14,13 +14,13 @@ const KINDS: { key: keyof FitDataCounts; label: string; icon: LucideIcon; aria: 
   { key: "weighIns", label: "Weigh-ins", icon: Scale, aria: "weigh-ins" },
   { key: "sets", label: "Sets", icon: Dumbbell, aria: "workout sets" },
   { key: "meals", label: "Meals", icon: Utensils, aria: "food entries" },
-  { key: "days", label: "Days", icon: Moon, aria: "sleep, steps and water days" },
+  { key: "days", label: "Days", icon: Moon, aria: "steps and water days" },
   { key: "foods", label: "Foods", icon: ChefHat, aria: "custom foods" },
 ];
 
 const EASE = [0.2, 0.9, 0.25, 1] as const;
 
-/** Wipes fit logs only (weigh-ins, sets, food, sleep/steps, custom foods). Profile and X progress stay. */
+/** Wipes fit logs only (weigh-ins, sets, food, steps and water, custom foods). Profile and X progress stay. */
 export function ClearFitData({ counts }: { counts: FitDataCounts }) {
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
