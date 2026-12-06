@@ -16,7 +16,7 @@ const barlow = Barlow_Condensed({
 
 export const metadata: Metadata = {
   title: { default: "progresshub fit", template: "%s · progresshub fit" },
-  description: "Log your body weight every day and watch the trend.",
+  description: "Weigh in, train, and eat. The week loads onto one bar.",
 };
 
 export const viewport: Viewport = {
