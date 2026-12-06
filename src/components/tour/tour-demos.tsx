@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
-import { animate, motion, useMotionValue, useTransform } from "motion/react";
+import { motion } from "motion/react";
 import { BellRing, Check } from "lucide-react";
 import { useReduced } from "@/components/landing/motion-bits";
 
@@ -42,36 +41,6 @@ export function LogDemo() {
       <Track>
         <motion.div className="h-full bg-primary" {...loop({ width: ["0%", "0%", "42%", "42%"] }, [0, 0.62, 0.86, 1])} />
       </Track>
-    </div>
-  );
-}
-
-export function OverviewDemo() {
-  const reduced = useReduced();
-  const loop = useLoop();
-  const value = useMotionValue(146_444);
-  const text = useTransform(value, (v) => Math.round(v).toLocaleString("en-US"));
-
-  useEffect(() => {
-    if (reduced) return;
-    const controls = animate(value, [0, 146_444], { duration: 2.2, ease: "easeOut", repeat: Infinity, repeatType: "loop", repeatDelay: 2.1 });
-    return () => controls.stop();
-  }, [reduced, value]);
-
-  return (
-    <div className="flex h-full flex-col justify-center gap-3 px-4">
-      <motion.span className="font-mono text-3xl font-semibold tracking-[-0.03em] tabular-nums">{text}</motion.span>
-      <Track>
-        <motion.div className="h-full bg-primary" {...loop({ width: ["0%", "29%", "29%"] }, [0, 0.5, 1])} />
-      </Track>
-      <div className="flex justify-end">
-        <motion.span
-          className="rounded-md border-2 border-tour px-2 py-0.5 font-mono text-xs font-semibold"
-          {...loop({ opacity: [0, 0, 1, 1], scale: [0.7, 0.7, 1, 1] }, [0, 0.52, 0.66, 1])}
-        >
-          500K est.
-        </motion.span>
-      </div>
     </div>
   );
 }

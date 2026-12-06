@@ -38,7 +38,7 @@ export function Reveal({ children, delay = 0, className }: { children: ReactNode
   );
 }
 
-type ShotProps = { name: "overview" | "progress" | "leaderboard"; alt: string; priority?: boolean; cropClass?: string };
+type ShotProps = { name: "progress" | "leaderboard"; alt: string; priority?: boolean; cropClass?: string };
 
 /** A real app screenshot in a flat browser frame; the phone capture replaces it on small screens. */
 export function ScreenFrame({ name, alt, priority, cropClass }: ShotProps) {

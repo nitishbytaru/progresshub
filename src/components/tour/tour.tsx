@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/shell/brand";
 import { cn } from "@/lib/utils";
 import { finishTutorial } from "./tour-actions";
-import { AnalyticsDemo, ConnectDemo, LeaderboardDemo, LogDemo, OverviewDemo, ShareDemo } from "./tour-demos";
+import { AnalyticsDemo, ConnectDemo, LeaderboardDemo, LogDemo, ShareDemo } from "./tour-demos";
 
 export const TOUR_EVENT = "progresshub:tour";
 
@@ -19,7 +19,6 @@ const OFFER_AFTER_MS = 10_000;
 
 const STEPS = [
   { href: "/progress", title: "Log daily", tags: ["once a day"], meaning: "Save your X analytics total once a day.", Demo: LogDemo },
-  { href: "/", title: "See progress", tags: ["sample"], meaning: "Your total, progress and estimated 500K date.", Demo: OverviewDemo },
   { href: "/analytics", title: "Spot trends", tags: [], meaning: "Your impressions over time.", Demo: AnalyticsDemo },
   { href: "/leaderboard", title: "Climb ranks", tags: [], meaning: "Every creator racing to 500K.", Demo: LeaderboardDemo },
   { href: "/share", title: "Post on X", tags: [], meaning: "Pick a card and post it to X.", Demo: ShareDemo },
