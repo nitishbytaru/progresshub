@@ -20,6 +20,8 @@ export async function proxy(request: NextRequest) {
 
   // Bot webhooks and reminder crons authenticate with their own secrets, not a session.
   if (/^\/api\/(telegram|fit-telegram|whatsapp)(\/|$)/.test(request.nextUrl.pathname)) return NextResponse.next({ request });
+  // The Android app calls these with a bearer token, not a browser session cookie.
+  if (request.nextUrl.pathname.startsWith("/api/mobile")) return NextResponse.next({ request });
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -97,7 +99,8 @@ export async function proxy(request: NextRequest) {
   }
 
   // Creator pages, their share cards and robots.txt are public to everyone (and to X's crawler).
-  if (path.startsWith("/u/") || path === "/robots.txt") return response;
+  // So are the privacy and account-deletion pages the Play Store listing links to.
+  if (path.startsWith("/u/") || ["/robots.txt", "/privacy", "/delete-account"].includes(path)) return response;
   if (!claims && path === "/") {
     // Signed-out visitors get the landing page at the main address, with the URL unchanged.
     const url = request.nextUrl.clone();

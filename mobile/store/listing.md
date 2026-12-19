@@ -1,0 +1,36 @@
+# Play Store listing
+
+Paste these into Play Console → Grow → Store presence → Main store listing.
+
+**App name** (30 max): progresshub: 500K & fit
+
+**Short description** (80 max): Log daily X impressions, race to 500K, and track your training and food.
+
+**Full description** (4000 max):
+
+One account, two daily habits.
+
+THE RACE TO 500K
+Type in your total impressions from X analytics once a day. progresshub shows how far you are from 500,000, how fast you're moving, and an estimated finish date.
+• Log or correct any of the last 14 days
+• Pace over 7 or 28 days, with a projected date
+• Streak, daily gains and your next milestone
+• A public leaderboard where everyone has the same finish line
+• A progress card to post on X
+
+PROGRESSHUB FIT
+• Weigh-ins in kg or lb, with a 90-day trend
+• Gym days and muscle groups, seen as plates across your week
+• Sets, reps and weight for every exercise
+• A food diary with a built-in list of everyday and Indian foods
+• Calorie and protein targets from your own details
+• A weekly plan, and Dumbo, an AI coach you can ask about it
+
+YOUR DATA
+You type in every number; progresshub never connects to your X account. Make your profile private at any time. Delete your account and all its data from inside the app. No ads.
+
+progresshub isn't affiliated with X Corp. Dates and targets are estimates. Fit is for general fitness and isn't medical advice.
+
+**Graphics:** `icon-512.png`, `feature-1024x500.png`, and the phone screenshots in this folder.
+
+**Category:** Health & Fitness or Productivity. **Contact email:** support@progresshub.space

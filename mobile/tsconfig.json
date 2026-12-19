@@ -1,0 +1,9 @@
+{
+  "extends": "@react-native/typescript-config",
+  "compilerOptions": {
+    // ../src/lib would otherwise pick up the website's own copy, whose types don't match.
+    "paths": { "@supabase/supabase-js": ["./node_modules/@supabase/supabase-js"] }
+  },
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["**/node_modules", "**/Pods"]
+}

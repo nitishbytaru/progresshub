@@ -1,0 +1,12 @@
+<resources>
+
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+        <!-- System dialogs: black with white actions, right in both products. -->
+        <item name="colorAccent">@color/ink</item>
+        <item name="colorBackgroundFloating">@color/night</item>
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:windowSplashScreenBackground">@color/night</item>
+    </style>
+
+</resources>
