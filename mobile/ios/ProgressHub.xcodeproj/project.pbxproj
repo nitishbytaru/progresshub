@@ -275,7 +275,7 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.progresshub.app";
+				PRODUCT_BUNDLE_IDENTIFIER = "space.progresshub.app";
 				PRODUCT_NAME = ProgressHub;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -304,7 +304,7 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.progresshub.app";
+				PRODUCT_BUNDLE_IDENTIFIER = "space.progresshub.app";
 				PRODUCT_NAME = ProgressHub;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;

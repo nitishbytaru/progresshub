@@ -1,4 +1,4 @@
-package com.progresshub.app
+package space.progresshub.app
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

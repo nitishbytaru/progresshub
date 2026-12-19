@@ -1,5 +1,5 @@
 {
-  "name": "com.progresshub.app",
+  "name": "space.progresshub.app",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^2.2.0",
+    "@react-native-google-signin/google-signin": "^17.0.0",
     "@react-navigation/bottom-tabs": "^7.4.8",
     "@react-navigation/elements": "^2.9.46",
     "@react-navigation/native": "^7.1.18",

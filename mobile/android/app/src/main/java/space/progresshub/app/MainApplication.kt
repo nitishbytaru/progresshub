@@ -1,4 +1,4 @@
-package com.progresshub.app
+package space.progresshub.app
 
 import android.app.Application
 import com.facebook.react.PackageList

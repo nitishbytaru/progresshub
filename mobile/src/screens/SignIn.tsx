@@ -2,10 +2,9 @@ import React, { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSession } from '../auth';
-import { OFFLINE } from '../data';
+import { isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
+import { signInWithGoogle } from '../auth';
 import { API_URL } from '../env';
-import { AUTH_REDIRECT, supabase } from '../supabase';
 import { lime } from '../theme';
 import { Btn, Muted, Notice } from '../ui';
 
@@ -23,7 +22,6 @@ function Mark() {
 
 export function SignInScreen() {
   const insets = useSafeAreaInsets();
-  const { authError } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -31,19 +29,21 @@ export function SignInScreen() {
     setBusy(true);
     setError('');
     try {
-      const { data, error: problem } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: AUTH_REDIRECT, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
-      });
-      if (problem || !data.url) throw problem ?? new Error(OFFLINE);
-      await Linking.openURL(data.url);
-    } catch {
-      setError("Couldn't open Google sign-in. Check your connection and try again.");
+      await signInWithGoogle();
+    } catch (e) {
+      const code = isErrorWithCode(e) ? e.code : '';
+      // 10 is Google's DEVELOPER_ERROR: no Android client for this package and signing key (RELEASE.md).
+      setError(
+        code === '10'
+          ? "This build isn't set up for Google sign-in yet."
+          : code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE
+            ? 'Update Google Play services, then try again.'
+            : "Couldn't sign in with Google. Check your connection and try again.",
+      );
     }
     setBusy(false);
   }
 
-  const problem = error || authError;
   return (
     <View style={{ flex: 1, backgroundColor: lime.bg, padding: 24, paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24, justifyContent: 'space-between' }}>
       <View style={{ gap: 20 }}>
@@ -52,7 +52,7 @@ export function SignInScreen() {
         <Text style={{ color: lime.muted, fontFamily: lime.body, fontSize: 17, lineHeight: 25 }}>Race to 500K impressions on X, and log your training. One account for both.</Text>
       </View>
       <View style={{ gap: 14 }}>
-        <Notice note={problem ? { text: problem } : null} />
+        <Notice note={error ? { text: error } : null} />
         <Btn label="Continue with Google" onPress={google} busy={busy} />
         <Text accessibilityRole="link" onPress={() => Linking.openURL(`${API_URL}/privacy`)} style={{ textAlign: 'center', paddingVertical: 14 }}>
           <Muted style={{ textDecorationLine: 'underline' }}>Privacy policy</Muted>

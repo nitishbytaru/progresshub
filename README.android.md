@@ -20,7 +20,7 @@ The rules that already live in TypeScript move across: pace and the 500K date (`
 
 Supabase Row Level Security stays the permission check. The app uses the anon key and the signed-in user, the same way the browser does. Service-role keys, Groq, and bot tokens never ship inside the app.
 
-Google sign-in uses a Supabase Android OAuth client (package name + SHA-1). Session storage is the device, not the `.progresshub.space` cookie.
+Google sign-in uses Google's account picker inside the app and hands its token to Supabase; no browser opens. Google Cloud needs an Android OAuth client for each signing key (package name + SHA-1). Session storage is the device, not the `.progresshub.space` cookie.
 
 Each section keeps the design it already has. Impressions stay Midnight Lime (black, white, lime). Fit stays Bumper Plates (rubber, chalk, plate colours for muscles only). The chooser is the only screen that shows both.
 
@@ -109,7 +109,7 @@ Each step is usable on a device before the next one starts.
 
 1. React Native CLI is the app toolkit, and the website remains the server.
 2. Version 1 includes every signed-in surface on the website: impressions and fit, through Coach, Connect, and Share.
-3. The app lives in `mobile/`. It is a React Native CLI project (`com.progresshub.app`).
+3. The app lives in `mobile/`. It is a React Native CLI project (`space.progresshub.app`).
 
 Run it with an emulator or a phone plugged in:
 
@@ -119,4 +119,4 @@ npm start
 npm run android
 ```
 
-Google sign-in returns to `progresshub://auth`. Add that URL under Supabase → Authentication → Redirect URLs before the first sign-in. Coach replies and Telegram linking call `https://x.progresshub.space/api/mobile/…`, so those two work after this website code is deployed. Logs, food, sets, the leaderboard, and profile write straight to Supabase and work before that deploy.
+Coach replies and Telegram linking call `https://x.progresshub.space/api/mobile/…`, which is live. Logs, food, sets, the leaderboard, and profile go straight to Supabase.
