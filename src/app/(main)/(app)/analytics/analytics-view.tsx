@@ -66,7 +66,7 @@ export function AnalyticsView({ p, origin, savedTarget }: { p: Progress; origin:
           <TrajectoryChart rows={rows} eta={p.eta} pace={p.pace7} etaSlow={p.etaSlow} paceSlow={p.pace28} />
         </div>
       </section>
-      <TargetDateCard total={latest.total} from={latest.date} today={p.today} savedTarget={savedTarget}
+      <TargetDateCard total={latest.total} from={latest.date} today={p.today} pace7={p.pace7} savedTarget={savedTarget}
         share={p.profile.handle ? { handle: p.profile.handle, origin } : undefined}
       />
       </div>

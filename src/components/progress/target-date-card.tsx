@@ -5,6 +5,7 @@ import { Share2 } from "lucide-react";
 import { XShareDialog } from "@/components/progress/share-dialog";
 import { Calendar } from "@/components/ui/calendar";
 import { DateField } from "@/components/progress/date-field";
+import { targetHooks } from "@/lib/hooks";
 import { fmt, fmtDate, fmtSigned } from "@/lib/format";
 import { addDays, MAX_TARGET_YEARS, pickTarget, targetPlan } from "@/lib/progress";
 import { fromLocalDate, toLocalDate } from "@/lib/local-date";
@@ -15,6 +16,8 @@ type Props = {
   total: number;
   from: string;
   today: string;
+  /** Average daily gain over the last week, for the post text. */
+  pace7: number;
   /** The deadline picked earlier, if any. */
   savedTarget?: string;
   /** Public handle + site origin, for the share link. Omitted = no share button. */
@@ -22,7 +25,7 @@ type Props = {
 };
 
 /** Pick any future day; shows the daily gain needed to reach 500K by then. */
-export function TargetDateCard({ total, from, today, savedTarget, share }: Props) {
+export function TargetDateCard({ total, from, today, pace7, savedTarget, share }: Props) {
   const firstDay = addDays(today > from ? today : from, 1);
   const lastDay = addDays(from, MAX_TARGET_YEARS * 365);
   const [target, setTarget] = useState(() => pickTarget(savedTarget, from, today));
@@ -35,17 +38,6 @@ export function TargetDateCard({ total, from, today, savedTarget, share }: Props
 
   const { remaining, days, perDay: needed } = targetPlan(total, from, target);
   const version = encodeURIComponent(`${from}-${total}`);
-  const shareText =
-    remaining === 0
-      ? `I've reached 500K impressions on X. Tracked on progresshub.`
-      : [
-          `My target: 500K impressions on X by ${fmtDate(target)}.`,
-          `That's ${fmtSigned(needed)}/day, ${fmt(remaining)} to go in ${days} ${days === 1 ? "day" : "days"}.`,
-          share ? `Tracking it on progresshub as @${share.handle}.` : null,
-        ]
-          .filter(Boolean)
-          .join("\n");
-
   return (
     <section aria-labelledby="target-title" className="panel-dark flex flex-col rounded-2xl p-4 sm:p-6">
       <div className="flex items-start justify-between gap-3">
@@ -66,7 +58,7 @@ export function TargetDateCard({ total, from, today, savedTarget, share }: Props
             triggerLabel={<Share2 className="size-4" />}
             title="Share your target"
             description="Your link shows this card when you post it on X."
-            defaultText={shareText}
+            hooks={targetHooks({ remaining, perDay: needed, days, target, pace7 })}
             shareUrl={`${share.origin}/u/${share.handle}?target=${target}&v=${version}`}
             imagePath={`/u/${share.handle}/target-card?d=${target}&v=${version}`}
             imageAlt={`Target card: ${fmtDate(target)}`}

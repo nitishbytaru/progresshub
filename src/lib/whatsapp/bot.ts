@@ -137,7 +137,7 @@ async function handleAction(to: string, link: WaLink, action: string) {
   if (prefix === "m" && STATS.has(name)) return sendStat(to, c, name as StatKind);
   if (prefix === "s" && name in SHARE_LABELS) {
     const kind = name as ShareKind;
-    return sendShareable(to, c, kind, `${SHARE_LABELS[kind]} card ready.\n\n<i>${esc(buildShareCard(kind, c).postText)}</i>`);
+    return sendShareable(to, c, kind, `${SHARE_LABELS[kind]} card ready.\n\n<i>${esc(buildShareCard(kind, c).hooks[0])}</i>`);
   }
 }
 

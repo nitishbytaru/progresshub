@@ -1,25 +1,11 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Check, Copy, Link2, Share2 } from "lucide-react";
+import { Check, Copy, Link2, Shuffle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { fmt, fmtPct, fmtSigned } from "@/lib/format";
-import { GOAL } from "@/lib/progress";
 import { cn } from "@/lib/utils";
-
-type Props = {
-  handle: string;
-  total: number;
-  delta: number | null;
-  streak: number;
-  rank: { rank: number; of: number } | null;
-  /** Absolute public URL of the creator page, e.g. https://progresshub.space/u/alexbuilds */
-  shareUrl: string;
-  /** Versioned share-card image path, so the preview never shows stale numbers. */
-  imagePath: string;
-};
 
 // X counts every link as 23 characters, whatever its real length.
 const X_LIMIT = 280;
@@ -33,62 +19,26 @@ function XLogo({ className }: { className?: string }) {
   );
 }
 
-function defaultText({ handle, total, delta, streak, rank }: Omit<Props, "shareUrl" | "imagePath">) {
-  const facts = [delta !== null ? `Latest day: ${fmtSigned(delta)}` : null, streak > 1 ? `${streak}-day streak` : null]
-    .filter(Boolean)
-    .join(" · ");
-  return [
-    `I'm at ${fmt(total)} / 500,000 impressions on X (${fmtPct((total / GOAL) * 100)}).`,
-    facts || null,
-    rank
-      ? `Ranked #${rank.rank} of ${rank.of} on progresshub as @${handle}.`
-      : `Racing to 500K on progresshub as @${handle}.`,
-  ]
-    .filter((l) => l !== null)
-    .join("\n");
-}
-
 type XShareProps = {
   /** Element that opens the dialog (rendered by the trigger) and its contents. */
   trigger: React.ReactElement;
   triggerLabel: React.ReactNode;
   title: string;
   description: string;
-  defaultText: string;
+  /** Post texts to choose from, best first. */
+  hooks: string[];
   shareUrl: string;
   imagePath: string;
   imageAlt: string;
 };
 
-/** Share the creator's progress overview on X. */
-export function ShareDialog({ shareUrl, imagePath, ...stats }: Props) {
-  return (
-    <XShareDialog
-      trigger={
-        <Button
-          variant="outline"
-          className="size-11 gap-2 border-border bg-transparent px-0 text-sm font-semibold text-foreground hover:bg-hover sm:h-11 sm:w-auto sm:px-4"
-        />
-      }
-      triggerLabel={
-        <>
-          <Share2 className="size-4" />
-          <span className="sr-only sm:not-sr-only">Share on X</span>
-        </>
-      }
-      title="Share your progress"
-      description="Your link shows this card when you post it on X."
-      defaultText={defaultText(stats)}
-      shareUrl={shareUrl}
-      imagePath={imagePath}
-      imageAlt={`Preview card for @${stats.handle}`}
-    />
-  );
-}
-
 /** Preview card + editable post text + Post on X / copy link. Used by every share button. */
-export function XShareDialog({ trigger, triggerLabel, title, description, defaultText, shareUrl, imagePath, imageAlt }: XShareProps) {
-  const [text, setText] = useState(defaultText);
+export function XShareDialog({ trigger, triggerLabel, title, description, hooks, shareUrl, imagePath, imageAlt }: XShareProps) {
+  // Each hook keeps its own edits, so switching never loses what was typed.
+  const [drafts, setDrafts] = useState(hooks);
+  const [picked, setPicked] = useState(0);
+  const text = drafts[picked] ?? "";
+  const setText = (value: string) => setDrafts((all) => all.map((t, i) => (i === picked ? value : t)));
   const [copied, setCopied] = useState<"link" | "text" | null>(null);
   const textId = useId();
   const length = text.length + 1 + X_LINK_LENGTH; // text + newline + link
@@ -149,14 +99,28 @@ export function XShareDialog({ trigger, triggerLabel, title, description, defaul
 
           {/* Post text */}
           <div className="flex flex-col gap-3">
-            <label htmlFor={textId} className="text-sm font-semibold text-foreground">
-              Post text
-            </label>
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor={textId} className="text-sm font-semibold text-foreground">
+                Post text
+              </label>
+              {drafts.length > 1 && (
+                <Button
+                  variant="outline"
+                  onClick={() => setPicked((picked + 1) % drafts.length)}
+                  className="h-9 gap-1.5 border-border bg-transparent px-3 text-sm font-semibold text-foreground hover:bg-hover"
+                >
+                  <Shuffle className="size-4" /> Another hook
+                  <span className="font-mono text-xs text-muted-foreground" aria-live="polite">
+                    {picked + 1}/{drafts.length}
+                  </span>
+                </Button>
+              )}
+            </div>
             <textarea
               id={textId}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              rows={6}
+              rows={8}
               aria-describedby={`${textId}-count`}
               className="min-h-36 w-full resize-y rounded-lg border border-border bg-background p-3 text-base leading-relaxed sm:text-sm text-foreground outline-none focus-visible:border-primary"
             />
