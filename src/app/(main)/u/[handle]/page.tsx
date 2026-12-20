@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowUpRight, Flag } from "lucide-react";
 import { MomentumCard } from "@/components/progress/consistency-card";
-import { GainHeatmap } from "@/components/progress/gain-heatmap";
+import { DailyGains } from "@/components/progress/daily-gains";
 import { GoalTrack } from "@/components/progress/goal-track";
 import { CountUp } from "@/components/progress/count-up";
 import { TrajectoryChart } from "@/components/progress/trajectory-chart";
@@ -257,7 +257,7 @@ async function Profile({ params }: Props) {
           {/* Row 3: daily gains (full width) */}
           <section className="panel-dark rounded-2xl p-5 sm:p-6 lg:col-span-3">
             <h2 className="mb-5 text-xl font-bold tracking-[-0.015em]">Daily gains</h2>
-            <GainHeatmap rows={rows} today={today} />
+            <DailyGains rows={rows} today={today} />
           </section>
 
           {/* Row 4: invite as a race: every public page promotes progresshub */}

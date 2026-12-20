@@ -69,10 +69,10 @@ export function SidebarNav({ section, connectBadge = false }: SidebarProps) {
   );
 }
 
-// Share is the main action, so it sits in the middle. Connect lives in the account menu.
+// Connect lives in the account menu.
 const PHONE_TABS = ["/progress", "/analytics", "/share", "/leaderboard"];
 
-/** Phone tabs: three quiet ones around one white Share button. */
+/** Phone tabs: four equal ones, the open one in white. */
 export function BottomNav() {
   const isActive = useActive();
   return (
@@ -83,23 +83,6 @@ export function BottomNav() {
       <ul className="mx-auto grid max-w-md grid-cols-4">
         {PHONE_TABS.map((tab) => NAV.find((n) => n.href === tab)!).map(({ href, short, icon: Icon }) => {
           const active = isActive(href);
-          if (href === "/share") {
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  data-tour={href}
-                  aria-current={active ? "page" : undefined}
-                  className="relative flex h-14 flex-col items-center justify-end pb-1.5 text-[11px] font-semibold text-primary"
-                >
-                  <span className="absolute -top-4 flex size-12 items-center justify-center rounded-full border-4 border-background bg-primary text-primary-foreground transition-colors active:bg-primary-pressed">
-                    <Icon className="size-5" strokeWidth={2.25} />
-                  </span>
-                  {short}
-                </Link>
-              </li>
-            );
-          }
           return (
             <li key={href}>
               <Link
@@ -107,11 +90,11 @@ export function BottomNav() {
                 data-tour={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors",
-                  active ? "text-primary" : "text-subtle hover:text-foreground",
+                  "flex h-14 flex-col items-center justify-center gap-1 text-[11px] leading-none font-medium transition-colors",
+                  active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className="size-5" strokeWidth={active ? 2 : 1.75} />
+                <Icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} />
                 {short}
               </Link>
             </li>

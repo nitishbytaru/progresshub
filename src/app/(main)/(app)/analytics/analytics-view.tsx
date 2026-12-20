@@ -1,5 +1,5 @@
 import { FirstLogPrompt } from "@/components/progress/page-skeleton";
-import { GainHeatmap } from "@/components/progress/gain-heatmap";
+import { DailyGains } from "@/components/progress/daily-gains";
 import { TargetDateCard } from "@/components/progress/target-date-card";
 import { TrajectoryChart } from "@/components/progress/trajectory-chart";
 import type { Progress } from "@/lib/data";
@@ -73,7 +73,7 @@ export function AnalyticsView({ p, origin, savedTarget }: { p: Progress; origin:
 
       <section className="panel-dark rounded-2xl p-4 sm:p-6">
         <h2 className="mb-5 text-xl font-bold tracking-[-0.015em]">Daily gains</h2>
-        <GainHeatmap rows={rows} today={p.today} />
+        <DailyGains rows={rows} today={p.today} />
       </section>
     </div>
   );
