@@ -2,19 +2,11 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Crown } from "lucide-react";
-import { fmt, fmtCompact, fmtDate, fmtDateShort } from "@/lib/format";
-import { addDays, laps, toUTC, type DayRow } from "@/lib/progress";
+import { fmt, fmtCompact, fmtDate } from "@/lib/format";
+import { gainWeeks, WEEKDAYS, weekLabel } from "@/lib/gain-weeks";
+import { laps, type DayRow } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { LAP, LapKey } from "./lap-key";
-
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const monday = (d: string) => addDays(d, -((new Date(toUTC(d)).getUTCDay() + 6) % 7));
-
-/** "Dec 14 – 20", or "Nov 30 – Dec 6" across two months. */
-function weekLabel(start: string) {
-  const end = addDays(start, 6);
-  return `${fmtDateShort(start)} – ${start.slice(0, 7) === end.slice(0, 7) ? Number(end.slice(8)) : fmtDateShort(end)}`;
-}
 
 /** Percent change on the week before, with an arrow. */
 function Change({ pct }: { pct: number | null }) {
@@ -37,22 +29,9 @@ export function DailyGains({ rows, today, weeks = 5 }: { rows: DayRow[]; today: 
   const byDate = new Map(rows.map((r) => [r.date, r]));
   const lap = laps(rows);
   const gain = (d: string) => Math.max(0, byDate.get(d)?.delta ?? 0);
-  const sum = (start: string, days = 7) => Array.from({ length: days }, (_, i) => gain(addDays(start, i))).reduce((a, b) => a + b, 0);
+  const list = gainWeeks(rows, today, weeks);
 
-  const firstWeek = monday(rows[0]?.date ?? today);
-  const lastWeek = monday(rows.at(-1)?.date ?? today);
-  const list = Array.from({ length: weeks }, (_, i) => addDays(lastWeek, -7 * i))
-    .filter((start) => start >= firstWeek)
-    .map((start) => {
-      const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
-      const total = sum(start);
-      // A week still running is compared with the same days of the week before.
-      const before = sum(addDays(start, -7), days.filter((d) => d <= today).length);
-      const timed = days.filter((d) => byDate.get(d)?.delta != null).length;
-      return { start, days, total, perDay: timed ? total / timed : 0, change: before > 0 ? Math.round(((total - before) / before) * 100) : null };
-    });
-
-  const [picked, setPicked] = useState(lastWeek);
+  const [picked, setPicked] = useState(list[0].start);
   const week = list.find((w) => w.start === picked) ?? list[0];
   const max = Math.max(1, ...week.days.map(gain));
   const bestWeek = Math.max(1, ...list.map((w) => w.total));

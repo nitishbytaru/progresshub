@@ -1,21 +1,23 @@
 import React, { useState } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
 import { signInWithGoogle } from '../auth';
 import { API_URL } from '../env';
-import { LAP, race } from '../theme';
+import { race } from '../theme';
 import { Btn, COLUMN, Muted, Notice } from '../ui';
 
+/** The progresshub mark, same drawing as the website's src/app/icon.svg. */
 function Mark() {
   return (
-    <Svg width={64} height={64} viewBox="0 0 32 32">
-      <Rect width={32} height={32} rx={8} fill="#ffffff" />
-      <Rect x={7} y={17} width={4.5} height={8} rx={1.5} fill="#000000" />
-      <Rect x={13.75} y={12} width={4.5} height={13} rx={1.5} fill="#000000" />
-      <Rect x={20.5} y={7} width={4.5} height={18} rx={1.5} fill="#000000" />
-      <Rect x={20.5} y={7} width={4.5} height={5} rx={1.5} fill={LAP.best} />
+    <Svg width={64} height={64} viewBox="0 0 1024 1024">
+      <Rect width={1024} height={1024} rx={228} fill="#141414" />
+      <G transform="translate(128 128) scale(32)" fill="none" stroke="#f4f4f2" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+        <Path d="M5 20 12 13 19 20" opacity={0.45} />
+        <Path d="M5 15 12 8 19 15" />
+        <Circle cx={12} cy={3.5} r={1.75} fill="#d7262e" stroke="none" />
+      </G>
     </Svg>
   );
 }

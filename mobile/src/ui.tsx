@@ -115,12 +115,13 @@ export function Field({ label, style, ...props }: TextInputProps & { label: stri
   );
 }
 
-export function Btn({ label, onPress, busy, disabled, kind = 'primary' }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean; kind?: 'primary' | 'outline' | 'danger' }) {
+export function Btn({ label, accessibilityLabel, onPress, busy, disabled, kind = 'primary' }: { label: string; accessibilityLabel?: string; onPress: () => void; busy?: boolean; disabled?: boolean; kind?: 'primary' | 'outline' | 'danger' }) {
   const t = useTheme();
   const ink = kind === 'primary' ? t.accentInk : kind === 'danger' ? '#ffffff' : t.text;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: Boolean(disabled || busy), busy: Boolean(busy) }}
       onPress={onPress}
       disabled={busy || disabled}

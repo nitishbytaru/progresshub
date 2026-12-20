@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/** The progresshub mark: three rising bars, the last one tipped in best-lap purple. */
+/** The progresshub mark, for X and fit alike: a red point over two climbing chevrons. Same drawing as src/app/icon.svg. */
 export function BrandMark({ className = "size-8" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <rect width="32" height="32" rx="8" fill="#ffffff" />
-      <rect x="7" y="17" width="4.5" height="8" rx="1.5" fill="#000000" />
-      <rect x="13.75" y="12" width="4.5" height="13" rx="1.5" fill="#000000" />
-      <rect x="20.5" y="7" width="4.5" height="18" rx="1.5" fill="#000000" />
-      <rect x="20.5" y="7" width="4.5" height="5" rx="1.5" fill="#bd72ff" />
+    <svg viewBox="0 0 1024 1024" className={className} aria-hidden>
+      <rect width="1024" height="1024" rx="228" fill="#141414" />
+      <g transform="translate(128 128) scale(32)" fill="none" stroke="#f4f4f2" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 20 12 13 19 20" opacity=".45" />
+        <path d="M5 15 12 8 19 15" />
+        <circle cx="12" cy="3.5" r="1.75" fill="#d7262e" stroke="none" />
+      </g>
     </svg>
   );
 }

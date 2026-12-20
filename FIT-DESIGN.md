@@ -314,7 +314,7 @@ Every built-in food has an icon (`Food.icon` in `src/lib/fit-foods.ts`, drawn by
 
 ## Layout
 
-One centred column, max 640px, with 16px side padding (24px from 640px) and 48px bottom padding. The header is 64px: the shared progresshub icon (`BrandMark`) and wordmark left, Home | Log tabs centre, a back-to-progresshub pill right (wordmark and pill label hide below 640px).
+One centred column, max 640px, with 16px side padding (24px from 640px) and 48px bottom padding. The header is 64px: the shared progresshub icon (`BrandMark`, the red point over two chevrons) and wordmark left, Home | Log tabs centre, a back-to-progresshub pill right (wordmark and pill label hide below 640px).
 
 Home stacks its blocks with a 20px gap. Blocks alternate between open sections on the rubber (the bar, the weight, the weeks) and lifted panels (the split, the trend), so the page reads as floor and equipment rather than a card grid. Panels pad 16px, 20px from 640px. Stat rows are three equal cells between hairlines with vertical hairline dividers. Day strips are 7-column grids; weekly stacks an 8-column grid on a shared scale. The muscle grid is 3 columns (2 below 400px on Log).
 

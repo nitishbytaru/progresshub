@@ -26,3 +26,8 @@ export { default as Sunrise } from 'lucide-react-native/icons/sunrise';
 export { default as TrendingDown } from 'lucide-react-native/icons/trending-down';
 export { default as TrendingUp } from 'lucide-react-native/icons/trending-up';
 export { default as Venus } from 'lucide-react-native/icons/venus';
+export { default as ArrowDown } from 'lucide-react-native/icons/arrow-down';
+export { default as ArrowUp } from 'lucide-react-native/icons/arrow-up';
+export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
+export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
+export { default as Crown } from 'lucide-react-native/icons/crown';

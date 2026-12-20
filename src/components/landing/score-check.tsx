@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactN
 import Link from "next/link";
 import { animate, AnimatePresence, motion } from "motion/react";
 import { useReduced } from "@/components/landing/motion-bits";
+import { sectorColor } from "@/components/landing/sectors";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { checkScore, type ScoreResult } from "@/app/(main)/welcome/score-actions";
@@ -89,7 +90,8 @@ function GoalMeter({ value }: { value: string }) {
     <div aria-hidden className="flex items-center gap-3">
       <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-highest">
         <motion.div
-          className="h-full origin-left rounded-full bg-primary"
+          className="h-full origin-left rounded-full"
+          style={{ backgroundColor: sectorColor(total) }}
           initial={false}
           animate={{ scaleX: fraction }}
           transition={{ type: "spring", stiffness: 260, damping: 26 }}
@@ -140,7 +142,8 @@ function BlurredBoard({ score, instant }: { score: Score; instant: boolean }) {
                 <span className="block text-sm font-semibold">You</span>
                 <span className="mt-1 block h-1 overflow-hidden rounded-full bg-surface-highest" aria-hidden>
                   <motion.span
-                    className="block h-full origin-left rounded-full bg-primary"
+                    className="block h-full origin-left rounded-full"
+                    style={{ backgroundColor: sectorColor(score.total) }}
                     initial={instant ? false : { scaleX: 0 }}
                     animate={{ scaleX: fraction }}
                     transition={{ duration: 0.7, delay: instant ? 0 : 0.3, ease: EASE_OUT }}
