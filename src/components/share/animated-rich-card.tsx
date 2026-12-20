@@ -6,7 +6,7 @@ import { RichCard } from "./rich-card";
 
 const W = 1200;
 const H = 630;
-const FONTS = { sans: "var(--font-jakarta), sans-serif", mono: "var(--font-jetbrains), monospace" };
+const FONTS = { sans: "var(--font-saira), sans-serif", mono: "var(--font-numbers), sans-serif", race: "var(--font-race-face), sans-serif" };
 
 /**
  * The in-app share card: the same markup as the PNG X shows, scaled to fit its tile and animated

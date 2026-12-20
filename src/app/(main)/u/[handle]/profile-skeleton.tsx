@@ -1,6 +1,6 @@
 /**
  * Loading frame for a public profile, in the final layout's shape. Each panel has a solid
- * lime scan line running along its top edge (an indeterminate progress bar), started a
+ * white scan line running along its top edge (an indeterminate progress bar), started a
  * beat apart so the page reads as loading top to bottom.
  */
 export function ProfileSkeleton() {

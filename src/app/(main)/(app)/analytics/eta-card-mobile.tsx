@@ -10,7 +10,7 @@ export type Scenario = { days: 7 | 28; pace: number; eta: { etaDate: string; day
 
 /**
  * Phones: the 500K forecast as one glanceable card instead of two squeezed columns.
- * Big lime date up top, then label + number rows. A small 7d/28d menu in the corner
+ * Big white date up top, then label + number rows. A small 7d/28d menu in the corner
  * switches which pace the forecast uses.
  */
 export function EtaCardMobile({ scenarios }: { scenarios: Scenario[] }) {

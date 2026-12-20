@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { Circuit } from "@/components/progress/circuit";
 import { BrandMark } from "@/components/shell/brand";
 import { FitGlyph } from "@/components/fit/fit-glyph";
 
@@ -45,7 +46,7 @@ export default function HubPage() {
     <main className="grid min-h-dvh lg:grid-cols-2">
       <a
         href={x}
-        className="group flex min-h-dvh flex-col bg-night px-6 py-8 text-white outline-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-lime sm:px-10 lg:py-12"
+        className="group flex min-h-dvh flex-col bg-night px-6 py-8 text-white outline-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white sm:px-10 lg:py-12"
       >
         <span className="mx-auto flex w-full max-w-lg flex-1 flex-col">
         <span className="flex items-center gap-2.5">
@@ -54,13 +55,11 @@ export default function HubPage() {
         </span>
 
         <span className="my-auto flex flex-col py-10">
-          <span className="font-sans text-6xl leading-none font-bold tracking-[-0.04em] text-lime sm:text-7xl">500K</span>
+          <Circuit pct={72} className="mb-6 h-auto w-full max-w-sm" />
+          <span className="font-race text-7xl leading-none font-extrabold text-white sm:text-8xl">500K</span>
           <h1 className="mt-4 text-4xl leading-[1.05] font-bold tracking-[-0.03em] text-balance sm:text-5xl">One finish line.</h1>
           <span className="mt-4 max-w-[40ch] text-base leading-relaxed text-white/70">
             Log your X impressions once a day. See your pace, and race every other creator to the same line.
-          </span>
-          <span className="mt-8 h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden>
-            <span className="hub-line block h-full w-[72%] rounded-full bg-lime" />
           </span>
           <dl className="mt-6 border-t border-white/15">
             {X_FACTS.map(([label, value]) => (
@@ -70,7 +69,7 @@ export default function HubPage() {
               </div>
             ))}
           </dl>
-          <span className="mt-8 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-lime px-6 text-base font-bold text-night transition-transform group-hover:scale-[1.03]">
+          <span className="mt-8 inline-flex h-12 w-fit items-center gap-2 rounded-md bg-white px-6 text-base font-bold text-night transition-transform group-hover:scale-[1.03]">
             Open X <ArrowRight className="size-4" aria-hidden />
           </span>
           <span className="mt-3 text-sm font-semibold text-white/70">x.progresshub.space</span>

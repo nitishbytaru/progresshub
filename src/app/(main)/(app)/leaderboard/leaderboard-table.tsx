@@ -124,7 +124,7 @@ export function LeaderboardTable({ creators, today, finishers, count, inactive, 
             }
           >
             <SlidersHorizontal className="size-4" aria-hidden />
-            {/* Lime dot = ranked by something other than the default total. */}
+            {/* White dot = ranked by something other than the default total. */}
             {sort !== "total" && <span aria-hidden className="absolute top-2 right-2 size-1.5 rounded-full bg-primary" />}
           </PopoverTrigger>
           <PopoverContent align="end" className="w-52 gap-0 p-1">
@@ -258,7 +258,7 @@ export function LeaderboardTable({ creators, today, finishers, count, inactive, 
                       aria-label={`${fmt(c.total)} of 500,000, ${c.total >= GOAL ? "goal reached" : `${fmt(GOAL - c.total)} to go`}`}
                     >
                       <span
-                        className={cn("animate-track-fill block h-full rounded-full", c.isYou || c.total >= GOAL ? "bg-primary" : "bg-foreground/70")}
+                        className={cn("animate-track-fill block h-full rounded-full", c.isYou || c.total >= GOAL ? "bg-primary" : "bg-foreground/45")}
                         style={{ width: `${Math.min(pct, 100)}%` }}
                       />
                     </span>

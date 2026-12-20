@@ -50,9 +50,9 @@ export function MomentumCard({ rows, today }: Props) {
           label="This week"
           value={
             weekTrend !== null ? (
-              // Week over week: big ▲ lime when up, big ▼ red when down.
+              // Week over week: big ▲ green when up, big ▼ red when down.
               <span
-                className={cn(weekTrend > 0 ? "text-primary" : weekTrend < 0 ? "text-trend-down" : "text-foreground")}
+                className={cn(weekTrend > 0 ? "text-trend-up" : weekTrend < 0 ? "text-trend-down" : "text-foreground")}
                 aria-label={`${weekTrend >= 0 ? "Up" : "Down"} ${Math.abs(weekTrend)}% on last week`}
               >
                 {weekTrend > 0 ? "▲" : weekTrend < 0 ? "▼" : ""}

@@ -1,6 +1,7 @@
 import { fmt, fmtCompact, fmtDate, fmtDateShort, fmtSigned } from "@/lib/format";
-import { GOAL, addDays, daysBetween, type DayRow, type Forecast } from "@/lib/progress";
+import { GOAL, addDays, daysBetween, laps, type DayRow, type Forecast } from "@/lib/progress";
 import { cn } from "@/lib/utils";
+import { LAP, LapKey } from "./lap-key";
 import { InView } from "./in-view";
 
 /** Load animation: the line draws left to right over DRAW_MS; bars and dots follow it by x position. */
@@ -34,7 +35,7 @@ function niceCeil(v: number) {
 }
 
 /**
- * Logged impressions (lime line + a dot per log), each day's gain (lime bars), and the
+ * Logged impressions (white line + a dot per log), each day's gain (bars in their lap colour), and the
  * projection at the current pace (white, dashed). The window zooms to the creator's real
  * history plus a short look-ahead; it only stretches to 500K once 500K is close.
  */
@@ -64,6 +65,7 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
   const area = `M ${x(first.date)},${H} L ${line.replaceAll(" ", " L ")} L ${x(last.date)},${H} Z`;
 
   // Daily gain bars, scaled to their own band at the bottom.
+  const lap = laps(rows);
   const gains = rows.filter((r) => r.delta !== null && r.delta > 0);
   const maxGain = Math.max(1, ...gains.map((r) => r.delta!));
   const dayWidth = W / span;
@@ -97,8 +99,8 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
         >
           <defs>
             <linearGradient id="traj-area" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#c8f432" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#c8f432" stopOpacity="0" />
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.1" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -130,8 +132,8 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
                 width={barW}
                 height={h}
                 rx={Math.min(3, barW / 3)}
-                fill="#c8f432"
-                fillOpacity="0.28"
+                fill={LAP[lap.get(r.date) ?? "slower"].fill}
+                fillOpacity="0.85"
               >
                 <title>{`${fmtDate(r.date)}: ${fmtSigned(r.delta!)}`}</title>
               </rect>
@@ -173,7 +175,7 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
             className="chart-reveal reveal-anim pointer-events-none"
             points={line}
             fill="none"
-            stroke="#c8f432"
+            stroke="#ffffff"
             strokeWidth="2.5"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -270,7 +272,7 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
           <span className="h-0.5 w-4 rounded bg-primary" /> Total<span className="-ml-1 hidden sm:inline">impressions</span>
         </span>
         <span className="flex items-center gap-2">
-          <span className="h-2.5 w-2 rounded-sm bg-primary/30" /> <span className="sm:hidden">Daily</span><span className="hidden sm:inline">Gained that day</span>
+          <span className="hidden sm:inline">Daily gain</span> <LapKey />
         </span>
         {projection && pace > 0 && (
           <span className="flex items-center gap-2">

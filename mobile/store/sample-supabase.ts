@@ -64,5 +64,3 @@ export const supabase: any = {
     stopAutoRefresh() {},
   },
 };
-export const AUTH_REDIRECT = 'progresshub://auth';
-export const completeAuthUrl = async () => undefined;

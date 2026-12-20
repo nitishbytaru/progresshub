@@ -38,7 +38,7 @@ One fixed, shared finish line (500K impressions) that every creator races toward
 ## Brand Commitments
 
 - The product name is **progresshub**, written in lowercase. Never use "ImpressionTrack", even though the old Stitch screen titles do.
-- Visual system: the Midnight Lime palette in DESIGN.md, which the user has made binding. It uses only black `#0b0b0c`, white `#FFFFFF` and lime `#C8F432`, with no other hues and no red.
+- Visual system: Race Day in DESIGN.md, which the user has made binding. Plain black, white type and actions, and three timing colours for daily gains only.
 
 ## Evidence on Hand
 

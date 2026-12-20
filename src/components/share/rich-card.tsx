@@ -2,24 +2,23 @@
  * The dense 1200×630 share card. Plain flexbox + inline styles so the exact same markup renders
  * as the static PNG X shows (next/og) and as the animated card in the app. With `animated`, the
  * pieces get `rc-*` classes (keyframes in globals.css) that build the card up and loop, like a GIF.
- * Midnight Lime only: black canvas, white type, lime for the key numbers and the CTA.
+ * Race Day: black canvas, white type and CTA, a chequered strip. Timing colours stay off it, as nothing here is a lap.
  */
 import type { CSSProperties, ReactNode } from "react";
 import type { RichCardProps, RichIcon } from "@/lib/rich-card";
 
 const C = {
-  black: "#0b0b0c",
+  black: "#000000",
   white: "#ffffff",
-  lime: "#c8f432",
   muted: "#ffffffb3",
   subtle: "#ffffff8c",
   line: "#ffffff24",
   panel: "#ffffff0a",
-  track: "#2a2a2e",
+  track: "#2b2b2b",
 } as const;
 
-export type RichFonts = { sans: string; mono: string };
-export const OG_FONTS: RichFonts = { sans: "Plus Jakarta Sans", mono: "JetBrains Mono" };
+export type RichFonts = { sans: string; mono: string; race: string };
+export const OG_FONTS: RichFonts = { sans: "Saira", mono: "Saira Semi Condensed", race: "Saira Condensed" };
 
 const ICON_PATHS: Record<RichIcon, string[]> = {
   flame: [
@@ -40,11 +39,22 @@ const ICON_PATHS: Record<RichIcon, string[]> = {
 
 function Icon({ name, size = 28 }: { name: RichIcon; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={C.lime} strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={C.white} strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round">
       {ICON_PATHS[name].map((d) => (
         <path key={d} d={d} />
       ))}
     </svg>
+  );
+}
+
+/** Two rows of chequered flag across the racers column. */
+function Chequer() {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", width: 270, height: 30, marginTop: 14 }}>
+      {Array.from({ length: 36 }, (_, i) => (
+        <div key={i} style={{ display: "flex", width: 15, height: 15, background: (i + Math.floor(i / 18)) % 2 ? C.black : C.white }} />
+      ))}
+    </div>
   );
 }
 
@@ -60,7 +70,7 @@ function anim(on: boolean, cls: string, delay = 0): { className?: string; style?
 }
 
 function Avatar({ src, name, size, ring }: { src: string | null; name: string; size: number; ring?: boolean }) {
-  const border = ring ? `3px solid ${C.lime}` : `2px solid ${C.line}`;
+  const border = ring ? `3px solid ${C.white}` : `2px solid ${C.line}`;
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element -- rendered by next/og and in-app alike
     return <img src={src} alt="" width={size} height={size} style={{ width: size, height: size, borderRadius: 999, border, objectFit: "cover" }} />;
@@ -102,7 +112,7 @@ function Visual({ v, f, animated }: { v: RichCardProps["visual"]; f: RichFonts; 
                 flex: 1,
                 height: 30,
                 borderRadius: 7,
-                background: d.logged ? C.lime : C.track,
+                background: d.logged ? C.white : C.track,
                 ...(animated && d.logged ? { animationDelay: `${700 + i * 70}ms` } : {}),
               }}
             />
@@ -126,7 +136,7 @@ function Visual({ v, f, animated }: { v: RichCardProps["visual"]; f: RichFonts; 
             style={{
               display: "flex",
               width: `${Math.max(Math.min(v.pct, 100), 1.5)}%`,
-              background: C.lime,
+              background: C.white,
               borderRadius: 999,
               ...(animated ? { animationDelay: "650ms" } : {}),
             }}
@@ -140,7 +150,7 @@ function Visual({ v, f, animated }: { v: RichCardProps["visual"]; f: RichFonts; 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       {[
-        { ...v.a, color: C.lime },
+        { ...v.a, color: C.white },
         { ...v.b, color: "#ffffff99" },
       ].map((row, i) => (
         <div key={row.label} style={{ display: "flex", alignItems: "center", gap: 16, fontFamily: f.mono, fontSize: 18 }}>
@@ -189,7 +199,7 @@ export function RichCard({ p, fonts = OG_FONTS, animated = false }: { p: RichCar
         <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between" }}>
           {/* Headline + who/when */}
           <Box style={{ alignItems: "center", justifyContent: "space-between", gap: 20 }}>
-            <span {...a("rc-rise", 0)} style={withDelay({ fontSize: 44, fontWeight: 700, color: C.lime, letterSpacing: "-0.025em", lineHeight: 1 }, 0)}>
+            <span {...a("rc-rise", 0)} style={withDelay({ fontSize: 44, fontWeight: 700, color: C.white, letterSpacing: "-0.025em", lineHeight: 1 }, 0)}>
               {p.headline}
             </span>
             <Box style={{ alignItems: "center", gap: 12 }}>
@@ -206,11 +216,11 @@ export function RichCard({ p, fonts = OG_FONTS, animated = false }: { p: RichCar
             <Box style={{ flexDirection: "column", minWidth: 300 }}>
               <span
                 {...a("rc-hero", 150)}
-                style={withDelay({ fontFamily: f.mono, fontSize: 124, fontWeight: 600, letterSpacing: "-0.055em", lineHeight: 1, color: C.white }, 150)}
+                style={withDelay({ fontFamily: f.race, fontSize: 150, fontWeight: 800, lineHeight: 1, color: C.white }, 150)}
               >
                 {p.hero}
               </span>
-              <span style={{ fontSize: 17, fontWeight: 700, color: C.lime, letterSpacing: "0.14em", marginTop: 8, maxWidth: 380 }}>{clip(p.heroUnit, 34)}</span>
+              <span style={{ fontSize: 17, fontWeight: 700, color: C.white, letterSpacing: "0.14em", marginTop: 8, maxWidth: 380 }}>{clip(p.heroUnit, 34)}</span>
             </Box>
             <div style={{ display: "flex", width: 2, alignSelf: "stretch", background: C.line }} />
             <Box style={{ flexDirection: "column", gap: 12 }}>
@@ -235,7 +245,7 @@ export function RichCard({ p, fonts = OG_FONTS, animated = false }: { p: RichCar
                   450 + i * 90,
                 )}
               >
-                <span style={{ fontFamily: f.mono, fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", color: i === 0 ? C.lime : C.white }}>{c.value}</span>
+                <span style={{ fontFamily: f.mono, fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", color: i === 0 ? C.white : C.white }}>{c.value}</span>
                 <span style={{ fontSize: 15, color: C.subtle }}>{c.label}</span>
               </div>
             ))}
@@ -249,7 +259,7 @@ export function RichCard({ p, fonts = OG_FONTS, animated = false }: { p: RichCar
             <div
               {...a("rc-glow", 900)}
               style={withDelay(
-                { display: "flex", alignItems: "center", gap: 10, padding: "12px 26px", borderRadius: 999, background: C.lime, color: C.black, fontSize: 24, fontWeight: 700 },
+                { display: "flex", alignItems: "center", gap: 10, padding: "12px 26px", borderRadius: 10, background: C.white, color: C.black, fontSize: 24, fontWeight: 700 },
                 900,
               )}
             >
@@ -265,7 +275,8 @@ export function RichCard({ p, fonts = OG_FONTS, animated = false }: { p: RichCar
 
         {/* Right: who they're racing */}
         <div style={{ display: "flex", flexDirection: "column", width: 300, paddingLeft: 30, borderLeft: `2px solid ${C.line}` }}>
-          <span style={{ fontSize: 22, fontWeight: 700, color: C.lime, letterSpacing: "0.12em" }}>RACING WITH</span>
+          <span style={{ fontSize: 22, fontWeight: 700, color: C.white, letterSpacing: "0.04em" }}>RACING WITH</span>
+          <Chequer />
           {p.racers.length > 0 ? (
             <div style={{ display: "flex", flexWrap: "wrap", marginTop: 18, rowGap: 18 }}>
               {p.racers.slice(0, 8).map((r, i) => (

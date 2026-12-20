@@ -1,21 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { SiteAnalytics } from "@/components/site-analytics";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { TimezoneCookie } from "@/components/shell/timezone-cookie";
 import { Toaster } from "@/components/ui/sonner";
+import { raceFonts } from "../fonts";
 import "../globals.css";
-
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const jetbrains = JetBrains_Mono({
-  variable: "--font-jetbrains",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
@@ -30,13 +18,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0b0c",
+  themeColor: "#000000",
   colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${jetbrains.variable} h-full antialiased`}>
+    <html lang="en" className={`${raceFonts} h-full antialiased`}>
       <body className="min-h-full">
         {children}
         <Toaster />

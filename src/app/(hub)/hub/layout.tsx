@@ -1,12 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Plus_Jakarta_Sans } from "next/font/google";
+import { Barlow_Condensed } from "next/font/google";
+import { raceFonts } from "../../fonts";
 import "./hub.css";
-
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
 
 const barlow = Barlow_Condensed({
   variable: "--font-barlow",
@@ -21,14 +16,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0b0c",
+  themeColor: "#000000",
   colorScheme: "dark",
 };
 
-/** Root layout for progresshub.space. Not Midnight Lime and not Bumper Plates: each door carries its own product. */
+/** Root layout for progresshub.space. Not Race Day and not Bumper Plates: each door carries its own product. */
 export default function HubLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${barlow.variable} h-full antialiased`}>
+    <html lang="en" className={`${raceFonts} ${barlow.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { PageSkeleton } from "@/components/progress/page-skeleton";
-import { getProgress } from "@/lib/data";
+import { getProgress, getSavedTarget } from "@/lib/data";
 import { getOrigin, getRacers, getRank } from "@/lib/public";
+import { pickTarget } from "@/lib/progress";
 import { buildRichCard } from "@/lib/rich-card";
 import { buildShareCard, reachedMilestones, SHARE_KINDS, type ShareCard } from "@/lib/share-cards";
 import { ShareGrid } from "./share-grid";
@@ -64,7 +65,13 @@ async function Cards() {
     );
   }
 
-  const [rank, origin, { racers, racing }] = await Promise.all([getRank(p.profile.id), getOrigin(), getRacers(p.profile.id)]);
+  const [rank, origin, { racers, racing }, savedTarget] = await Promise.all([
+    getRank(p.profile.id),
+    getOrigin(),
+    getRacers(p.profile.id),
+    getSavedTarget(),
+  ]);
+  const target = pickTarget(savedTarget, p.latest?.date ?? p.today, p.today);
   const data = {
     handle,
     rows: p.rows,
@@ -80,7 +87,7 @@ async function Cards() {
   const site = origin.replace(/^https?:\/\//, "");
   // Each card with the props for its animated in-app version (the same design X gets as a PNG).
   const withRich = (card: ShareCard) => ({ ...card, rich: buildRichCard(card, data, site) });
-  const cards = SHARE_KINDS.map((kind) => withRich(buildShareCard(kind, data)));
+  const cards = SHARE_KINDS.map((kind) => withRich(buildShareCard(kind, data, { target })));
   // One ready-made card per milestone passed, so the Milestone tile can switch between them.
   const milestones = reachedMilestones(p.rows).map((m) => ({
     ...m,

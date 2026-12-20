@@ -1,12 +1,49 @@
 # Releasing progresshub on Google Play
 
-## Before the first upload
+**Status: paused on 2026-12-19.** A few app changes come first, then publishing. Nothing has been uploaded to Play yet. Work through the lists below in order.
 
-1. **Supabase → Authentication → URL Configuration → Redirect URLs:** add `progresshub://auth`. Google sign-in can't return to the app without it.
-2. **Apply** `supabase/migrations/20261219000000_content_reports.sql`. In-app reports fail until it exists.
-3. **Deploy the website.** Play checks the privacy URL, and Coach, Telegram linking and the share card use the live site.
-4. **Create the mailbox** support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`.
-5. **Back up the upload key:** `~/progresshub-upload-key.jks` and `android/keystore.properties`, somewhere off this computer.
+## Done
+
+- [x] Website live with `/privacy`, `/delete-account` and the `/api/mobile` routes
+- [x] `content_reports` table created in the production database
+- [x] Package name set to `space.progresshub.app` (permanent after the first Play upload)
+- [x] Android OAuth client for the upload key, and Google sign-in inside the app tested on a phone
+- [x] Every save the app makes tested against the live backend with a throwaway account
+
+## 1. Before publishing
+
+- [ ] Make the planned app changes: _list them here_
+  - [x] `X | Fit` switch at the top left of every main screen; the app opens on the last one used
+  - [x] Fixed a crash when Android recreates the app (text size change, or closed in the background)
+  - [x] Animated crossing between X and Fit (`src/crossing.tsx`)
+  - [x] Fit choosers redesigned as gym kit: plates, loaded bar, photo cards, steppers (`src/fit-choosers.tsx`)
+  - [x] Save messages beside their button, large text, sideways phones
+- [ ] Merge the `android-app` branch into `main`. That deploys the website.
+- [ ] Back up the upload key somewhere off the laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
+- [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it.
+- [ ] Remove `progresshub://auth` from Supabase → Authentication → Redirect URLs if it was added. The app no longer uses it.
+- [ ] Check on a phone: TalkBack, offline use, and the coffee button on the website's Connect page
+- [ ] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
+- [ ] Redraw `store/feature-1024x500.png`: its X half still shows the old lime look. `store/screenshots/` 2-4 do too.
+- [ ] Retake `store/screenshots/` if any screen changed: install a `SAMPLE_DATA=1` build, then put the real build back. Play allows at most a 2:1 shape.
+- [ ] Build again (see Build). The existing `.aab` is from before the changes.
+
+## 2. Publishing
+
+- [ ] Play Console → Create app: `progresshub`, App, Free
+- [ ] Testing → Internal testing: upload the `.aab` and add yourself as a tester
+- [ ] Play Console → App signing: copy the SHA-1 under "App signing key certificate". In Google Cloud → Credentials, create a second Android client with it and `space.progresshub.app`. Play re-signs the app, so sign-in fails with error 10 in the Play version until this exists.
+- [ ] Test Google sign-in from the Play-installed build
+- [ ] Make a Google test account with sample logs for Play's reviewers
+- [ ] Fill in the store listing (`store/listing.md`, `store/`) and the App content forms
+- [ ] If the Play account is personal and was created after November 13, 2023: closed test with 12 testers opted in for 14 days in a row, then apply for production
+
+The first Android client uses the upload key's SHA-1: `52:92:5E:BB:E3:19:8C:29:F7:E3:D8:7E:60:63:2B:FB:5C:ED:71:E3`. Leave the web client alone; the website and Supabase use it.
+
+## Decided
+
+- No Buy Me a Coffee link in the app: Play restricts links to outside payments. It is on the website only.
+- Left on the website for version 1: meal prep, applying the coach's plan edits, custom exercises and foods, food for past days, logs older than 14 days, WhatsApp.
 
 ## Build
 
@@ -17,7 +54,7 @@ taskset -c 0-3 ./gradlew :app:bundleRelease --max-workers=3
 
 `taskset` matters on a small machine: the native compiler otherwise starts a job per core and can freeze it.
 
-Upload `app/build/outputs/bundle/release/app-release.aab`. Raise `versionCode` in `android/app/build.gradle` for every upload.
+Upload `app/build/outputs/bundle/release/app-release.aab`. Raise `versionCode` in `android/app/build.gradle` for every upload after the first.
 
 ## Play Console → App content
 
@@ -42,9 +79,3 @@ Upload `app/build/outputs/bundle/release/app-release.aab`. Raise `versionCode` i
 | Other user content (handle, impression totals, reports) | Yes | App functionality | No |
 
 Groq, Supabase and Vercel process this for the app, so it isn't "sharing" in Play's sense. The leaderboard shows the handle, name, photo and totals publicly.
-
-## Tracks
-
-Start with **Internal testing**. A personal developer account created after November 13, 2023 must then run a **Closed test with 12 testers opted in for 14 days in a row** before it can apply for production.
-
-After the first upload, test Google sign-in from the Play-installed build.

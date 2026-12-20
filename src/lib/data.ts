@@ -40,6 +40,11 @@ export const getToday = cache(async (): Promise<string> => {
   }
 });
 
+/** The 500K deadline picked in Analytics, from the `target` cookie. Pass it through pickTarget before use. */
+export async function getSavedTarget(): Promise<string | undefined> {
+  return (await cookies()).get("target")?.value;
+}
+
 /** Signed-in user and profile. Redirects to /login if the session is gone (the proxy normally catches this). */
 export const getViewer = cache(async () => {
   const user = await getSessionUser();

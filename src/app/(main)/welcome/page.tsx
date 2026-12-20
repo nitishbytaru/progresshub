@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BellRing, PenLine, Trophy } from "lucide-react";
+import { Circuit } from "@/components/progress/circuit";
 import { BrandMark } from "@/components/shell/brand";
 import { HeroScreen, MotionRoot, Reveal, ScreenFrame, TypedLog, WipeIn } from "@/components/landing/motion-bits";
 import { RaceTrack, Stop } from "@/components/landing/race-track";
@@ -9,7 +10,7 @@ import { FinishMark, PhoneChat } from "@/components/landing/telegram-finale";
 
 const SHARE_TITLE = "progresshub: race other X creators to 500K impressions";
 const SHARE_DESCRIPTION = "Log your X impressions once a day, see your pace and estimated 500K date, and race every other creator to the same finish line.";
-const SHARE_IMAGE = { url: "/landing/og.png", width: 1200, height: 630, alt: "progresshub: One finish line. 500K." };
+const SHARE_IMAGE = { url: "/landing/race-og.png", width: 1200, height: 630, alt: "progresshub: One finish line. 500K." };
 
 export const metadata: Metadata = {
   title: { absolute: SHARE_TITLE },
@@ -73,7 +74,8 @@ export default function WelcomePage() {
       <main className="overflow-x-clip">
         <RaceTrack>
           {/* Hero: the line starts at 0 */}
-          <section className="pt-16 pb-24 sm:pt-24 lg:pb-36">
+          <section className="relative pt-16 pb-24 sm:pt-24 lg:pb-36">
+            <Circuit pct={60} className="mb-10 h-auto w-full max-w-md lg:absolute lg:top-28 lg:right-0 lg:mb-0 lg:w-[40%] lg:max-w-lg" />
             <h1 className="max-w-[13ch] text-5xl leading-[0.98] font-bold tracking-[-0.04em] text-balance sm:text-7xl lg:text-8xl">
               One finish line. <span className="text-primary">500K.</span>
             </h1>
@@ -115,7 +117,7 @@ export default function WelcomePage() {
             </Reveal>
             <div className="mt-10">
               <WipeIn>
-                <ScreenFrame name="leaderboard" alt="The leaderboard ranking creators by progress to 500K, with other creators' names blurred" cropClass="aspect-[2880/1120]" />
+                <ScreenFrame name="leaderboard" alt="The leaderboard ranking sample creators by progress to 500K" cropClass="aspect-[2880/1120]" />
               </WipeIn>
             </div>
           </section>

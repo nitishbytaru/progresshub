@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Flag, Minus, Plus, Trash2 } from '../icons';
+import { ActivityLadder, DayPegs, DayRack, DietList, ExerciseCards, GymOrRest, IconTiles, MuscleRack, MuscleRow, PLATE, Rim, SlideSwitch, Stepper } from '../fit-choosers';
+import { Cookie, Flag, Mars, Minus, Moon, Plus, Scale, Sun, Sunrise, Trash2, TrendingDown, TrendingUp, Venus } from '../icons';
 import { fmt, fmtDateShort } from '../../../src/lib/format';
 import { fallbackPlan, mergeWeek, musclesText, type WeekPlanRow } from '../../../src/lib/fit-coach-plan';
 import { EXERCISES, EXERCISE_BY_KEY } from '../../../src/lib/fit-exercises';
-import { DIET_LABEL, MEALS, formatQty, mealLabel, searchFoods, servingStep, type CoreMeal, type Diet, type Food, type Meal } from '../../../src/lib/fit-foods';
-import { ACTIVITY, GOAL_LABEL, sum, targets, type Activity, type FitProfile, type Goal, type Sex } from '../../../src/lib/fit-nutrition';
+import { MEALS, formatQty, mealLabel, searchFoods, servingStep, type CoreMeal, type Diet, type Food, type Meal } from '../../../src/lib/fit-foods';
+import { GOAL_LABEL, sum, targets, type Activity, type FitProfile, type Goal, type Sex } from '../../../src/lib/fit-nutrition';
 import { analyze, daysBetween, weekStart, type FitLog } from '../../../src/lib/fit-stats';
 import { KG_PER_LB, MUSCLES, fmtWeight, fromKg, isUnit, muscleLabel, parseWeight, type Muscle, type Unit } from '../../../src/lib/fit-units';
 import { FIT_CLEAR_CONFIRM_WORD } from '../../../src/lib/validation';
@@ -15,19 +16,9 @@ import { askCoach } from '../api';
 import { OFFLINE, localToday, must, report, signOut, useLoad } from '../data';
 import { supabase } from '../supabase';
 import { DANGER, useTheme } from '../theme';
-import { Btn, Card, DayPicker, Field, H, IconBtn, LineChart, Muted, Notice, Num, Pick, Rule, Screen, Stat, Txt, type Note } from '../ui';
+import { Btn, Card, Field, H, IconBtn, LineChart, Muted, Notice, Num, Screen, Stat, Txt, type Note } from '../ui';
 import { TelegramCard } from './x';
 
-/** Muscle data colours (FIT-DESIGN.md, IWF plates). */
-const PLATE: Record<Muscle, { fill: string; ink: string }> = {
-  chest: { fill: '#d7262e', ink: '#ffffff' },
-  back: { fill: '#1e5bc6', ink: '#ffffff' },
-  shoulders: { fill: '#2f8f4e', ink: '#141414' },
-  biceps: { fill: '#f2711c', ink: '#141414' },
-  triceps: { fill: '#8b4fd8', ink: '#ffffff' },
-  legs: { fill: '#f2c230', ink: '#141414' },
-};
-const MUSCLE_OPTIONS = MUSCLES.map(value => ({ value, label: muscleLabel(value) }));
 const UNIT_KEY = 'fit-unit';
 
 const loadLogs = async (uid: string): Promise<FitLog[]> =>
@@ -63,11 +54,11 @@ export function FitHomeScreen() {
   const navigation = useNavigation<any>();
   const today = localToday();
   const [unit] = useUnit();
-  const { data, stale, loading, reload } = useLoad('weights', loadLogs);
+  const { data, stale, reload } = useLoad('weights', loadLogs);
   const s = useMemo(() => analyze(data ?? [], today), [data, today]);
   const change = s.change30 === null ? null : fromKg(s.change30, unit);
   return (
-    <Screen onRefresh={reload} refreshing={loading && Boolean(data)}>
+    <Screen onRefresh={reload}>
       <Offline stale={stale} />
       <View>
         <Num size={72}>{s.latest ? `${fmtWeight(s.latest.kg, unit)} ${unit}` : '—'}</Num>
@@ -107,13 +98,11 @@ export function FitHomeScreen() {
 type SetRow = { id: string; exercise_key: string; muscle: Muscle; set_no: number; reps: number; weight_kg: number };
 
 export function FitLogScreen() {
-  const t = useTheme();
   const today = localToday();
   const [unit] = useUnit();
   const [day, setDay] = useState(today);
   const { uid, data, stale, reload } = useLoad('weights', loadLogs);
   const entry = data?.find(l => l.day === day);
-  const logged = useMemo(() => new Set((data ?? []).map(l => l.day)), [data]);
   // What's being edited for the chosen day; untouched fields show what's saved.
   const [edit, setEdit] = useState<{ kg?: string; gym?: boolean; muscles?: Muscle[] }>({});
   const [note, setNote] = useState<Note>(null);
@@ -140,11 +129,11 @@ export function FitLogScreen() {
   return (
     <Screen>
       <Offline stale={stale} />
-      <DayPicker today={today} day={day} onPick={d => { setDay(d); setEdit({}); setNote(null); }} logged={logged} />
+      <DayRack today={today} day={day} logs={data ?? []} onPick={d => { setDay(d); setEdit({}); setNote(null); }} />
       <Card>
-        <Field label={`Body weight, ${unit}`} value={edit.kg ?? (entry ? fmtWeight(entry.kg, unit) : '')} onChangeText={kg => setEdit({ ...edit, kg })} placeholder={unit === 'lb' ? '160.0' : '72.4'} keyboardType="decimal-pad" style={{ fontFamily: t.num, fontSize: 40, minHeight: 72 }} />
-        <Pick label="Gym today" options={[{ value: 'gym', label: 'Gym day' }, { value: 'rest', label: 'No gym' }]} isOn={v => (v === 'gym') === gym} onPick={v => setEdit({ ...edit, gym: v === 'gym' })} />
-        {gym ? <Pick multi label="Muscles trained" colors={PLATE} options={MUSCLE_OPTIONS} isOn={m => muscles.includes(m)} onPick={m => setEdit({ ...edit, muscles: muscles.includes(m) ? muscles.filter(x => x !== m) : [...muscles, m] })} /> : null}
+        <Stepper label="Body weight" unit={unit} value={edit.kg ?? (entry ? fmtWeight(entry.kg, unit) : '')} onChange={kg => setEdit(e => ({ ...e, kg }))} step={0.1} start={data?.[0] ? Number(fmtWeight(data[0].kg, unit)) : unit === 'lb' ? 160 : 72.4} max={unit === 'lb' ? 880 : 400} size={64} />
+        <GymOrRest gym={gym} onPick={v => setEdit({ ...edit, gym: v })} />
+        {gym ? <MuscleRack picked={muscles} onToggle={m => setEdit({ ...edit, muscles: muscles.includes(m) ? muscles.filter(x => x !== m) : [...muscles, m] })} /> : null}
         <Notice note={note} />
         <Btn label={entry ? 'Update day' : 'Save day'} onPress={save} busy={busy} />
       </Card>
@@ -161,7 +150,7 @@ function Sets({ day, unit }: { day: string; unit: Unit }) {
   }));
   const [muscle, setMuscle] = useState<Muscle>('chest');
   const [exercise, setExercise] = useState<string | null>(null);
-  const [reps, setReps] = useState('');
+  const [reps, setReps] = useState('10');
   const [weight, setWeight] = useState('');
   const [note, setNote] = useState<Note>(null);
   const [busy, setBusy] = useState(false);
@@ -202,13 +191,10 @@ function Sets({ day, unit }: { day: string; unit: Unit }) {
           <IconBtn label={`Delete this ${nameOf(s.exercise_key)} set`} onPress={() => remove(s.id)}><Trash2 size={18} color={t.muted} /></IconBtn>
         </View>
       ))}
-      <Pick label="Muscle for the set" colors={PLATE} options={MUSCLE_OPTIONS} isOn={m => m === muscle} onPick={m => { setMuscle(m); setExercise(null); }} />
-      <Rule />
-      <Pick label="Exercise" options={choices.map(e => ({ value: e.key, label: e.name }))} isOn={k => k === exercise} onPick={setExercise} />
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1 }}><Field label="Reps" value={reps} onChangeText={setReps} keyboardType="number-pad" placeholder="10" /></View>
-        <View style={{ flex: 1 }}><Field label={`Weight, ${unit}`} value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="0" /></View>
-      </View>
+      <MuscleRow value={muscle} onPick={m => { setMuscle(m); setExercise(null); }} />
+      <ExerciseCards key={muscle} choices={choices} value={exercise} onPick={setExercise} />
+      <Stepper label="Weight" unit={unit} value={weight} onChange={setWeight} step={unit === 'lb' ? 5 : 2.5} start={0} max={unit === 'lb' ? 1300 : 600} />
+      <Stepper label="Reps" value={reps} onChange={setReps} step={1} start={10} min={1} max={100} />
       <Notice note={note} />
       <Btn kind="outline" label="Add set" onPress={add} busy={busy} />
     </Card>
@@ -221,7 +207,7 @@ export function FoodScreen() {
   const t = useTheme();
   const navigation = useNavigation<any>();
   const today = localToday();
-  const { uid, data, stale, loading, reload } = useLoad(`food:${today}`, async id => {
+  const { uid, data, stale, reload } = useLoad(`food:${today}`, async id => {
     const [food, profile, logs] = await Promise.all([
       supabase.from('food_logs').select('id, meal, name, serving_label, servings, kcal, protein_g, carbs_g, fat_g').eq('user_id', id).eq('day', today).order('created_at'),
       loadFitProfile(id),
@@ -267,7 +253,7 @@ export function FoodScreen() {
   }
 
   return (
-    <Screen onRefresh={reload} refreshing={loading && Boolean(data)}>
+    <Screen onRefresh={reload}>
       <Offline stale={stale} />
       <Card>
         <Num size={52}>{`${fmt(eaten.kcal)} kcal`}</Num>
@@ -286,7 +272,7 @@ export function FoodScreen() {
       </Card>
       <Card>
         <H>Add food</H>
-        <Pick label="Meal" options={MEALS.map(value => ({ value, label: mealLabel(value) }))} isOn={m => m === meal} onPick={setMeal} />
+        <IconTiles label="Meal" options={MEALS.map(value => ({ value, label: mealLabel(value), Icon: MEAL_ICON[value] }))} value={meal} onPick={setMeal} />
         <Field label="Food" value={query} onChangeText={v => { setQuery(v); setPicked(null); }} placeholder="Dal, roti, eggs" autoCorrect={false} />
         {picked ? (
           <>
@@ -345,6 +331,8 @@ export function FoodScreen() {
   );
 }
 
+const MEAL_ICON: Record<CoreMeal, typeof Sun> = { breakfast: Sunrise, lunch: Sun, snack: Cookie, dinner: Moon };
+
 type Turn = { role: 'user' | 'dumbo'; text: string };
 
 export function CoachScreen() {
@@ -360,6 +348,8 @@ export function CoachScreen() {
     ]);
     return { turns: (must(chat)?.turns ?? []) as Turn[], plan: must(plan) as WeekPlanRow | null, logs, gymDays: profile?.gym_days_target ?? 4 };
   });
+  const { fontScale } = useWindowDimensions();
+  const [planNote, setPlanNote] = useState<Note>(null);
   const [message, setMessage] = useState('');
   const [note, setNote] = useState<Note>(null);
   const [busy, setBusy] = useState<'chat' | 'plan' | null>(null);
@@ -371,7 +361,7 @@ export function CoachScreen() {
     const days = fallbackPlan({ today, merged: week.days, logs: data.logs, gymLeft: Math.max(0, Math.min(6, data.gymDays) - week.completedGym) });
     const { error } = await supabase.from('coach_week_plans').upsert({ user_id: uid, week_start: monday, days, generated_at: new Date().toISOString() }, { onConflict: 'user_id,week_start' });
     setBusy(null);
-    setNote(error ? { text: `Plan not saved. ${OFFLINE}` } : null);
+    setPlanNote(error ? { text: `Plan not saved. ${OFFLINE}` } : null);
     reload();
   }
   async function send() {
@@ -403,7 +393,7 @@ export function CoachScreen() {
         {data?.plan ? (
           week.days.map(d => (
             <View key={d.day} accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 32 }}>
-              <Text style={{ width: 40, color: d.day === today ? t.text : t.muted, fontFamily: t.bold, fontSize: 14 }}>{d.weekday}</Text>
+              <Text style={{ width: 34 * fontScale, color: d.day === today ? t.text : t.muted, fontFamily: t.bold, fontSize: 14 }}>{d.weekday}</Text>
               <View style={{ flex: 1 }}><Txt>{musclesText(d.muscles)}</Txt></View>
               <Plates muscles={d.muscles} />
               <Muted style={{ fontSize: 13 }}>{{ done: 'Done', 'rest-logged': 'Rest', missed: 'Missed', today: 'Today', planned: '', off: 'Off' }[d.status]}</Muted>
@@ -412,6 +402,7 @@ export function CoachScreen() {
         ) : (
           <Muted>{data ? 'No plan yet. It spreads your gym days and trains what has rested longest.' : 'Loading your plan'}</Muted>
         )}
+        <Notice note={planNote} />
         {data ? <Btn kind="outline" label={data.plan ? 'Plan the rest of the week again' : 'Plan my week'} onPress={makePlan} busy={busy === 'plan'} /> : null}
       </Card>
       <Card>
@@ -435,8 +426,7 @@ export function CoachScreen() {
   );
 }
 
-const opts = <T extends string>(labels: Record<T, string>) => (Object.entries(labels) as [T, string][]).map(([value, label]) => ({ value, label }));
-const ACTIVITY_OPTIONS = opts(Object.fromEntries(Object.entries(ACTIVITY).map(([k, v]) => [k, v.label])) as Record<Activity, string>);
+const GOAL_OPTIONS = ([['lose', TrendingDown], ['maintain', Scale], ['gain', TrendingUp]] as const).map(([value, Icon]) => ({ value: value as Goal, label: GOAL_LABEL[value], Icon }));
 const CLEARED = ['workout_sets', 'food_logs', 'fit_days', 'weight_logs', 'custom_foods'];
 
 export function MeScreen() {
@@ -446,6 +436,7 @@ export function MeScreen() {
   const [edit, setEdit] = useState<{ sex?: Sex; goal?: Goal; diet?: Diet; activity?: Activity; birth?: string; height?: string; gymDays?: string; rate?: string }>({});
   const [note, setNote] = useState<Note>(null);
   const [busy, setBusy] = useState(false);
+  const [clearNote, setClearNote] = useState<Note>(null);
   const [clearing, setClearing] = useState(false);
   const [typed, setTyped] = useState('');
   const p = data?.profile;
@@ -484,41 +475,43 @@ export function MeScreen() {
     setBusy(true);
     const results = await Promise.all(CLEARED.map(table => supabase.from(table).delete().eq('user_id', uid)));
     setBusy(false);
-    if (results.some(r => r.error)) return setNote({ text: "Couldn't clear everything. Some data may remain. Try again." });
+    if (results.some(r => r.error)) return setClearNote({ text: "Couldn't clear everything. Some data may remain. Try again." });
     const keys = await AsyncStorage.getAllKeys();
     await AsyncStorage.multiRemove(keys.filter(k => k.startsWith('cache:')));
     setClearing(false);
     setTyped('');
-    setNote({ ok: true, text: 'Your fit logs are cleared.' });
+    setClearNote({ ok: true, text: 'Your fit logs are cleared.' });
   }
 
   return (
     <Screen>
       <Offline stale={stale} />
-      <Notice note={note} />
       <Card>
         <H>Units</H>
-        <Pick label="Weight unit" options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]} isOn={u => u === unit} onPick={setUnit} />
+        <SlideSwitch label="Weight unit" options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]} value={unit} onPick={setUnit} />
       </Card>
       <Card>
         <H>Your targets</H>
-        <Pick label="Goal" options={opts(GOAL_LABEL)} isOn={g => g === v.goal} onPick={goal => setEdit({ ...edit, goal })} />
-        {v.goal === 'maintain' ? null : <Field label="Change per week, kg" value={v.rate} onChangeText={rate => setEdit({ ...edit, rate })} keyboardType="decimal-pad" />}
-        <Pick label="Sex, for the calorie formula" options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]} isOn={s => s === v.sex} onPick={sex => setEdit({ ...edit, sex })} />
+        <Rim label="Goal" />
+        <IconTiles label="Goal" options={GOAL_OPTIONS} value={v.goal} onPick={goal => setEdit({ ...edit, goal })} height={104} />
+        {v.goal === 'maintain' ? null : <Stepper label="Change per week" unit="kg" value={v.rate} onChange={rate => setEdit(e => ({ ...e, rate }))} step={0.1} start={0.5} max={1.5} />}
+        <Rim label="Sex, for the calorie formula" />
+        <SlideSwitch label="Sex, for the calorie formula" options={[{ value: 'male', label: 'Male', Icon: Mars }, { value: 'female', label: 'Female', Icon: Venus }]} value={v.sex} onPick={sex => setEdit({ ...edit, sex })} />
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <View style={{ flex: 1 }}><Field label="Birth year" value={v.birth} onChangeText={birth => setEdit({ ...edit, birth })} keyboardType="number-pad" placeholder="1998" /></View>
           <View style={{ flex: 1 }}><Field label="Height, cm" value={v.height} onChangeText={height => setEdit({ ...edit, height })} keyboardType="decimal-pad" placeholder="172" /></View>
         </View>
-        <Field label="Gym days a week" value={v.gymDays} onChangeText={gymDays => setEdit({ ...edit, gymDays })} keyboardType="number-pad" />
-        <Muted>Activity</Muted>
-        <Pick label="Activity" options={ACTIVITY_OPTIONS} isOn={a => a === v.activity} onPick={activity => setEdit({ ...edit, activity })} />
-        <Muted>Diet</Muted>
-        <Pick label="Diet" options={opts(DIET_LABEL)} isOn={d => d === v.diet} onPick={diet => setEdit({ ...edit, diet })} />
+        <DayPegs value={Number(v.gymDays)} onPick={n => setEdit({ ...edit, gymDays: String(n) })} />
+        <ActivityLadder value={v.activity} onPick={activity => setEdit({ ...edit, activity })} />
+        <Rim label="Diet" />
+        <DietList value={v.diet} onPick={diet => setEdit({ ...edit, diet })} />
+        <Notice note={note} />
         <Btn label="Save targets" onPress={save} busy={busy && !clearing} />
       </Card>
       <TelegramCard product="fit" />
       <Btn kind="outline" label="Account and privacy" onPress={() => navigation.navigate('Profile')} />
       <Btn kind="outline" label="Sign out" onPress={signOut} />
+      <Notice note={clearNote} />
       {clearing ? (
         <Card style={{ borderColor: DANGER }}>
           <H>Clear fit logs</H>

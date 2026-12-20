@@ -14,8 +14,8 @@ type Props = {
 };
 
 /**
- * Shared look for 404s and errors: the road to 500K, broken. A lime run that stops,
- * a dashed gap, and the code in lime. Server-safe, so error boundaries can use it too.
+ * Shared look for 404s and errors: the road to 500K, broken. A white run that stops,
+ * a dashed gap, and the code in white. Server-safe, so error boundaries can use it too.
  */
 export function StatusScreen({ code, title, message, actions, detail, variant = "page" }: Props) {
   const body = (
@@ -53,7 +53,7 @@ export function StatusScreen({ code, title, message, actions, detail, variant = 
   );
 }
 
-/** Lime primary and outline secondary action styles, shared by every status page. */
+/** White primary and outline secondary action styles, shared by every status page. */
 export const statusAction = {
   primary:
     "inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",

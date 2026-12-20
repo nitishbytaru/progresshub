@@ -3,14 +3,15 @@
 @import "shadcn/tailwind.css";
 @import "./motion.css";
 
-/* progresshub is dark-only (Midnight Lime). The variant is kept so shadcn
+/* progresshub is dark-only (Race Day). The variant is kept so shadcn
    primitives that reference `dark:` resolve against the same tokens. */
 @custom-variant dark (&:where(:root, :root *));
 
 @theme inline {
-  --font-sans: var(--font-jakarta);
-  --font-mono: var(--font-jetbrains);
-  --font-heading: var(--font-jakarta);
+  --font-sans: var(--font-saira);
+  --font-mono: var(--font-numbers); /* every number */
+  --font-race: var(--font-race-face);
+  --font-heading: var(--font-saira);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -44,7 +45,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* Midnight Lime extensions */
+  /* Race Day extensions */
   --color-surface-lowest: var(--surface-lowest);
   --color-surface-low: var(--surface-low);
   --color-surface: var(--surface);
@@ -64,6 +65,9 @@
   --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
   --color-danger-soft: var(--danger-soft);
+  --color-lap-best: var(--lap-best);
+  --color-lap-faster: var(--lap-faster);
+  --color-lap-slower: var(--lap-slower);
   --color-trend-down: var(--trend-down);
   --color-gold: var(--gold);
   --color-trend-up: var(--trend-up);
@@ -84,20 +88,20 @@
 
 :root {
   color-scheme: dark;
-  --radius: 0.5rem;
+  --radius: 0.375rem;
 
   /* Black family (~50%) */
-  --background: #0b0b0c;
+  --background: #000000;
   /* Every surface is solid black. Separation comes from hairline borders, not grey fills. */
-  --surface-lowest: #0b0b0c;
-  --surface-low: #0b0b0c;
-  --surface: #0b0b0c;
-  --surface-high: #0b0b0c;
-  --surface-highest: #2a2a2e; /* only for thin progress tracks and scrollbar thumbs */
+  --surface-lowest: #000000;
+  --surface-low: #000000;
+  --surface: #000000;
+  --surface-high: #000000;
+  --surface-highest: #2b2b2b; /* only for thin progress tracks and scrollbar thumbs */
   --hover: #ffffff0d; /* momentary hover/pressed feedback only */
   --foreground: #ffffff;
   --muted-foreground: #ffffffb3; /* secondary text, 70% */
-  --subtle: #ffffff8c; /* tertiary text, 55% keeps >= 4.5:1 on #0b0b0c */
+  --subtle: #ffffff8c; /* tertiary text, 55% keeps >= 4.5:1 on #000000 */
   --border: #ffffff1f;
   --hairline: #ffffff14;
   --input: #ffffff29;
@@ -105,27 +109,27 @@
   /* White family: text, icons, small chips only. Paper tokens exist for the optional light share-card image, never for app panels. */
   --paper: #ffffff;
   --paper-dim: #f4f4f5;
-  --paper-foreground: #0b0b0c;
-  --paper-muted: #0b0b0ca6;
-  --paper-border: #0b0b0c1f;
+  --paper-foreground: #000000;
+  --paper-muted: #000000a6;
+  --paper-border: #0000001f;
 
-  /* Lime (~10%) */
-  --primary: #c8f432;
-  --primary-foreground: #0b0b0c;
-  --primary-hover: #d4f75c;
-  --primary-pressed: #b3dc22;
-  --primary-soft: #c8f4321f;
-  --ring: #c8f432;
+  /* White is the action colour. Colour belongs to the data below. */
+  --primary: #ffffff;
+  --primary-foreground: #000000;
+  --primary-hover: #e4e4e4;
+  --primary-pressed: #c8c8c8;
+  --primary-soft: #ffffff1a;
+  --ring: #ffffff;
 
   /* shadcn semantic mapping */
-  --card: #0b0b0c;
+  --card: #000000;
   --card-foreground: #ffffff;
-  --popover: #0b0b0c;
+  --popover: #000000;
   --popover-foreground: #ffffff;
   --secondary: #ffffff;
-  --secondary-foreground: #0b0b0c;
-  --muted: #0b0b0c;
-  --accent: #0b0b0c;
+  --secondary-foreground: #000000;
+  --muted: #000000;
+  --accent: #000000;
   --accent-foreground: #ffffff;
   --destructive: #ffffff; /* no red: errors are white with an explicit message */
 
@@ -141,26 +145,31 @@
   --gold: #d4af37;
   --silver: #c0c4cc;
   --bronze: #cd7f32;
-  /* User-approved (2026-11-11): the Daily gains calendar only: green ▲ / red ▼ vs the day (or week) before. */
-  --trend-up: #22c55e;
+  /* A rising week-over-week trend (Momentum card). */
+  --trend-up: #2fd06b;
+
+  /* Timing colours, daily gains only: best day ever, up on the log before, or not (src/lib/progress.ts laps). */
+  --lap-best: #bd72ff;
+  --lap-faster: #2fd06b;
+  --lap-slower: #ffd23c;
 
   /* User-approved contrast highlight, for the tutorial only (src/components/tour). */
   --tour-highlight: #ff2e93;
 
-  --chart-1: #c8f432;
+  --chart-1: #ffffff;
   --chart-2: #ffffff99;
   --chart-3: #ffffff52;
   --chart-4: #ffffff29;
   --chart-5: #ffffff14;
 
-  --sidebar: #0b0b0c;
+  --sidebar: #000000;
   --sidebar-foreground: #ffffffb3;
-  --sidebar-primary: #c8f432;
-  --sidebar-primary-foreground: #0b0b0c;
-  --sidebar-accent: #0b0b0c;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #000000;
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #ffffff14;
-  --sidebar-ring: #c8f432;
+  --sidebar-ring: #ffffff;
 }
 
 @layer base {
@@ -175,8 +184,7 @@
   body {
     @apply bg-background text-foreground;
     caret-color: var(--primary);
-    font-feature-settings: "ss01", "cv11";
-  }
+      }
   ::selection {
     background: var(--primary);
     color: var(--primary-foreground);
@@ -189,7 +197,7 @@
     text-underline-offset: 3px;
   }
   .font-mono {
-    font-variant-numeric: tabular-nums slashed-zero;
+    font-variant-numeric: tabular-nums;
   }
   h1,
   h2,
@@ -218,7 +226,17 @@
   }
 }
 
-/* The one authored motion moment: the 500K track fills on load. */
+/* The circuit: the white road runs out from the start line, then today's dot lands. */
+@keyframes circuit-run {
+  from { stroke-dashoffset: var(--from); }
+}
+@keyframes circuit-car {
+  from { opacity: 0; }
+}
+.circuit-run { animation: circuit-run 1.5s var(--ease-out-expo) both; }
+.circuit-car { animation: circuit-car 0.3s ease-out 0.9s both; }
+
+/* The 500K track fills on load. */
 @keyframes track-fill {
   from {
     transform: scaleX(0.04);
@@ -253,7 +271,7 @@
 .rise-in > :nth-child(6) { --rise-i: 5; }
 .rise-in > :nth-child(7) { --rise-i: 6; }
 
-/* Loading skeleton: a solid lime scan line runs along each panel's top edge. */
+/* Loading skeleton: a solid white scan line runs along each panel's top edge. */
 @keyframes scan {
   from {
     transform: translateX(-100%);
@@ -329,6 +347,8 @@
 
 
 @media (prefers-reduced-motion: reduce) {
+  .circuit-run,
+  .circuit-car,
   .animate-track-fill,
   .rise-in > *,
   .skeleton-scan::before,
@@ -374,8 +394,8 @@
   100% { opacity: 0.15; transform: scale(1); }
 }
 @keyframes rc-glow {
-  0% { box-shadow: 0 0 0 0 #c8f43273; }
-  70%, 100% { box-shadow: 0 0 0 18px #c8f43200; }
+  0% { box-shadow: 0 0 0 0 #ffffff59; }
+  70%, 100% { box-shadow: 0 0 0 18px #ffffff00; }
 }
 .rc-rise { animation: rc-rise 7s cubic-bezier(0.16, 1, 0.3, 1) infinite both; }
 .rc-hero { animation: rc-hero 7s cubic-bezier(0.16, 1, 0.3, 1) infinite both; transform-origin: left bottom; }
@@ -439,7 +459,7 @@ main :is(.panel-dark, .card-in):nth-child(12 of .panel-dark, .card-in) { --card-
 /*
  * Hover, mouse/trackpad only (phones get the entrance alone). Uses translate/scale (not transform),
  * so it layers on top of the entrance animation's held transform.
- *  - Cards that show data (anything with a chart: role="img" or an svg) lift and get a lime edge.
+ *  - Cards that show data (anything with a chart: role="img" or an svg) lift and get a white edge.
  *  - Bars brighten and thicken, chart bars/dots grow, calendar tiles lift, leaderboard rows slide.
  */
 @media (hover: hover) and (pointer: fine) {

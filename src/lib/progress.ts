@@ -65,6 +65,23 @@ export function withDeltas(entries: Entry[]): DayRow[] {
   });
 }
 
+/** How a day compares, in racing's timing colours: best ever (purple), up on the log before (green), or not (yellow). */
+export type Lap = "best" | "faster" | "slower";
+
+/** Lap by date. Logs with nothing to compare against are left out. */
+export function laps(rows: DayRow[]): Map<string, Lap> {
+  const timed = rows.filter((r): r is DayRow & { delta: number } => r.delta !== null);
+  const best = Math.max(0, ...timed.map((r) => r.delta));
+  return new Map(
+    timed.map((r, i) => {
+      // One timed day has no rival yet, so it counts as a gain rather than a record.
+      if (timed.length > 1 && best > 0 && r.delta === best) return [r.date, "best"];
+      const before = i ? timed[i - 1].delta : 0;
+      return [r.date, r.delta > before ? "faster" : "slower"];
+    }),
+  );
+}
+
 /** Average daily gain across the last `days` calendar days of logs. */
 export function paceOver(rows: DayRow[], days: number): number {
   if (rows.length < 2) return 0;
@@ -122,6 +139,14 @@ export function isValidTarget(target: string, from: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(target) || Number.isNaN(toUTC(target)) || isoDate(toUTC(target)) !== target) return false;
   const days = daysBetween(from, target);
   return days >= 1 && days <= MAX_TARGET_YEARS * 366;
+}
+
+/** The deadline to show: the creator's saved pick while it is still ahead, else the end of the year. */
+export function pickTarget(saved: string | undefined, from: string, today: string): string {
+  const start = today > from ? today : from;
+  if (saved && saved > start && isValidTarget(saved, from)) return saved;
+  const year = Number(start.slice(0, 4));
+  return start < `${year}-12-31` ? `${year}-12-31` : `${year + 1}-12-31`;
 }
 
 /** What it takes to reach 500K by `target`, counting from the latest log on `from`. */

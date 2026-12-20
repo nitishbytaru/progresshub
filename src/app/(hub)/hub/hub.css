@@ -2,30 +2,37 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-jakarta);
+  --font-sans: var(--font-saira);
   --font-display: var(--font-barlow);
-  --color-night: #0b0b0c;
-  --color-lime: #c8f432;
+  --font-race: var(--font-race-face);
+  --color-night: #000000;
   --color-rubber: #141414;
   --color-chalk: #f4f4f2;
   --color-chalk-dim: #a3a39e;
   --color-seam: #2a2a2c;
 }
 
+/* The circuit (components/progress/circuit.tsx) reads the main app's colour names. */
+:root {
+  --background: #000000;
+  --foreground: #ffffff;
+  --surface-highest: #2b2b2b;
+}
+
 html {
-  background: #0b0b0c;
+  background: #000000;
   color-scheme: dark;
 }
 
 body {
   margin: 0;
-  font-family: var(--font-jakarta), sans-serif;
-  background: #0b0b0c;
+  font-family: var(--font-saira), sans-serif;
+  background: #000000;
 }
 
 ::selection {
-  background: #c8f432;
-  color: #0b0b0c;
+  background: #ffffff;
+  color: #000000;
 }
 
 .hub-fit ::selection {
@@ -34,17 +41,22 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hub-line {
-    transform-origin: left center;
-    animation: hub-load 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  .circuit-run {
+    animation: circuit-run 1.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .circuit-car {
+    animation: circuit-car 0.3s ease-out 0.9s both;
   }
 }
 
-@keyframes hub-load {
+@keyframes circuit-run {
   from {
-    transform: scaleX(0);
+    stroke-dashoffset: var(--from);
   }
-  to {
-    transform: scaleX(1);
+}
+
+@keyframes circuit-car {
+  from {
+    opacity: 0;
   }
 }

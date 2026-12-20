@@ -4,7 +4,7 @@ import { fmtCompact } from "@/lib/format";
 import { GOAL } from "@/lib/progress";
 
 /**
- * The closing invite as a race: the creator's lime dot runs out to where they are on the
+ * The closing invite as a race: the creator's white dot runs out to where they are on the
  * road to 500K, and a white "you" dot pulses at the start line next to the CTA.
  */
 export function RaceInvite({ handle, total, finished = false }: { handle: string; total: number; finished?: boolean }) {
