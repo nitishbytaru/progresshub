@@ -4,7 +4,7 @@
  * (components/share/animated-rich-card.tsx), so the two never drift apart. Pure.
  */
 import { fmt, fmtCompact, fmtDateShort, fmtPct, fmtSigned } from "./format";
-import { GOAL, paceOver, type DayRow } from "./progress";
+import { GOAL, paceOver, type DayRow, type Lap } from "./progress";
 import type { CardFace, ShareCard, ShareData } from "./share-cards";
 
 export type Racer = { handle: string; avatarUrl: string | null };
@@ -19,7 +19,8 @@ export type RichCardProps = {
   /** The one bright number, and what it counts. */
   hero: string;
   heroUnit: string;
-  tone?: CardFace["tone"];
+  /** Colour of the hero and its visual. */
+  accent: string;
   /** One quiet row of supporting numbers. Never repeats the hero or the visual. */
   stats: { value: string; label: string }[];
   visual?: CardFace["visual"];
@@ -28,6 +29,19 @@ export type RichCardProps = {
   /** "#12 of 340 racing", or just how many creators are. */
   grid: string;
   site: string;
+};
+
+/** The timing colours (DESIGN.md), spelled out because next/og can't read CSS variables. */
+const LAP: Record<Lap, string> = { best: "#bd72ff", faster: "#2fd06b", slower: "#ffd23c" };
+
+/** Each card's own colour. Gain takes its timing colour instead. */
+const ACCENTS: Record<ShareCard["kind"], string> = {
+  progress: "#4aa3ff",
+  target: "#ff6f61",
+  streak: "#ff9f1c",
+  rank: "#2ed3c6",
+  gain: LAP.best,
+  milestone: "#ffc83d",
 };
 
 const HEADLINES: Record<ShareCard["kind"], string> = {
@@ -71,7 +85,7 @@ export function buildRichCard(card: ShareCard, d: ShareData, site: string): Rich
     dateLabel: fmtDateShort(d.latest.date),
     hero: face.hero,
     heroUnit: face.unit ?? face.sub,
-    tone: face.tone,
+    accent: face.tone ? LAP[face.tone] : ACCENTS[kind],
     stats,
     visual: face.visual,
     racers: d.racers ?? [],
