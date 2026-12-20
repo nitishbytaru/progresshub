@@ -149,7 +149,7 @@ function EditForm({
           value={name}
           maxLength={80}
           onChange={(e) => setName(e.target.value)}
-          className="h-12 rounded-xl border border-outline bg-background px-4 font-semibold outline-none focus:border-ink"
+          className="h-12 rounded-xl border border-outline bg-background px-4 text-base font-semibold outline-none focus:border-ink"
         />
       </label>
 

@@ -85,7 +85,7 @@ export function CoachWeek({
           </motion.button>
         </div>
 
-        <ol className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+        <ol className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-7">
           {days.map((d, i) => {
             const isToday = d.day === today;
             const done = d.status === "done";
@@ -108,7 +108,7 @@ export function CoachWeek({
                     <span className="font-display text-2xl font-bold tabular-nums">{utc(d.day).getUTCDate()}</span>
                   </span>
                   {done && (
-                    <span className="grid size-6 place-items-center rounded-full bg-primary text-primary-foreground" title="Completed">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" title="Completed">
                       <Check className="size-3.5" strokeWidth={3} aria-hidden />
                     </span>
                   )}

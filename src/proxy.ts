@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { hostKind, productOrigins } from "@/lib/hosts";
 import { COOKIE_OPTIONS, SUPABASE_KEY, SUPABASE_URL, hasSupabaseEnv } from "@/lib/supabase/env";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/welcome"];
+const PUBLIC_PATHS = ["/login", "/auth"];
 const isPublic = (path: string) => PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
 /**
@@ -87,6 +87,15 @@ export async function proxy(request: NextRequest) {
     if (isPublic(path) || path.startsWith("/api/")) return response;
     // Any other page while signed out: landing first, then back here after sign-in.
     if (!claims) return redirectTo("/", true);
+    // Logging is a window over any page now. Old links to the Log page (the bot's messages) open it.
+    if (path === "/log") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/";
+      url.search = `?log=${request.nextUrl.searchParams.get("d") ?? "today"}`;
+      const res = NextResponse.redirect(url);
+      response.cookies.getAll().forEach((c) => res.cookies.set(c));
+      return res;
+    }
     const url = request.nextUrl.clone();
     url.pathname = path === "/" ? "/fit" : `/fit${path}`;
     const res = NextResponse.rewrite(url);
@@ -101,25 +110,38 @@ export async function proxy(request: NextRequest) {
   // Creator pages, their share cards and robots.txt are public to everyone (and to X's crawler).
   // So are the privacy and account-deletion pages the Play Store listing links to.
   if (path.startsWith("/u/") || ["/robots.txt", "/privacy", "/delete-account"].includes(path)) return response;
-  if (!claims && path === "/") {
-    // Signed-out visitors get the landing page at the main address, with the URL unchanged.
+  if (path === "/") {
+    // The landing page, for everyone, with the URL unchanged. Both versions are static and picked here, so nothing
+    // swaps after loading: signed in, "My race" takes the place of log in and sign up.
     const url = request.nextUrl.clone();
-    url.pathname = "/welcome";
+    url.pathname = claims ? "/welcome/racer" : "/welcome";
     const res = NextResponse.rewrite(url);
     response.cookies.getAll().forEach((c) => res.cookies.set(c));
     return res;
   }
+  // Where the landing page's files live, not an address of its own.
+  if (path === "/welcome" || path.startsWith("/welcome/")) return redirectTo("/");
   if (!claims) return isPublic(path) ? response : redirectTo("/login", true);
   const onboarded = Boolean(claims.user_metadata?.handle);
-  // Signed-in home is Daily progress. The old Overview page is gone.
-  if (path === "/welcome" || (onboarded && path === "/")) return redirectTo(onboarded ? "/progress" : "/onboarding");
-  if (path === "/login") return redirectTo(onboarded ? "/progress" : "/onboarding");
+  // Logging is a dialog over any page now. Old links to the Daily progress page (Telegram reminders) open it.
+  if (onboarded && path === "/progress") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/analytics";
+    url.search = `?log=${request.nextUrl.searchParams.get("date") ?? "today"}`;
+    const res = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => res.cookies.set(c));
+    return res;
+  }
+  // Connect is part of Profile now. Old links (the bots' messages) open it.
+  if (onboarded && path === "/connect") return redirectTo("/profile");
+  // Signed in, there is nothing to log in to. Home is Analytics.
+  if (path === "/login") return redirectTo(onboarded ? "/analytics" : "/onboarding");
   if (!onboarded && path !== "/onboarding" && !path.startsWith("/auth")) return redirectTo("/onboarding");
-  if (onboarded && path === "/onboarding") return redirectTo("/progress");
+  if (onboarded && path === "/onboarding") return redirectTo("/analytics");
 
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|wav|ico)$).*)"],
 };

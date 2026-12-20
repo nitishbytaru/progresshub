@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Coach" };
 
 export default function CoachPage() {
   return (
-    <Suspense fallback={<div className="mt-6 h-[620px] animate-pulse rounded-3xl bg-surface" aria-hidden />}>
+    <Suspense fallback={<div className="mt-6 h-[620px] animate-pulse rounded-3xl border border-outline-variant" aria-hidden />}>
       <Coach />
     </Suspense>
   );

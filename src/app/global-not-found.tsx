@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HomeLink } from "@/components/shell/home-link";
 import { StatusScreen, statusAction } from "@/components/shell/status-screen";
 import { raceFonts } from "./fonts";
 import "./globals.css";
@@ -17,9 +18,9 @@ export default function GlobalNotFound() {
           message="That link is old or mistyped. Your progress is safe."
           actions={
             <>
-              <Link href="/" className={statusAction.primary}>
+              <HomeLink className={statusAction.primary}>
                 Go home
-              </Link>
+              </HomeLink>
               <Link href="/leaderboard" className={statusAction.secondary}>
                 See the leaderboard
               </Link>

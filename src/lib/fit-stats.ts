@@ -22,7 +22,6 @@ export type FitStats = {
   /** Latest minus the weight ~30 days earlier (or the oldest log in that window). */
   change30: number | null;
   change30From: string | null;
-  avg7: number | null;
   /** Lowest / highest over the trend window. */
   low: { day: string; kg: number } | null;
   high: { day: string; kg: number } | null;
@@ -52,9 +51,6 @@ export function analyze(logs: FitLog[], today: string, gymBefore = 0): FitStats 
   const cut30 = addDays(today, -30);
   const base30 = [...asc].reverse().find((l) => l.day <= cut30) ?? asc.find((l) => l.day > cut30) ?? null;
   const change30 = latest && base30 && base30 !== latest ? latest.kg - base30.kg : null;
-
-  const in7 = asc.filter((l) => l.day > addDays(today, -7));
-  const avg7 = mean(in7.map((l) => l.kg));
 
   const window = asc.filter((l) => l.day > addDays(today, -90));
   const trend = window.map((l) => ({
@@ -109,7 +105,6 @@ export function analyze(logs: FitLog[], today: string, gymBefore = 0): FitStats 
     latest,
     change30,
     change30From: base30?.day ?? null,
-    avg7,
     low: low && { day: low.day, kg: low.kg },
     high: high && { day: high.day, kg: high.kg },
     trend,

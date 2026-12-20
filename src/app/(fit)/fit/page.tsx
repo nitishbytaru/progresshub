@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { EmptyHome, WeightBlock } from "@/components/fit/home-cards";
-import { TrendChart } from "@/components/fit/trend-chart";
 import { TrainingBoard } from "@/components/fit/training-board";
 import { getProfile, getWeights } from "@/lib/fit";
 import { LogHistory } from "@/components/fit/log-history";
@@ -10,7 +9,7 @@ import { StreakCard } from "@/components/fit/streak-card";
 import { addDays, analyze, weekStart } from "@/lib/fit-stats";
 import { UNIT_COOKIE, isUnit } from "@/lib/fit-units";
 
-/** Home: the week as a loaded bar, this week's weigh-ins, then the weight trend. */
+/** Home: the week as a loaded bar, this week's weigh-ins. */
 export default function FitHome() {
   return (
     <>
@@ -19,7 +18,7 @@ export default function FitHome() {
         fallback={
           <div className="flex flex-col gap-5 pt-4" aria-hidden>
             {["h-[190px]", "h-[180px]", "h-[300px]"].map((h) => (
-              <div key={h} className={`${h} animate-pulse rounded-2xl bg-surface`} />
+              <div key={h} className={`${h} animate-pulse rounded-2xl border border-outline-variant`} />
             ))}
           </div>
         }
@@ -48,19 +47,11 @@ async function Analysis() {
       />
 
       <LogHistory
-        mode="home"
         logs={logs}
         today={today}
         unit={unit}
         goal={profile?.goal ?? null}
         week={Array.from({ length: 7 }, (_, i) => addDays(weekStart(today), i))}
-      />
-
-      <TrendChart
-        points={s.trend}
-        gym={logs.filter((l) => l.gym).map((l) => ({ day: l.day, muscles: l.muscles }))}
-        unit={unit}
-        target={profile?.goal === "maintain" ? null : (profile?.target_kg ?? null)}
       />
     </div>
   );

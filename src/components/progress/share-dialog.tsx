@@ -122,7 +122,7 @@ export function XShareDialog({ trigger, triggerLabel, title, description, hooks,
               onChange={(e) => setText(e.target.value)}
               rows={8}
               aria-describedby={`${textId}-count`}
-              className="min-h-36 w-full resize-y rounded-lg border border-border bg-background p-3 text-base leading-relaxed sm:text-sm text-foreground outline-none focus-visible:border-primary"
+              className="min-h-36 w-full resize-y rounded-lg border border-border bg-background p-3 text-base leading-relaxed pointer-fine:sm:text-sm text-foreground outline-none focus-visible:border-primary"
             />
             <p id={`${textId}-count`} className={cn("font-mono text-xs", over ? "font-semibold text-foreground" : "text-subtle")}>
               {length} / {X_LIMIT} with link

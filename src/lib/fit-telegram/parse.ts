@@ -24,6 +24,7 @@ const MUSCLE_WORDS: [RegExp, Muscle[]][] = [
   [/\b(biceps?|bis?)\b/, ["biceps"]],
   [/\b(triceps?|tris?)\b/, ["triceps"]],
   [/\b(legs?|quads?|hamstrings?|glutes?|calf|calves)\b/, ["legs"]],
+  [/\b(abs?|abdominals?|core|six[- ]?pack)\b/, ["abs"]],
   [/\barms?\b/, ["biceps", "triceps"]],
   [/\bpush\b/, ["chest", "shoulders", "triceps"]],
   [/\bpull\b/, ["back", "biceps"]],

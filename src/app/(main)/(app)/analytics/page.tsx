@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Analytics" };
 
 export default function AnalyticsPage() {
   return (
-    <Suspense fallback={<PageSkeleton blocks={["h-[72px]", "h-[480px]", "h-[420px]"]} />}>
+    <Suspense fallback={<PageSkeleton blocks={["h-[72px]", "h-[180px]", "h-[480px]", "h-[420px]", "h-[340px]"]} />}>
       <Analytics />
     </Suspense>
   );

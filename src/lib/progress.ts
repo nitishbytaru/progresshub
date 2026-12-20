@@ -141,6 +141,11 @@ export function isValidTarget(target: string, from: string): boolean {
   return days >= 1 && days <= MAX_TARGET_YEARS * 366;
 }
 
+/** First and last day that can be picked as the deadline. */
+export function targetRange(from: string, today: string) {
+  return { min: addDays(today > from ? today : from, 1), max: addDays(from, MAX_TARGET_YEARS * 365) };
+}
+
 /** The deadline to show: the creator's saved pick while it is still ahead, else the end of the year. */
 export function pickTarget(saved: string | undefined, from: string, today: string): string {
   const start = today > from ? today : from;

@@ -7,6 +7,7 @@ import { gainWeeks, WEEKDAYS, weekLabel } from "@/lib/gain-weeks";
 import { laps, type DayRow } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { LAP, LapKey } from "./lap-key";
+import { CarIcon } from "./race-icons";
 
 /** Percent change on the week before, with an arrow. */
 function Change({ pct }: { pct: number | null }) {
@@ -17,6 +18,35 @@ function Change({ pct }: { pct: number | null }) {
     <span className={cn("inline-flex items-center gap-0.5", pct > 0 ? "text-lap-faster" : "text-lap-slower")}>
       <Icon className="size-3.5" strokeWidth={3} role="img" aria-label={pct > 0 ? "up" : "down"} />
       {fmt(Math.abs(pct))}%
+    </span>
+  );
+}
+
+/** The week's total on a pit board: one flip card per digit. `turn` changes when the cards should flip. */
+function PitBoard({ total, turn }: { total: number; turn: string }) {
+  const text = total >= 1_000_000 ? fmtCompact(total) : fmt(total);
+  return (
+    <span className="pit-board flex items-end gap-[3px] font-race font-extrabold sm:gap-1">
+      <span className="sr-only">+{fmt(total)}</span>
+      <span aria-hidden className="mr-0.5 self-center text-3xl leading-none">
+        +
+      </span>
+      {[...text].map((ch, i) =>
+        /[,.]/.test(ch) ? (
+          <span key={i} aria-hidden className="text-3xl leading-none">
+            {ch}
+          </span>
+        ) : (
+          <span
+            key={`${turn}-${i}`}
+            aria-hidden
+            style={{ animationDelay: `${i * 45}ms` }}
+            className="flip-card relative grid h-12 w-8 place-items-center rounded-[5px] border border-border bg-background text-[2.5rem] leading-none after:absolute after:inset-x-0 after:top-1/2 after:h-px after:bg-background sm:h-15 sm:w-10 sm:text-5xl"
+          >
+            {ch}
+          </span>
+        ),
+      )}
     </span>
   );
 }
@@ -39,22 +69,23 @@ export function DailyGains({ rows, today, weeks = 5 }: { rows: DayRow[]; today: 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
       <div>
-        <dl className="grid grid-cols-[1.5fr_1fr_1fr] gap-3 font-mono" aria-live="polite">
+        <dl className="flex flex-wrap items-end gap-x-8 gap-y-4" aria-live="polite">
           <div>
-            <dt className="text-xs text-muted-foreground">{weekLabel(week.start)}</dt>
-            <dd className="mt-1 text-[1.75rem] leading-none font-semibold tracking-[-0.03em] sm:text-4xl">+{fmt(week.total)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">A day</dt>
-            <dd className="mt-1 flex h-7 items-end text-lg leading-none font-semibold text-muted-foreground sm:h-9 sm:text-xl">{fmt(week.perDay)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">
-              Change<span className="sr-only"> on the week before</span>
-            </dt>
-            <dd className="mt-1 flex h-7 items-end text-lg leading-none font-semibold sm:h-9 sm:text-xl">
-              <Change pct={week.change} />
+            <dt className="mb-2 text-xs font-semibold text-muted-foreground">{weekLabel(week.start)}</dt>
+            <dd>
+              <PitBoard total={week.total} turn={week.start} />
             </dd>
+          </div>
+          <div className="grid min-w-44 flex-1 divide-y divide-hairline border-y border-hairline sm:max-w-60">
+            {[
+              { label: "A day", value: fmt(week.perDay) },
+              { label: "vs week before", value: <Change pct={week.change} /> },
+            ].map((x) => (
+              <div key={x.label} className="flex items-center justify-between gap-4 py-1.5">
+                <dt className="text-xs text-muted-foreground">{x.label}</dt>
+                <dd className="font-race text-xl leading-none font-extrabold tabular-nums sm:text-2xl">{x.value}</dd>
+              </div>
+            ))}
           </div>
         </dl>
 
@@ -111,27 +142,34 @@ export function DailyGains({ rows, today, weeks = 5 }: { rows: DayRow[]; today: 
         <LapKey className="mt-4 text-xs text-muted-foreground" />
       </div>
 
-      <ul aria-label="Weeks" className="flex flex-col gap-1 border-t border-hairline pt-4 lg:border-t-0 lg:pt-0">
+      {/* A timing tower: the open week is lit with a car beside it, the others are dimmed. Each bar is built from its days in their timing colours. */}
+      <ul aria-label="Weeks" className="flex flex-col divide-y divide-hairline border-y border-hairline lg:self-stretch">
         {list.map((w) => {
           const on = w.start === week.start;
           return (
-            <li key={w.start} className="lg:flex-1">
+            <li key={w.start} className="flex lg:flex-1">
               <button
                 type="button"
                 aria-pressed={on}
                 onClick={() => setPicked(w.start)}
                 className={cn(
-                  "grid h-full min-h-13 w-full grid-cols-[1fr_auto_3.75rem] items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2.5 text-left font-mono text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-                  on ? "border-foreground" : "border-transparent hover:bg-hover",
+                  "gain-week group/week grid min-h-16 w-full grid-cols-[1fr_auto_3.5rem] content-center items-center gap-x-3 gap-y-2 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                  !on && "cursor-pointer",
                 )}
               >
-                <span className={on ? "text-foreground" : "text-muted-foreground"}>{weekLabel(w.start)}</span>
-                <span className={cn("font-semibold", on ? "text-foreground" : "text-muted-foreground")}>+{fmtCompact(w.total)}</span>
-                <span className="flex justify-end font-semibold">
+                <span className={cn("flex items-center gap-2 text-sm transition-colors", on ? "font-bold" : "text-muted-foreground group-hover/week:text-foreground")}>
+                  {on && <CarIcon className="size-5 shrink-0" />}
+                  {weekLabel(w.start)}
+                </span>
+                <span className={cn("font-race text-2xl leading-none font-extrabold tabular-nums transition-opacity", !on && "opacity-60 group-hover/week:opacity-100")}>+{fmtCompact(w.total)}</span>
+                <span className="flex justify-end font-mono text-sm font-semibold">
                   <Change pct={w.change} />
                 </span>
-                <span aria-hidden className="col-span-3 h-1 overflow-hidden rounded-full bg-surface-highest">
-                  <span className={cn("block h-full rounded-full", on ? "bg-foreground" : "bg-foreground/45")} style={{ width: `${(w.total / bestWeek) * 100}%` }} />
+                <span aria-hidden className={cn("col-span-3 flex gap-px overflow-hidden rounded-[3px] bg-surface-highest transition-[height,opacity] duration-300 motion-reduce:transition-none", on ? "h-3.5" : "h-2 opacity-50 group-hover/week:opacity-100")}>
+                  {w.days.map((d) => {
+                    const timing = lap.get(d);
+                    return timing && gain(d) > 0 ? <span key={d} className={LAP[timing].bg} style={{ width: `${(gain(d) / bestWeek) * 100}%` }} /> : null;
+                  })}
                 </span>
               </button>
             </li>

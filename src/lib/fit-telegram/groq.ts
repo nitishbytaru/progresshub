@@ -25,7 +25,7 @@ const SYSTEM = (today: string) =>
     `Today is ${today} (YYYY-MM-DD). Reply with JSON only, exactly: {"intent": string, "date": "YYYY-MM-DD" | null, "value": number | null, "unit": "kg" | "lb" | null, "muscles": string[], "forgot": boolean, "meal": "breakfast" | "lunch" | "snack" | "dinner" | null, "food": string | null}.`,
     "intent is one of:",
     '- "weight": they report body weight. Set value; set unit ONLY if they wrote kg/lb/pounds, else null; set date ONLY if they named a day, else null.',
-    '- "gym": they trained. Set date ONLY if they named a day, else null. muscles from: chest, back, shoulders, biceps, triceps, legs ("arms" = biceps+triceps, "push" = chest+shoulders+triceps, "pull" = back+biceps). forgot = true if they say they don\'t remember what they trained.',
+    '- "gym": they trained. Set date ONLY if they named a day, else null. muscles from: chest, back, shoulders, biceps, triceps, legs, abs ("core" = abs, "arms" = biceps+triceps, "push" = chest+shoulders+triceps, "pull" = back+biceps). forgot = true if they say they don\'t remember what they trained.',
     '- "rest": a rest day / they did not go to the gym.',
     '- "food": they report what they ate. Put only the food description in "food" (e.g. "2 roti, dal and curd"). Set meal ONLY if they named it, else null.',
     '- "summary": they ask how today is going, calories or protein left, their stats.',

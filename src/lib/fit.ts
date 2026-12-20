@@ -1,3 +1,4 @@
+import { cache } from "react";
 import "server-only";
 import { cookies } from "next/headers";
 import { createClient } from "./supabase/server";
@@ -35,7 +36,8 @@ export function lastDays(today: string, count: number): string[] {
  * The signed-in user's logs for the last `days` days (newest first), their local "today",
  * and how many gym days they logged before that window (so "Gym day N" counts every visit).
  */
-export async function getWeights(days = MAX_BACKFILL_DAYS + 1) {
+/* Cached per request: the layout (log plate) and the page both read it. */
+export const getWeights = cache(async (days: number = MAX_BACKFILL_DAYS + 1) => {
   const [supabase, today] = await Promise.all([createClient(), getToday()]);
   const since = lastDays(today, days)[0];
   const [recent, older] = await Promise.all([
@@ -55,7 +57,7 @@ export async function getWeights(days = MAX_BACKFILL_DAYS + 1) {
     muscles: ((r.muscles as string[] | null) ?? []).filter(isMuscle),
   }));
   return { today, logs, gymBefore: older.count ?? 0 };
-}
+});
 
 /**
  * True when a Supabase error means the trainer tables aren't migrated yet (42P01 / PGRST205):
@@ -64,7 +66,7 @@ export async function getWeights(days = MAX_BACKFILL_DAYS + 1) {
 const missingTable = (e: { code?: string; message?: string } | null) =>
   Boolean(e && (e.code === "42P01" || e.code === "PGRST205" || /schema cache|does not exist/i.test(e.message ?? "")));
 
-export async function getProfile(): Promise<FitProfile | null> {
+export const getProfile = cache(async (): Promise<FitProfile | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase.from("fit_profiles").select("*").maybeSingle();
   if (error) {
@@ -84,7 +86,7 @@ export async function getProfile(): Promise<FitProfile | null> {
     gym_days_target: data.gym_days_target,
     water_target_ml: data.water_target_ml,
   };
-}
+});
 
 export type FoodEntry = {
   id: string;
@@ -182,6 +184,42 @@ export async function getSets(from: string, to: string): Promise<WorkoutSet[]> {
     throw error;
   }
   return (data ?? []).filter((r) => isMuscle(r.muscle)).map((r) => ({ ...r, muscle: r.muscle as Muscle, weight_kg: Number(r.weight_kg) }));
+}
+
+/** Who is signed in, read from the login token. Only for keeping things apart on this device; saving checks the session itself. */
+export async function getUserId(): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims.sub ?? null;
+}
+
+/**
+ * Sets over a long stretch, newest day first and in set order inside a day. Read in pages: one answer
+ * holds at most 1,000 rows, and oldest first would drop the latest workouts.
+ */
+export async function getSetHistory(from: string, to: string): Promise<WorkoutSet[]> {
+  const supabase = await createClient();
+  const PAGE = 1000;
+  const rows: WorkoutSet[] = [];
+  for (let at = 0; at < 10 * PAGE; at += PAGE) {
+    const { data, error } = await supabase
+      .from("workout_sets")
+      .select("id, day, exercise_key, muscle, set_no, reps, weight_kg")
+      .gte("day", from)
+      .lte("day", to)
+      .order("day", { ascending: false })
+      .order("created_at")
+      .order("set_no")
+      .order("id")
+      .range(at, at + PAGE - 1);
+    if (error) {
+      if (missingTable(error)) return [];
+      throw error;
+    }
+    for (const r of data ?? []) if (isMuscle(r.muscle)) rows.push({ ...r, muscle: r.muscle, weight_kg: Number(r.weight_kg) });
+    if ((data?.length ?? 0) < PAGE) break;
+  }
+  return rows;
 }
 
 /** True once the trainer tables exist (so pages can show a "being set up" note instead of forms). */

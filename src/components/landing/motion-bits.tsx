@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import Image from "next/image";
-import { animate, motion, MotionConfig, useInView, useMotionValue, useScroll, useSpring, useTransform } from "motion/react";
-import { BrandMark } from "@/components/shell/brand";
+import { animate, motion, MotionConfig, useInView, useMotionValue, useTransform } from "motion/react";
 import { cn } from "@/lib/utils";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -32,60 +30,6 @@ export function Reveal({ children, delay = 0, className }: { children: ReactNode
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}
       transition={{ duration: 0.8, delay, ease: EASE }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-type ShotProps = { name: "progress" | "analytics" | "leaderboard"; alt: string; priority?: boolean; cropClass?: string };
-
-/** A real app screenshot in a flat browser frame; the phone capture replaces it on small screens. */
-export function ScreenFrame({ name, alt, priority, cropClass }: ShotProps) {
-  return (
-    <figure className="overflow-hidden rounded-2xl border border-border bg-background">
-      <div className="flex h-9 items-center gap-1.5 border-b border-hairline px-4" aria-hidden>
-        <span className="size-2 rounded-full bg-surface-highest" />
-        <span className="size-2 rounded-full bg-surface-highest" />
-        <span className="size-2 rounded-full bg-surface-highest" />
-        <BrandMark className="ml-3 size-4" />
-        <span className="ml-0.5 font-mono text-xs text-subtle">progresshub</span>
-      </div>
-      <Image src={`/landing/raceday-${name}-mobile.png`} alt={alt} width={780} height={1688} priority={priority} sizes="100vw" className="block h-auto w-full md:hidden" />
-      <div className={cn("hidden overflow-hidden md:block", cropClass)}>
-        <Image src={`/landing/raceday-${name}.png`} alt={alt} width={2880} height={1800} priority={priority} sizes="(min-width: 1280px) 1100px, 90vw" className="block h-auto w-full" />
-      </div>
-    </figure>
-  );
-}
-
-/** The hero screenshot: tilted back at first, settling flat as you scroll. */
-export function HeroScreen(props: ShotProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReduced();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 95%", "start 25%"] });
-  const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.4 });
-  const rotateX = useTransform(smooth, [0, 1], [reduced ? 0 : 20, 0]);
-  const scale = useTransform(smooth, [0, 1], [reduced ? 1 : 0.92, 1]);
-
-  return (
-    <div ref={ref} style={{ perspective: 1400 }}>
-      <motion.div style={{ rotateX, scale, transformOrigin: "50% 0%" }}>
-        <ScreenFrame {...props} />
-      </motion.div>
-    </div>
-  );
-}
-
-/** Wipes a screenshot in from the top, like rows landing on a board. */
-export function WipeIn({ children }: { children: ReactNode }) {
-  return (
-    <motion.div
-      data-reveal
-      initial={{ clipPath: "inset(0 0 100% 0)" }}
-      whileInView={{ clipPath: "inset(0 0 0% 0)" }}
-      viewport={{ once: true, margin: "0px 0px -15% 0px" }}
-      transition={{ duration: 1.2, ease: EASE }}
     >
       {children}
     </motion.div>

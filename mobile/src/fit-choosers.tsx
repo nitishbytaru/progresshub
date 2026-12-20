@@ -26,6 +26,7 @@ export const PLATE: Record<Muscle, { fill: string; ink: string }> = {
   biceps: { fill: '#f2711c', ink: '#141414' },
   triceps: { fill: '#8b4fd8', ink: '#ffffff' },
   legs: { fill: '#f2c230', ink: '#141414' },
+  abs: { fill: '#f06ba8', ink: '#141414' },
 };
 const STEEL = '#9aa3ad';
 

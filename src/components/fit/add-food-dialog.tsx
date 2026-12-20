@@ -61,7 +61,7 @@ export function Stepper({
         type="button"
         aria-label="Fewer servings"
         onClick={() => onChange(snap(Math.max(step, value - step)))}
-        className="grid size-10 place-items-center rounded-full text-ink-variant hover:bg-hover hover:text-ink"
+        className="grid size-10 shrink-0 place-items-center rounded-full text-ink-variant hover:bg-hover hover:text-ink"
       >
         <Minus className="size-4" aria-hidden />
       </button>
@@ -72,7 +72,7 @@ export function Stepper({
         type="button"
         aria-label="More servings"
         onClick={() => onChange(snap(Math.min(20, value + step)))}
-        className="grid size-10 place-items-center rounded-full text-ink-variant hover:bg-hover hover:text-ink"
+        className="grid size-10 shrink-0 place-items-center rounded-full text-ink-variant hover:bg-hover hover:text-ink"
       >
         <Plus className="size-4" aria-hidden />
       </button>
@@ -311,8 +311,8 @@ export function AddFoodDialog({
           </DialogDescription>
         </div>
         <div role="tablist" className="relative flex rounded-full border border-outline p-1">
-          {tabBtn("search", "Browse", <Search className="size-4" aria-hidden />)}
-          {tabBtn("describe", "Describe", <Sparkles className="size-4" aria-hidden />)}
+          {tabBtn("search", "Browse", <Search className="size-4 max-[359px]:hidden" aria-hidden />)}
+          {tabBtn("describe", "Describe", <Sparkles className="size-4 max-[359px]:hidden" aria-hidden />)}
           {tabBtn("custom", "Custom")}
         </div>
 
@@ -391,7 +391,7 @@ export function AddFoodDialog({
                   </div>
                 )}
 
-                <motion.ul layout className="grid max-h-[46dvh] grid-cols-3 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-4">
+                <motion.ul layout className="grid max-h-[46dvh] grid-cols-3 gap-2 max-[359px]:grid-cols-2 overflow-y-auto pr-0.5 sm:grid-cols-4">
                   <AnimatePresence mode="popLayout" initial={false}>
                     {tiles.map((r, i) => {
                       const id = r.kind === "builtin" ? r.food.key : `c-${r.food.id}`;
@@ -414,7 +414,7 @@ export function AddFoodDialog({
                             <motion.span layoutId={`grid-${id}`}>
                               <FoodIcon food={food} size={44} />
                             </motion.span>
-                            <span className="line-clamp-2 min-h-[2lh] text-xs leading-tight font-semibold">{r.food.name}</span>
+                            <span className="line-clamp-2 min-h-[2lh] text-xs leading-tight font-semibold wrap-anywhere">{r.food.name}</span>
                             <span className="text-[0.6875rem] text-ink-subtle tabular-nums">
                               {Math.round(r.food.kcal * (r.kind === "builtin" ? r.food.portion : 1))} kcal
                               {r.kind === "custom" ? " · yours" : ""}
@@ -673,7 +673,7 @@ export function AddFoodDialog({
               <input
                 value={cf.name}
                 onChange={(e) => setCf({ ...cf, name: e.target.value })}
-                className="h-12 rounded-xl border border-outline bg-background px-4 outline-none focus:border-ink"
+                className="h-12 rounded-xl border border-outline bg-background px-4 text-base outline-none focus:border-ink"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -685,7 +685,7 @@ export function AddFoodDialog({
                 onChange={(e) =>
                   setCf({ ...cf, serving_label: e.target.value })
                 }
-                className="h-12 rounded-xl border border-outline bg-background px-4 outline-none focus:border-ink"
+                className="h-12 rounded-xl border border-outline bg-background px-4 text-base outline-none focus:border-ink"
               />
             </label>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { AtSign, Check, Loader2, type LucideIcon } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { updateHandle, type ProfileState } from "./actions";
@@ -13,7 +13,6 @@ export function ProfileForms({ handle }: Props) {
   return (
     <section aria-label="Account details" className="panel-dark flex flex-col divide-y divide-hairline rounded-2xl">
       <Field
-        icon={AtSign}
         label="Username"
         name="handle"
         prefix="@"
@@ -26,7 +25,6 @@ export function ProfileForms({ handle }: Props) {
 }
 
 function Field({
-  icon: Icon,
   label,
   name,
   type = "text",
@@ -35,7 +33,6 @@ function Field({
   action,
   hint,
 }: {
-  icon: LucideIcon;
   label: string;
   name: string;
   type?: string;
@@ -51,17 +48,14 @@ function Field({
   const changed = value.trim().replace(/^@/, "").toLowerCase() !== initial.toLowerCase();
 
   return (
-    <form action={formAction} className="p-5 sm:p-6">
-      <label htmlFor={id} className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
-        <span className="inline-flex size-7 items-center justify-center rounded-lg bg-primary-soft text-primary" aria-hidden>
-          <Icon className="size-4" />
-        </span>
+    <form action={formAction} className="p-4 sm:p-6">
+      <label htmlFor={id} className="block font-race text-2xl leading-none sm:text-[1.75rem] font-extrabold text-foreground uppercase">
         {label}
       </label>
-      <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+      <div className="mt-3 flex gap-2 max-[359px]:flex-col sm:mt-4">
         <div
           className={cn(
-            "flex h-12 min-w-0 shrink-0 items-center rounded-xl sm:flex-1 border bg-surface-high px-4 transition-colors focus-within:border-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary",
+            "flex h-12 min-w-0 items-center rounded-xl border max-[359px]:shrink-0 min-[360px]:flex-1 bg-surface-high px-4 transition-colors focus-within:border-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary",
             state?.error ? "border-foreground" : "border-hairline",
           )}
         >
@@ -78,7 +72,7 @@ function Field({
             maxLength={type === "email" ? 254 : 16}
             aria-invalid={Boolean(state?.error)}
             aria-describedby={`${id}-msg`}
-            className="w-full min-w-0 bg-transparent font-mono text-base text-foreground caret-primary outline-none"
+            className="h-full w-full min-w-0 bg-transparent font-mono text-base text-foreground caret-primary outline-none"
           />
         </div>
         {(changed || pending) && (

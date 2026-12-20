@@ -54,7 +54,7 @@ export function muscleAlert(logs: FitLog[], day: string, muscle: Muscle): Alert 
 }
 
 /** Body-part words for jokes ("my pecs are crying"). */
-const PART: Record<Muscle, string> = { chest: "pecs", back: "lats", shoulders: "delts", biceps: "guns", triceps: "tris", legs: "quads" };
+const PART: Record<Muscle, string> = { chest: "pecs", back: "lats", shoulders: "delts", biceps: "guns", triceps: "tris", legs: "quads", abs: "abs" };
 
 type Lines = string[];
 const L = (...xs: string[]): Lines => xs;
@@ -82,12 +82,18 @@ export const LINES = {
   pick_biceps: L("Curls for the girls… and everyone 💪", "Gun show tickets: sold out."),
   pick_triceps: L("Tris! Two-thirds of the arm, baby.", "Pushdowns pay off."),
   pick_legs: L("Leg day! Respect 🦵", "Squats > excuses."),
+  pick_abs: L("Core time. Brace!", "Abs loaded. Breathe out on the way up."),
   twice: L("{M} twice this week? My {p} are crying 😵", "Oh no, {m} again this week… my {p} hurt!", "{M} again? Give those {p} a breather 🥵"),
   thrice: L("{M} THREE times this week?! My {p} filed a complaint 😩", "That's a lot of {m}. Ever heard of rest?"),
   yesterday: L("{M} two days in a row? My {p} need 48h! 🥴", "Back-to-back {m}… ouch, ouch, ouch."),
   firstMuscle: L("Finally, {m} day! 🎉", "First {m} session. Welcome to the party!"),
   comeback: L("{M} is back after a long break!", "Long time no {m}! Missed you."),
   ouch: L("Ouch… 🥴", "Oof. Easy, champ.", "My poor plates 😣"),
+  sets: L("Last time's numbers are in. Tick what you did.", "Set by set. Change a number and I tick it."),
+  setsNew: L("Repeat a workout, or add what you did.", "Empty bar. What went on it?"),
+  setDone: L("Clank! That's on the bar.", "One more plate on!", "Clean set.", "Strong. Next one!"),
+  allDone: L("Every set ticked. Save it!", "That's the whole workout. Rack it!"),
+  pr: L("New record! Look at you 🔥", "PR! I felt that one."),
   saving: L("Loading the bar…", "Stamping the plates…"),
   saved: L("Bar loaded. Proud of you!", "Logged! That's how habits are built.", "Done! See you tomorrow, champ."),
   error: L("Couldn't save that. Let's try again.", "Something slipped. One more rep?"),

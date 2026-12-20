@@ -2,8 +2,9 @@ import type { CSSProperties } from "react";
 import { CHEQUER, CIRCUIT, CIRCUIT_BOX, START, circuitDash } from "@/lib/circuit";
 
 /**
- * The lap to 500K: white road is covered, grey is left, the dot is today. The numbers beside it carry the meaning.
- * `sectors` (landing page only) paints the covered road in colours instead, each up to its share of the lap.
+ * The lap to 500K: coloured road is covered, grey is left, the dot is today. The numbers beside it carry the meaning.
+ * `sectors` paints the covered road in other colours, each up to its share of the lap: the landing page's
+ * three sectors, or one colour for the whole lap.
  */
 export function Circuit({ pct, className, sectors }: { pct: number; className?: string; sectors?: { pct: number; color: string }[] }) {
   const { car, carOffset } = circuitDash(pct);

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { OpenLogButton } from "@/components/progress/log-launcher";
 import { PageSkeleton } from "@/components/progress/page-skeleton";
 import { getProgress, getSavedTarget } from "@/lib/data";
 import { getOrigin, getRacers, getRank } from "@/lib/public";
-import { pickTarget } from "@/lib/progress";
+import { pickTarget, targetRange } from "@/lib/progress";
 import { buildRichCard } from "@/lib/rich-card";
 import { buildShareCard, reachedMilestones, SHARE_KINDS, type ShareCard } from "@/lib/share-cards";
 import { ShareGrid } from "./share-grid";
@@ -22,9 +23,7 @@ async function ScoreNotice({ searchParams }: { searchParams: ShareSearchParams }
     return (
       <p role="status" className="rounded-xl border border-border p-3 text-sm">
         We couldn&apos;t add that number. It may not fit your earlier logs.{" "}
-        <Link href="/progress" className="font-semibold underline-offset-4 hover:underline">
-          Open Progress
-        </Link>
+        <OpenLogButton className="font-semibold underline-offset-4 hover:underline">Open the log</OpenLogButton>
       </p>
     );
   }
@@ -71,7 +70,8 @@ async function Cards() {
     getRacers(p.profile.id),
     getSavedTarget(),
   ]);
-  const target = pickTarget(savedTarget, p.latest?.date ?? p.today, p.today);
+  const from = p.latest?.date ?? p.today;
+  const target = pickTarget(savedTarget, from, p.today);
   const data = {
     handle,
     rows: p.rows,
@@ -93,5 +93,5 @@ async function Cards() {
     ...m,
     card: withRich(buildShareCard("milestone", data, { milestone: m.target })),
   }));
-  return <ShareGrid cards={cards} milestones={milestones} origin={origin} />;
+  return <ShareGrid cards={cards} milestones={milestones} deadline={{ value: target, today: p.today, ...targetRange(from, p.today) }} origin={origin} />;
 }

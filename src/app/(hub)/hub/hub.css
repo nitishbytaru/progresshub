@@ -6,7 +6,7 @@
   --font-display: var(--font-barlow);
   --font-race: var(--font-race-face);
   --color-night: #000000;
-  --color-rubber: #141414;
+  --color-rubber: #000000;
   --color-chalk: #f4f4f2;
   --color-chalk-dim: #a3a39e;
   --color-seam: #2a2a2c;
@@ -37,7 +37,7 @@ body {
 
 .hub-fit ::selection {
   background: #f4f4f2;
-  color: #141414;
+  color: #000000;
 }
 
 @media (prefers-reduced-motion: no-preference) {

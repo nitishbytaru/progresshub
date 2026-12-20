@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { CountUp } from "./count-up";
 
 /**
- * The 500K runway: white fill to today, a notch at every 25K milestone (darker once passed),
+ * The 500K runway: blue fill to today, a notch at every 25K milestone (darker once passed),
  * and labelled pins only for the next milestone and 500K so the labels never collide.
  */
 export function GoalTrack({ total, milestones }: { total: number; milestones: MilestoneStatus[] }) {
@@ -23,10 +23,10 @@ export function GoalTrack({ total, milestones }: { total: number; milestones: Mi
           className="absolute -top-9 z-10 flex -translate-x-1/2 flex-col items-center"
           style={{ left: `clamp(2.5rem, ${pct}%, calc(100% - 2.5rem))` }}
         >
-          <span className="whitespace-nowrap rounded-md bg-primary px-2 py-0.5 font-mono text-[11px] font-semibold text-primary-foreground">
+          <span className="whitespace-nowrap rounded-md bg-distance px-2 py-0.5 font-mono text-[11px] font-semibold text-primary-foreground">
             {fmtCompact(total)} now
           </span>
-          <span className="h-3 w-px bg-primary" />
+          <span className="h-3 w-px bg-distance" />
         </div>
 
         <div
@@ -34,7 +34,7 @@ export function GoalTrack({ total, milestones }: { total: number; milestones: Mi
           role="img"
           aria-label={`${reachedCount} of ${milestones.length} milestones reached`}
         >
-          <div className="animate-track-fill h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+          <div className="animate-track-fill h-full rounded-full bg-distance" style={{ width: `${pct}%` }} />
           {milestones
             .filter((m) => m.target < GOAL)
             .map((m) => (
@@ -117,7 +117,7 @@ function NextMilestone({ total, milestones }: { total: number; milestones: Miles
         role="img"
         aria-label={next ? `${fmtCompact(total)} on the way to the next milestone, ${fmtCompact(end)}` : "500K reached"}
       >
-        <div className="animate-track-fill h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+        <div className="animate-track-fill h-full rounded-full bg-distance" style={{ width: `${pct}%` }} />
       </div>
       <div className="mt-2 flex items-center justify-between gap-3 font-mono text-xs text-muted-foreground">
         <span>{fmtCompact(start)}</span>

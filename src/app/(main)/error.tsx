@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { RotateCcw } from "lucide-react";
+import { HomeLink } from "@/components/shell/home-link";
 import { StatusScreen, statusAction } from "@/components/shell/status-screen";
 
 /** Errors outside the app shell: login, onboarding, public creator pages. */
@@ -21,9 +21,9 @@ export default function RouteError({ error, retry }: { error: unknown; retry: ()
           <button type="button" onClick={() => retry()} className={statusAction.primary}>
             <RotateCcw className="size-4" /> Try again
           </button>
-          <Link href="/" className={statusAction.secondary}>
+          <HomeLink className={statusAction.secondary}>
             Go home
-          </Link>
+          </HomeLink>
         </>
       }
     />

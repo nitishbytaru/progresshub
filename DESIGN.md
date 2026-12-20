@@ -33,6 +33,12 @@ colors:
   lap-best: '#bd72ff'
   lap-faster: '#2fd06b'
   lap-slower: '#ffd23c'
+  # Subject colours: what a visual is about (same as its share card)
+  distance: '#4aa3ff'
+  distance-dim: '#377abf'
+  days: '#ff9f1c'
+  deadline: '#ff6f61'
+  rank: '#2ed3c6'
 typography:
   race-display:
     fontFamily: Saira Condensed
@@ -144,7 +150,7 @@ The race to 500K, drawn as a race. Plain black, white road and type, and the thr
 ## Color
 
 - **Black `#000000`** is every surface: page, cards, tables, inputs, modals. No blue tint, grey panels or gradients (user decision). Hairline borders separate things.
-- **White `#ffffff`** is type and the action colour: primary buttons (black text), the selected option, focus, the covered road, progress fills, the main chart line. The comparison beside it is white at 45–60%.
+- **White `#ffffff`** is type and the action colour: primary buttons (black text), the selected option, focus. Every word and number stays white (or black on a filled colour).
 - **`#2b2b2b`** is track only: road still to cover, empty bars.
 
 ### Timing colours: daily gains only
@@ -157,13 +163,30 @@ The race to 500K, drawn as a race. Plain black, white road and type, and the thr
 
 The rule is `laps()` in `src/lib/progress.ts`, shared by website and app. Never use them for buttons, totals or decoration. Show the Best / Faster / Slower key where they appear, and say the word in the accessible label.
 
+### Subject colours: what a visual is about
+
+User request, 2026-12-20: the app looked only white. Each subject takes the colour of the share card on the same subject, so a screen and the card posted from it match.
+
+| Colour | Token | Subject |
+|---|---|---|
+| Blue `#4aa3ff` | `distance` | How far you are: the circuit, the share of 500K, pace dials, the total line and its forecast, your deadline lane, progress bars, the open phone tab ("you are here") |
+| Dim blue `#377abf` | `distance-dim` | The quieter one beside it: the 28-day pace, other creators' bars |
+| Orange `#ff9f1c` | `days` | Days logged: the days plate, streak flames, dots in the log calendar, the Logged tick |
+| Coral `#ff6f61` | `deadline` | The day picked for 500K: its calendar icon and the lane it needs |
+| Teal `#2ed3c6` | `rank` | Your place: your rank badge below the podium, your step on the public page |
+
+- Timing colours say how a day went; subject colours say what you are looking at. The landing page's yellow, green and purple sectors are not used inside the app, because there the same three colours would also mean slower, faster and best.
+- Marks only: fills, strokes, icons. Never text, buttons or page backgrounds. Text on a filled colour is black.
+- Never the only cue: each has a label, a number, an icon or a position beside it. Every one is at least 3:1 on black and on the grey track.
+
 ### Exceptions, all user-approved
 
 - Delete account: `--danger` `#dc2626`, irreversible actions only.
 - Momentum card: ▲ green (`--trend-up`), ▼ red (`--trend-down`).
 - Leaderboard places 1–3: gold, silver, bronze as a faint row tint and a solid badge.
-- Share cards: one colour per card (see Components). These colours appear nowhere else.
-- Landing page (`/welcome`): the road to 500K in three sectors, yellow to 250K, green to 375K, purple to 500K (see Components). The user asked for colour there on 2026-12-20. Buttons stay white, and the app's own screens keep the rule above.
+- Share cards: one colour per card (see Components). Blue, orange, coral and teal are also the subject colours above; milestone gold appears nowhere else.
+- Landing page (`/` on the X site, signed in or out; `/welcome` only redirects there): the road to 500K in three sectors, yellow to 250K, green to 375K, purple to 500K (see Components). The user asked for colour there on 2026-12-20. Buttons stay white, and the sectors stay on that page.
+- "Buy the developer a coffee" panel on Profile: yellow `--coffee` with black type, nowhere else (user request, 2026-12-20).
 - First-run tutorial: magenta `--tour-highlight`, in `src/components/tour/` only.
 
 ## Typography
@@ -178,9 +201,9 @@ The rule is `laps()` in `src/lib/progress.ts`, shared by website and app. Never 
 
 ## Signatures
 
-- **The circuit** (`src/lib/circuit.ts`; `Circuit` on web and Android): one closed lap is 500K. White road is covered, grey is left, the dot is today, the chequered line is the finish. One per screen, always beside the real number. On the landing page the covered road is painted in its sectors.
+- **The circuit** (`src/lib/circuit.ts`; `Circuit` on web and Android): one closed lap is 500K. Blue road is covered, grey is left, the dot is today, the chequered line is the finish. One per screen, always beside the real number. On the landing page the covered road is painted in its sectors.
 - **The kerb:** a solid strip along the foot of a day in its timing colour.
-- **The chequered flag:** the crossing into X, the finish line closing the bar on the share card, and the finish on the landing page. Nowhere else.
+- **The chequered flag:** the crossing into X, the finish line closing the bar on the share card, the finish on the landing page, the Finished icon on the leaderboard, and the finish line of the deadline lanes. Nowhere else.
 
 ## Components
 
@@ -189,9 +212,20 @@ The rule is `laps()` in `src/lib/progress.ts`, shared by website and app. Never 
 - **Panels:** solid black, hairline border, 12px radius. Never nested.
 - **App switch** (`mobile/src/product.tsx`, Android only): `X | Fit` segments in a hairline frame, 48dp touch targets. It sits top left on main screens, and top right where a back arrow has the left. The active segment is white in X; fit uses its own chalk (`FIT-DESIGN.md`).
 - **Crossing to X** (`mobile/src/crossing.tsx`, Android only): a chequered flag ripples up the screen in seven strips, black follows with `500K` and its filling line, then the flag leaves off the top, to the sound of a car going past (`mobile/store/sounds/make.py`; muted on silent and vibrate). About a second; skipped when the phone removes animations.
-- **Share cards** (`src/components/share/rich-card.tsx`): one bright number, then everything else at 55–75% white: a visual, one row of stats, a footer with the racers. No boxes inside the card and no number twice. The hero and its visual share one colour per card (`src/lib/rich-card.ts`): progress blue `#4aa3ff`, target coral `#ff6f61`, streak orange `#ff9f1c`, rank teal `#2ed3c6`, milestone gold `#ffc83d`, and gain its timing colour. On the Share page the Share buttons are outlines; the white button is Post on X in the dialog. Post text lives in `src/lib/hooks.ts`.
+- **Share cards** (`src/components/share/rich-card.tsx`): one bright number, then everything else at 55–75% white: a visual, one row of stats, a footer with the racers. No boxes inside the card and no number twice. **Progress** has the app's own race look (user-approved, 2026-12-20): the lap to 500K with today's dot on it, the total beside it, and two slanted plates under them in place of the stats row, solid blue for the share of 500K and outlined for the estimated finish (the streak when there is none). Never use a React fragment in this file: next/og lays its children out in a row. The hero and its visual share one colour per card (`src/lib/rich-card.ts`): progress blue `#4aa3ff`, target coral `#ff6f61`, streak orange `#ff9f1c`, rank teal `#2ed3c6`, milestone gold `#ffc83d`, and gain its timing colour. On the Share page the Share buttons are outlines; the white button is Post on X in the dialog. Post text lives in `src/lib/hooks.ts`.
 - **Icon:** one for everything: a red point over two chalk chevrons on a `#141414` tile (fit's original mark), drawn in `src/components/shell/brand.tsx` and `src/app/icon.svg`, used by X, fit, the chooser and the Android app. Its colours belong to the mark only, never to X screens (user decision, 2026-12-20).
-- **Daily gains** (`src/components/progress/daily-gains.tsx`): one week of bars in their timing colours, the exact gain and an arrow (crown on the best day) above each. The weeks beside it compare totals and pick the week shown. Never a small calendar grid: its numbers can't be read on a phone.
-- **Landing page** (`src/app/(main)/welcome/page.tsx`): the three sectors live in `src/components/landing/sectors.ts` and colour the circuit, the scroll line, its stops, the rank check and one phrase per heading. The examples are the real components (Daily gains, all six share cards) fed with made-up numbers and labelled as sample data. The finish is a chequered line over one solid purple band with `500K` in black: the only filled colour area on the site. Screenshots are `public/landing/raceday-*.png`, taken from the app with sample data; give them a new name when they change, because X and the image cache keep old ones.
-- **Phone tab bar** (`src/components/shell/nav.tsx`): four equal tabs, the open one in white. No raised button.
+- **App switch** (`src/components/crossing/app-switch.tsx`), in both headers: the logo and name are the switch (user decision, 2026-12-20; a separate tyre-and-plate control was removed because it read as a second logo). "progresshub X" or "progresshub FIT" is one link with a small two-arrow box after it. On hover, focus and the way out, the last word changes to the app it opens and the arrows turn. Never add another logo or app icon beside it; the Analytics tab (Home in Fit) is the way home. Crossing covers the screen in about half a second, with a sound: bumper plates slam shut on the way to Fit, a chequered flag climbs on the way to X. The next page opens covered and clears. The scene colours are used nowhere else. Reduced motion gets a plain link.
+- **Daily gains** (`src/components/progress/daily-gains.tsx`): one week of bars in their timing colours, the exact gain and an arrow (crown on the best day) above each. The week's total is a pit board: one flip card per digit, which turn when another week is picked. The weeks beside it are a timing tower that picks the week shown: the open one is lit, with a car beside it and a thicker bar, while the others are dimmed (never a filled white row: user feedback, 2026-12-20). Each bar is built from its days in their timing colours, as long as the week was good. Never a small calendar grid: its numbers can't be read on a phone.
+- **Landing page** (`src/components/landing/landing.tsx`; redesigned 2026-12-20; it is the main address of the X site for everyone; signed-in visitors see a white "My race" plate in place of every log in and sign up, and "See your rank" opens the leaderboard): one lap of the circuit, driven by the scroll. The three sectors live in `src/components/landing/sectors.ts`: Log (yellow), Race (green), Post (purple). Headings are uppercase `font-race` with their key words in black on a slanted plate in the sector colour; buttons are slanted plates too, the main one white. `race-track.tsx` keeps the lap in view while you read: a timing tower on the left from lg, a slim bar under the header below it. The examples are the real components (Daily gains, the pace dials and forecast, all six share cards) and `grid-race.tsx` (six cars to a chequered line), fed with made-up numbers and labelled as sample data; there are no screenshots. The finish is a chequered line over one solid purple band with a huge black `500K` and a car that drives in: the only filled colour area on the site. The link preview is `public/landing/lap-og.png`; give it a new name when it changes, because X keeps old ones.
+- **Date field** (`src/components/progress/date-field.tsx`): the picked day as a button; the month calendar opens in a dialog and closes once a day is picked. Never leave a calendar open on a page (user decision, 2026-12-20). Used for the day to log and the 500K deadline, on every screen size.
+- **Profile** (`src/app/(main)/(app)/profile/`): a race licence first (slanted photo, name in race type, teal place plate, the car on a blue straight to a chequered 500K line, three race numbers), then the big "Buy the developer a coffee" panel, then the settings panels in two columns on computers. Phones get their own, tighter layout: photo and name side by side, the place plate and join date on one row below, a coffee panel about a quarter of the screen tall, 16px panel padding, 24px panel titles and 44px buttons. Panel names are race type (`PanelHead`), never an icon tile beside a title. There is no Fitness card: the logo switches apps.
+- **Public creator page** (`src/app/(main)/u/[handle]/`): a driver introduced to a rival. The slanted photo, the name as large as it fits and a teal place plate; the total over a road of 20 slanted blocks, one per 25K milestone, with the car at the head of the blue; their place on a starting grid seen from above (teal slot, leader in front); best day on a purple plate, streak in orange. It ends with two lanes, their car down the road and yours at the start, beside the white "Track your own". A missing creator is an empty, dashed grid slot.
+- **Top bar** (`src/app/(main)/(app)/layout.tsx`, `TopNav` in `src/components/shell/nav.tsx`): the app has three pages, so there is no sidebar (user decision, 2026-12-20). No line under any X header: the logo, the tab capsule and the photo float on the black page, as in Fit, and the app header scrolls away with it (user decision, 2026-12-20). From 1024px one 64px bar holds the logo and "progresshub X" (X in the race face, as Fit says "progresshub FIT") on the left, which switches to Fit, three tabs in the centre in one outlined capsule, the open one a white pill with black text (the same form as Fit's tabs, user decision, 2026-12-20), and the photo alone on the right, which opens Profile and Sign out. Connect is not a page: the Telegram card sits second on Profile and the WhatsApp vote further down (user decision, 2026-12-20). Its content lines up with the page (1200px). Smaller screens keep the bar without tabs and use the phone tab bar.
+- **Phone tab bar** (`src/components/shell/nav.tsx`): three equal tabs (Analytics, Share, Ranks), the open one in white with a blue icon. No raised button in the bar.
+- **Log button** (`src/components/progress/log-launcher.tsx`): logging is a once-a-day action, so it has no screen (user decision, 2026-12-20). A 76 by 68px plate, shaped like a race number, sits in the bottom right corner of every page, above the phone tabs: white with a black "Log today" strip over a big plus until today is logged, then black with a thin border, "Logged" and a big orange tick. No date on it: a bare number read as a count (user feedback, 2026-12-20). It opens the log form in a dialog that closes on save. `?log=today` or `?log=YYYY-MM-DD` opens it from a link, and `/progress` redirects there. Analytics is the signed-in home and carries the circuit.
+- **Leaderboard counts** (`src/app/(main)/(app)/leaderboard/board-stat.tsx`): racing (a car from above), finished (a chequered flag) and inactive (a stopwatch on pause) are three equal 44px icon buttons. Hover, focus or open turns one white and grows it to show the number and its meaning; on phones a tap does. The search box beside them works the same way and stays open while it holds text. The board has one order, closest to 500K, and no way to change it (user decision, 2026-12-20).
+- **Header stats** (`src/components/progress/lap-hero.tsx`): the share of 500K and the days logged are slanted plates, like race broadcast graphics: the share solid blue, the days outlined in orange. Under each, ten slanted blocks: 50K each, and the last ten days (filled = logged, ringed = today still open). The only slanted shapes in the app.
+- **Forecast** (`src/components/progress/pace-dials.tsx`): above the chart, one dial of 25 rev lights per pace (last 7 and last 28 days), lit up to the daily pace; the last light is the best day ever, so it is always purple. The finish day stands beside it in race type. The 7-day one is blue, the 28-day one dim blue, like their lines in the chart. Both on every screen size, no menu. The graph leads the card: the dials stay about a third of its height on desktop and well under it on phones (user feedback, 2026-12-20). On touch screens a tap or a sideways drag on the graph shows that day's total and gain in the graph's own label (`chart-touch.tsx`); a mouse keeps hover.
+- **Deadline** (`src/components/progress/target-date-card.tsx`): last on Analytics (user decision, 2026-12-20). The date is the headline, in race type, and opens the calendar. Under it two lanes race to a chequered line: the pace the day needs and your 7-day pace. The faster one stands at the line; your lane says how far short or how many days early. The needed lane is coral, yours is blue.
+- **One deadline:** the Target card on Share carries the same date button as Analytics. Both use `useTarget` (`src/components/progress/use-target.ts`), so there is one saved date and a change on either page shows on the other (user request, 2026-12-20).
 - **Result messages:** beside the control that caused them, never at the top of a long page.

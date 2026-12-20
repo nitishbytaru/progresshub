@@ -1,6 +1,6 @@
+import { OpenLogButton } from "@/components/fit/log-launcher";
 import type { CSSProperties } from "react";
 import { Tri, goalDir } from "./tri";
-import Link from "next/link";
 import { Plus } from "lucide-react";
 import { InView } from "@/components/progress/in-view";
 import { addDays, type FitStats } from "@/lib/fit-stats";
@@ -22,17 +22,16 @@ export function EmptyHome() {
         <h2 className="font-display text-4xl font-bold tracking-[-0.01em] uppercase">The bar is empty</h2>
         <p className="max-w-[34ch] text-ink-variant">Log a weigh-in and your gym days to start loading it.</p>
       </div>
-      <Link
-        href="/log"
+      <OpenLogButton
         className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-base font-bold text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-pressed"
       >
         <Plus className="size-4" aria-hidden /> Log today
-      </Link>
+      </OpenLogButton>
     </section>
   );
 }
 
-/** Today's weight, stamped big, with the 30-day change and the 7-day average, low and high. */
+/** Today's weight, stamped big, with the 30-day change. */
 export function WeightBlock({ s, unit, goal = null }: { s: FitStats; unit: Unit; goal?: string | null }) {
   const latest = s.latest!;
   const change = s.change30 === null ? null : fromKg(s.change30, unit);
@@ -55,18 +54,6 @@ export function WeightBlock({ s, unit, goal = null }: { s: FitStats; unit: Unit;
           </>
         )}
       </p>
-      <dl className="mt-5 grid w-full grid-cols-3 divide-x divide-outline-variant border-y border-outline-variant">
-        {[
-          { label: "7-day avg", value: s.avg7 },
-          { label: "Low · 90d", value: s.low?.kg ?? null },
-          { label: "High · 90d", value: s.high?.kg ?? null },
-        ].map((m) => (
-          <div key={m.label} className="flex flex-col gap-0.5 py-3">
-            <dt className="text-xs text-ink-subtle">{m.label}</dt>
-            <dd className="font-display text-2xl font-bold">{m.value === null ? "—" : fmtWeight(m.value, unit)}</dd>
-          </div>
-        ))}
-      </dl>
     </section>
   );
 }

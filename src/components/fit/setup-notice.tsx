@@ -38,6 +38,6 @@ export const NotReady = ({ feature }: { feature: "food" | "profile" }) => (
         .
       </>
     }
-    cta={{ href: "/log", label: "Log today" }}
+    cta={{ href: "/?log=today", label: "Log today" }}
   />
 );

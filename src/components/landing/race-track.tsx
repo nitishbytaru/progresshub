@@ -1,100 +1,124 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useMotionTemplate, useScroll, useTransform } from "motion/react";
+import { motion, useScroll, useTransform, type MotionValue } from "motion/react";
+import { CHEQUER, CIRCUIT, CIRCUIT_BOX, START, circuitDash } from "@/lib/circuit";
+import { GOAL } from "@/lib/progress";
+import { cn } from "@/lib/utils";
 import { useReduced } from "./motion-bits";
 import { sectorColor, SECTORS } from "./sectors";
 
-const VALUES = [0, 250_000, 375_000, 500_000];
-const label = (v: number) => (v >= 500_000 ? "500K" : v < 500 ? "0" : `${Math.round(v / 1000)}K`);
-
-/** Where the milestones sit: as scroll progress, and as a fraction of the line's length. */
-type Stops = { scroll: number[]; line: number[] };
-const EVEN: Stops = { scroll: [0, 0.33, 0.66, 1], line: [0, 0.33, 0.66, 1] };
+const VALUES = [0, ...SECTORS.map((s) => s.to)];
+const label = (v: number) => (v < 500 ? "0" : `${Math.round(v / 1000)}K`);
 
 /**
- * The page's one idea: a line that fills from 0 to 500K as you scroll, changing colour at each milestone. Each milestone is measured
- * so the line and the counter reach exactly 250K and 375K as that section meets mid-screen.
+ * The page's one idea: reading it is one lap to 500K. The lap tower stays beside the page (a slim bar on phones)
+ * and its car drives round as you scroll. Where the Race and Post parts begin is measured, so the car is at exactly
+ * 250K and 375K as each meets mid-screen, and at the line when the page reaches the finish.
  */
 export function RaceTrack({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [stops, setStops] = useState<Stops>(EVEN);
+  const [stops, setStops] = useState([0, 0.4, 0.65, 1]);
   const reduced = useReduced();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end center"] });
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start center", "end center"] });
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const measure = () => {
       const box = el.getBoundingClientRect();
-      const half = window.innerHeight / 2;
-      const span = box.height - half;
-      const tops = [...el.querySelectorAll<HTMLElement>("[data-stop]")].map((s) => s.getBoundingClientRect().top - box.top);
-      setStops({
-        scroll: [0, ...tops.map((t) => Math.max(0.001, (t - half) / span)), 1],
-        line: [0, ...tops.map((t) => t / box.height), 1],
-      });
+      const tops = SECTORS.slice(1).map((s) => ((document.getElementById(s.id)?.getBoundingClientRect().top ?? box.top) - box.top) / box.height);
+      setStops([0, ...tops, 1]);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  const fill = useTransform(scrollYProgress, stops.scroll, stops.line);
-  const value = useTransform(scrollYProgress, stops.scroll, VALUES);
-  const text = useTransform(value, label);
-  const color = useTransform(value, sectorColor);
-  const hidden = useTransform(fill, (f) => (reduced ? 0 : (1 - f) * 100));
-  const clipPath = useMotionTemplate`inset(0 0 ${hidden}% 0)`;
-  const top = useMotionTemplate`max(${useTransform(fill, (f) => f * 100)}%, 6rem)`;
-  const pillOpacity = useTransform(scrollYProgress, [0.97, 1], [1, 0]);
+  const driven = useTransform(scrollYProgress, stops, VALUES);
+  // Reduced motion: the finished lap, standing still.
+  const total = useTransform(driven, (v) => (reduced ? GOAL : v));
+  const text = useTransform(total, label);
 
   return (
-    <div
-      ref={ref}
-      className="relative mx-auto max-w-[1320px] pr-5 pl-[var(--pad)] [--pad:2.75rem] [--rail:1rem] sm:pr-8 lg:pr-12 lg:[--pad:7rem] lg:[--rail:2.75rem]"
-    >
-      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[var(--rail)] w-1 -translate-x-1/2 bg-surface-highest">
-        <motion.div style={{ clipPath }} className="absolute inset-0">
+    <div ref={ref} className="relative mx-auto max-w-[1320px] px-5 sm:px-8 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-16 lg:px-12 xl:grid-cols-[15rem_minmax(0,1fr)] xl:gap-20">
+      {/* Phones and tablets: the lap as a slim bar under the header. */}
+      <div aria-hidden className="sticky top-16 z-20 -mx-5 flex h-14 items-center gap-4 border-b border-hairline bg-background px-5 sm:-mx-8 sm:px-8 lg:hidden">
+        <Lap total={total} className="h-9 w-auto shrink-0" />
+        <motion.span className="w-16 shrink-0 font-race text-3xl leading-none font-extrabold tabular-nums">{text}</motion.span>
+        <div className="flex flex-1 -skew-x-12 gap-1.5">
           {SECTORS.map((s, i) => (
-            <span key={s.color} className="absolute inset-x-0" style={{ background: s.color, top: `${stops.line[i] * 100}%`, bottom: `${(1 - stops.line[i + 1]) * 100}%` }} />
+            <Fill key={s.id} i={i} total={total} className="h-3 flex-1" />
           ))}
-        </motion.div>
-        {!reduced && (
-          <motion.span
-            style={{ top, backgroundColor: color }}
-            className="absolute left-3 hidden -translate-y-1/2 rounded-md px-1.5 py-0.5 font-mono text-xs font-semibold text-primary-foreground tabular-nums lg:block"
-          >
-            {text}
-          </motion.span>
-        )}
+        </div>
       </div>
 
-      {children}
-
-      {!reduced && (
-        <motion.div aria-hidden style={{ opacity: pillOpacity }} className="pointer-events-none fixed inset-x-0 top-16 z-20 flex h-8 items-center justify-center border-b border-hairline bg-background lg:hidden">
-          <div className="flex items-baseline gap-1.5">
-            <motion.span style={{ color }} className="font-mono text-sm font-semibold tabular-nums">{text}</motion.span>
-            <span className="font-mono text-xs text-subtle">/ 500K</span>
+      <aside className="hidden lg:block">
+        <div className="sticky top-28 flex flex-col gap-7">
+          <div aria-hidden className="flex flex-col gap-5">
+            <Lap total={total} className="h-auto w-full" />
+            <p className="flex items-baseline gap-2">
+              <motion.span className="font-race text-7xl leading-[0.8] font-extrabold tabular-nums">{text}</motion.span>
+              <span className="text-sm font-semibold text-muted-foreground">of 500K</span>
+            </p>
           </div>
-        </motion.div>
-      )}
+          <nav aria-label="Parts of this page">
+            <ul className="flex flex-col gap-2.5">
+              {SECTORS.map((s, i) => (
+                <li key={s.id}>
+                  <a href={`#${s.id}`} className="group relative block -skew-x-12 overflow-hidden border-2 border-surface-highest transition-colors hover:border-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+                    <Fill i={i} total={total} className="absolute inset-x-0 bottom-0 h-1.5" />
+                    <span className="flex skew-x-12 items-baseline justify-between px-4 pt-2 pb-3">
+                      <span className="font-race text-2xl leading-none font-extrabold uppercase">{s.name}</span>
+                      <span className="text-xs font-semibold text-muted-foreground">{s.range}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </aside>
+
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }
 
-/** A marker on the line. Lights up in its sector's colour once its section has reached the middle of the screen. */
-export function Stop({ value, color }: { value: string; color: string }) {
+/** One sector's share of the lap, filling in its colour. */
+function Fill({ i, total, className }: { i: number; total: MotionValue<number>; className?: string }) {
+  const scaleX = useTransform(total, [VALUES[i], VALUES[i + 1]], [0, 1]);
   return (
-    <div data-stop aria-hidden className="absolute top-0 left-[calc(var(--rail)-var(--pad))] -translate-x-1/2">
-      <motion.span
-        className="block size-4 rounded-full border-2 border-surface-highest bg-background"
-        whileInView={{ backgroundColor: color, borderColor: color, scale: [1, 1.5, 1] }}
-        viewport={{ margin: "100000px 0px -50% 0px" }}
-        transition={{ duration: 0.45 }}
-      />
-      <span className="absolute top-1/2 right-5 hidden -translate-y-1/2 font-mono text-xs text-subtle lg:block">{value}</span>
-    </div>
+    <span className={cn("block overflow-hidden bg-surface-highest", className)}>
+      <motion.span className="block size-full origin-left" style={{ scaleX, background: SECTORS[i].color }} />
+    </span>
   );
+}
+
+/** The circuit with the car where the scroll has got to, the road behind it in the sectors' colours. */
+function Lap({ total, className }: { total: MotionValue<number>; className?: string }) {
+  const offset = useTransform(total, (v) => circuitDash((v / GOAL) * 100).carOffset);
+  const ring = useTransform(total, (v) => sectorColor(Math.max(0, v - 1)));
+  return (
+    <svg viewBox={CIRCUIT_BOX} fill="none" className={className}>
+      <path d={CIRCUIT} stroke="var(--surface-highest)" strokeWidth={17} />
+      {SECTORS.map((_, i) => (
+        <Road key={i} i={SECTORS.length - 1 - i} total={total} />
+      ))}
+      <path d={CIRCUIT} stroke="var(--background)" strokeWidth={1.5} strokeDasharray="7 8" />
+      <g transform={`translate(${START.x - 7.5} ${START.y - 12.5})`}>
+        <path d="M0 0h15v25H0z" fill="var(--foreground)" />
+        <path d={CHEQUER} fill="var(--background)" />
+      </g>
+      <motion.path d={CIRCUIT} stroke="var(--background)" strokeWidth={34} strokeLinecap="round" strokeDasharray={circuitDash(0).car.join(" ")} style={{ strokeDashoffset: offset }} />
+      <motion.path d={CIRCUIT} strokeWidth={24} strokeLinecap="round" strokeDasharray={circuitDash(0).car.join(" ")} style={{ strokeDashoffset: offset, stroke: ring }} />
+      <motion.path d={CIRCUIT} stroke="var(--foreground)" strokeWidth={13} strokeLinecap="round" strokeDasharray={circuitDash(0).car.join(" ")} style={{ strokeDashoffset: offset }} />
+    </svg>
+  );
+}
+
+/** Road covered up to sector `i`'s end. Drawn longest first, so the earlier sectors lie on top. */
+function Road({ i, total }: { i: number; total: MotionValue<number> }) {
+  const dash = useTransform(total, (v) => circuitDash((Math.min(v, SECTORS[i].to) / GOAL) * 100).road.join(" "));
+  return <motion.path d={CIRCUIT} stroke={SECTORS[i].color} strokeWidth={17} style={{ strokeDasharray: dash }} />;
 }

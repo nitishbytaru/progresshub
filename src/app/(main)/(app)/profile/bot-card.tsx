@@ -6,6 +6,7 @@ import { BellRing, Check, Loader2, PenLine, RefreshCw, Trophy, type LucideIcon }
 import { Button } from "@/components/ui/button";
 import { fmtDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { PanelHead } from "./panel-head";
 
 type Result = { ok: boolean; url?: string; error?: string };
 
@@ -58,25 +59,17 @@ export function BotCard({ id, channel, icon: Icon, doneLabel, link, openUrl, con
 
   return (
     <section aria-labelledby={titleId} className="panel-dark divide-y divide-hairline rounded-2xl">
-      <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex size-7 items-center justify-center rounded-lg bg-primary-soft text-primary" aria-hidden>
-            <Icon className="size-4" />
-          </span>
-          <h2 id={titleId} className="text-sm font-semibold">
-            {channel} bot
-          </h2>
-        </div>
+      <PanelHead id={titleId} title={`${channel} bot`}>
         {link && (
           <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 px-2.5 py-1 font-mono text-xs text-primary">
             <Check className="size-3" strokeWidth={3} aria-hidden /> connected
           </span>
         )}
-      </div>
+      </PanelHead>
 
       {link ? (
         <div className="divide-y divide-hairline">
-          <div className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3 px-4 py-3 sm:px-6 sm:py-3.5">
             <BellRing className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">Daily reminder</span>
@@ -102,7 +95,7 @@ export function BotCard({ id, channel, icon: Icon, doneLabel, link, openUrl, con
               />
             </button>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
             <span className="font-mono text-xs text-subtle">linked {fmtDate(link.linkedAt.slice(0, 10))}</span>
             <div className="flex gap-2">
               {openUrl && (
@@ -110,7 +103,7 @@ export function BotCard({ id, channel, icon: Icon, doneLabel, link, openUrl, con
                   href={openUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex h-10 items-center rounded-lg border border-border px-3 text-xs sm:h-9 font-semibold text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   Open bot
                 </a>
@@ -119,7 +112,7 @@ export function BotCard({ id, channel, icon: Icon, doneLabel, link, openUrl, con
                 variant="ghost"
                 disabled={pending}
                 onClick={() => run(disconnectAction)}
-                className="h-9 px-3 text-xs font-semibold text-muted-foreground hover:bg-hover hover:text-foreground"
+                className="h-10 px-3 text-xs max-sm:-mr-3 sm:h-9 font-semibold text-muted-foreground hover:bg-hover hover:text-foreground"
               >
                 Disconnect
               </Button>
@@ -130,7 +123,7 @@ export function BotCard({ id, channel, icon: Icon, doneLabel, link, openUrl, con
         <>
           <ul className="divide-y divide-hairline">
             {FEATURES.map(({ icon: FeatureIcon, label, meaning, tags }) => (
-              <li key={label} title={meaning} className="flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
+              <li key={label} title={meaning} className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-3.5">
                 <span className="flex items-center gap-3">
                   <FeatureIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                   <span className="text-sm font-semibold">{label}</span>
@@ -146,18 +139,18 @@ export function BotCard({ id, channel, icon: Icon, doneLabel, link, openUrl, con
               </li>
             ))}
           </ul>
-          <div className="px-5 py-4 sm:px-6">
+          <div className="px-4 py-3 sm:px-6 sm:py-4">
             <div className="flex flex-wrap gap-2">
               <Button
                 onClick={connect}
                 disabled={pending || !openUrl}
-                className="h-10 min-w-[min(100%,14rem)] flex-1 gap-2 border-primary bg-primary bg-clip-border px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed"
+                className="h-11 min-w-[min(100%,14rem)] sm:h-10 flex-1 gap-2 border-primary bg-primary bg-clip-border px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed"
               >
                 {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Icon className="size-4" aria-hidden />}
                 Connect {channel}
               </Button>
               {opened && (
-                <Button variant="outline" onClick={() => router.refresh()} className={`h-10 gap-2 px-4 text-sm font-semibold ${outline}`}>
+                <Button variant="outline" onClick={() => router.refresh()} className={`h-11 gap-2 px-4 text-sm font-semibold max-sm:flex-1 sm:h-10 ${outline}`}>
                   <RefreshCw className="size-4" aria-hidden /> {doneLabel}
                 </Button>
               )}
@@ -168,7 +161,7 @@ export function BotCard({ id, channel, icon: Icon, doneLabel, link, openUrl, con
       )}
 
       {problem && (
-        <p role="alert" className="px-5 py-3 text-sm font-medium text-foreground sm:px-6">
+        <p role="alert" className="px-4 py-3 text-sm font-medium text-foreground sm:px-6">
           {problem}
         </p>
       )}

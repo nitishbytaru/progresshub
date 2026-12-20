@@ -13,6 +13,9 @@ export function hostKind(hostHeader: string): HostKind {
   return "x";
 }
 
+/** Where the app itself opens on this host. On X the main address is the landing page, so the app's home is Analytics. */
+export const appHome = (hostHeader: string) => (hostKind(hostHeader) === "fit" ? "/" : "/analytics");
+
 /** Absolute origins for the two products, matching the host the visitor is on. */
 export function productOrigins(hostHeader: string) {
   const name = hostname(hostHeader);

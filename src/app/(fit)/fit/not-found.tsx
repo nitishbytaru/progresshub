@@ -1,3 +1,4 @@
+import { OpenLogButton } from "@/components/fit/log-launcher";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Barbell } from "@/components/fit/barbell";
@@ -25,12 +26,11 @@ export default function FitNotFound() {
         >
           Go to Home
         </Link>
-        <Link
-          href="/log"
+        <OpenLogButton
           className="inline-flex h-12 items-center rounded-full border border-outline px-6 text-base font-semibold text-ink-variant transition-colors hover:bg-hover hover:text-ink"
         >
           Log weight
-        </Link>
+        </OpenLogButton>
       </div>
     </section>
   );

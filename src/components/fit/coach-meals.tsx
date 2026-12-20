@@ -92,7 +92,7 @@ export function CoachMeals({
 
   const bar = (label: string, color: string, v: number, t: number | undefined, unit: string) => (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
         <span className="flex items-center gap-1.5 text-[0.6875rem] font-bold tracking-[0.1em] text-ink-subtle uppercase">
           <span className="size-2 rounded-full" style={{ background: color }} aria-hidden />
           {label}
@@ -161,7 +161,7 @@ export function CoachMeals({
                   className="inline-flex h-9 items-center gap-1 rounded-full bg-hover pr-1 pl-3 text-sm font-semibold"
                 >
                   {it}
-                  <button type="button" aria-label={`Remove ${it}`} onClick={() => setItems((cur) => cur.filter((c) => c !== it))} className="grid size-7 place-items-center rounded-full text-ink-subtle hover:bg-hover hover:text-ink">
+                  <button type="button" aria-label={`Remove ${it}`} onClick={() => setItems((cur) => cur.filter((c) => c !== it))} className="relative grid size-7 place-items-center rounded-full text-ink-subtle after:absolute after:-inset-x-1 after:-inset-y-2 hover:bg-hover hover:text-ink">
                     <X className="size-3.5" aria-hidden />
                   </button>
                 </motion.span>
@@ -183,7 +183,7 @@ export function CoachMeals({
               onBlur={() => draft.trim() && add(draft)}
               placeholder={items.length ? "Add more…" : "e.g. eggs, paneer 200 g, rice, spinach"}
               aria-label="Add an ingredient"
-              className="h-9 min-w-40 flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-ink-subtle"
+              className="h-9 min-w-40 flex-1 bg-transparent px-2 text-base outline-none pointer-fine:text-sm placeholder:text-ink-subtle"
             />
           </div>
           <p className="text-xs text-ink-subtle">Press Enter or a comma after each one. Amounts help but aren&apos;t needed.</p>
@@ -262,7 +262,7 @@ export function CoachMeals({
                       { l: "Fiber", v: m.fiber, c: "var(--macro-fiber)" },
                     ].map((x) => (
                       <div key={x.l} className="flex flex-col items-center gap-0.5 py-2">
-                        <dt className="flex items-center gap-1 text-[0.625rem] font-bold tracking-wide text-ink-subtle uppercase">
+                        <dt className="flex items-center gap-1 text-[0.625rem] font-bold tracking-wide max-[359px]:gap-0.5 max-[359px]:tracking-normal text-ink-subtle uppercase">
                           <span className="size-1.5 rounded-full" style={{ background: x.c }} aria-hidden />
                           {x.l}
                         </dt>
@@ -272,7 +272,7 @@ export function CoachMeals({
                   </dl>
                   {m.steps.length > 0 && (
                     <details className="group">
-                      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-bold text-ink-variant hover:text-ink">
+                      <summary className="-my-3 flex cursor-pointer list-none items-center gap-1.5 py-3 text-xs font-bold text-ink-variant hover:text-ink">
                         How to make it
                         <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden />
                       </summary>
