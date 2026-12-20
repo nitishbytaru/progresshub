@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/progress/page-skeleton";
-import { getProgress } from "@/lib/data";
+import { getProgress, getSavedTarget } from "@/lib/data";
 import { getOrigin } from "@/lib/public";
 import { AnalyticsView } from "./analytics-view";
 
@@ -16,6 +16,6 @@ export default function AnalyticsPage() {
 }
 
 async function Analytics() {
-  const [p, origin] = await Promise.all([getProgress(), getOrigin()]);
-  return <AnalyticsView p={p} origin={origin} />;
+  const [p, origin, savedTarget] = await Promise.all([getProgress(), getOrigin(), getSavedTarget()]);
+  return <AnalyticsView p={p} origin={origin} savedTarget={savedTarget} />;
 }

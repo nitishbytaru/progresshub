@@ -7,7 +7,7 @@ import { fmtDate, fmtSigned } from "@/lib/format";
 import { EtaCardMobile } from "./eta-card-mobile";
 
 /** The Analytics screen for one creator's progress. Pure: the page loads the data. */
-export function AnalyticsView({ p, origin }: { p: Progress; origin: string }) {
+export function AnalyticsView({ p, origin, savedTarget }: { p: Progress; origin: string; savedTarget?: string }) {
   const { latest, rows } = p;
   if (!latest || rows.length < 2) {
     return (
@@ -66,7 +66,7 @@ export function AnalyticsView({ p, origin }: { p: Progress; origin: string }) {
           <TrajectoryChart rows={rows} eta={p.eta} pace={p.pace7} etaSlow={p.etaSlow} paceSlow={p.pace28} />
         </div>
       </section>
-      <TargetDateCard total={latest.total} from={latest.date} today={p.today}
+      <TargetDateCard total={latest.total} from={latest.date} today={p.today} savedTarget={savedTarget}
         share={p.profile.handle ? { handle: p.profile.handle, origin } : undefined}
       />
       </div>

@@ -4,7 +4,7 @@
  * metadata and the image route all agree. Each post links back to progresshub.
  */
 import { fmt, fmtCompact, fmtDate, fmtPct, fmtSigned } from "./format";
-import { addDays, GOAL, isValidTarget, MILESTONES, targetPlan, type DayRow, type Forecast } from "./progress";
+import { addDays, GOAL, isValidTarget, MILESTONES, pickTarget, targetPlan, type DayRow, type Forecast } from "./progress";
 
 export const SHARE_KINDS = ["progress", "target", "streak", "rank", "gain", "milestone"] as const;
 export type ShareKind = (typeof SHARE_KINDS)[number];
@@ -125,7 +125,7 @@ export function buildShareCard(
     }
 
     case "target": {
-      const target = opts.target ?? `${d.today.slice(0, 4)}-12-31`;
+      const target = opts.target ?? pickTarget(undefined, d.latest?.date ?? d.today, d.today);
       if (!d.latest || !isValidTarget(target, d.latest.date)) return locked("Target", "log your first day");
       const plan = targetPlan(total, d.latest.date, target);
       if (plan.remaining === 0) return locked("Target", "500K reached");

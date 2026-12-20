@@ -141,6 +141,14 @@ export function isValidTarget(target: string, from: string): boolean {
   return days >= 1 && days <= MAX_TARGET_YEARS * 366;
 }
 
+/** The deadline to show: the creator's saved pick while it is still ahead, else the end of the year. */
+export function pickTarget(saved: string | undefined, from: string, today: string): string {
+  const start = today > from ? today : from;
+  if (saved && saved > start && isValidTarget(saved, from)) return saved;
+  const year = Number(start.slice(0, 4));
+  return start < `${year}-12-31` ? `${year}-12-31` : `${year + 1}-12-31`;
+}
+
 /** What it takes to reach 500K by `target`, counting from the latest log on `from`. */
 export function targetPlan(total: number, from: string, target: string) {
   const remaining = Math.max(0, GOAL - total);

@@ -1,31 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { Share2 } from "lucide-react";
 import { XShareDialog } from "@/components/progress/share-dialog";
 import { Calendar } from "@/components/ui/calendar";
 import { DateField } from "@/components/progress/date-field";
 import { fmt, fmtDate, fmtSigned } from "@/lib/format";
-import { addDays, MAX_TARGET_YEARS, targetPlan } from "@/lib/progress";
+import { addDays, MAX_TARGET_YEARS, pickTarget, targetPlan } from "@/lib/progress";
 import { fromLocalDate, toLocalDate } from "@/lib/local-date";
-
+import { saveTarget } from "@/app/(main)/(app)/analytics/actions";
 
 type Props = {
   /** Latest logged total and its day: the starting point of the countdown. */
   total: number;
   from: string;
   today: string;
+  /** The deadline picked earlier, if any. */
+  savedTarget?: string;
   /** Public handle + site origin, for the share link. Omitted = no share button. */
   share?: { handle: string; origin: string };
 };
 
 /** Pick any future day; shows the daily gain needed to reach 500K by then. */
-export function TargetDateCard({ total, from, today, share }: Props) {
+export function TargetDateCard({ total, from, today, savedTarget, share }: Props) {
   const firstDay = addDays(today > from ? today : from, 1);
   const lastDay = addDays(from, MAX_TARGET_YEARS * 365);
-  const yearEnd = `${today.slice(0, 4)}-12-31`;
-  const [target, setTarget] = useState(yearEnd >= firstDay ? yearEnd : `${Number(today.slice(0, 4)) + 1}-12-31`);
+  const [target, setTarget] = useState(() => pickTarget(savedTarget, from, today));
   const [month, setMonth] = useState(() => toLocalDate(target));
+
+  const pick = (day: string) => {
+    setTarget(day);
+    startTransition(() => saveTarget(day));
+  };
 
   const { remaining, days, perDay: needed } = targetPlan(total, from, target);
   const version = encodeURIComponent(`${from}-${total}`);
@@ -75,7 +81,7 @@ export function TargetDateCard({ total, from, today, share }: Props) {
         min={firstDay}
         max={lastDay}
         onChange={(d) => {
-          setTarget(d);
+          pick(d);
           setMonth(toLocalDate(d));
         }}
         aria-label="Target day"
@@ -93,7 +99,7 @@ export function TargetDateCard({ total, from, today, share }: Props) {
         startMonth={toLocalDate(firstDay)}
         endMonth={toLocalDate(lastDay)}
         disabled={[{ before: toLocalDate(firstDay) }, { after: toLocalDate(lastDay) }]}
-        onSelect={(d) => d && setTarget(fromLocalDate(d))}
+        onSelect={(d) => d && pick(fromLocalDate(d))}
         classNames={{ root: "mt-3 mb-4 w-full" }}
         className="-mx-2 bg-transparent"
       />
