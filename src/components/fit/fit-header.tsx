@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, UserRound } from "lucide-react";
-import { FitGlyph } from "./fit-glyph";
+import { BrandMark } from "@/components/shell/brand";
 import { FitNav } from "./fit-nav";
 
 const MAIN_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -10,7 +10,7 @@ export function FitHeader() {
   return (
     <header className="flex h-16 items-center justify-between gap-3">
       <Link href="/" className="flex min-h-11 items-center gap-2 text-primary" aria-label="progresshub fit home">
-        <FitGlyph className="size-6" />
+        <BrandMark className="size-7" />
         <span className="flex items-baseline gap-1 text-base font-bold tracking-[-0.015em] text-ink">
           <span className="hidden sm:inline">progresshub</span> <span className="font-display text-xl tracking-[0.04em] uppercase">fit</span>
         </span>

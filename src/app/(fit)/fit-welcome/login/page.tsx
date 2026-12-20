@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
-import { FitGlyph } from "@/components/fit/fit-glyph";
+import { BrandMark } from "@/components/shell/brand";
 import { FitSignIn } from "../fit-sign-in";
 
 export const metadata: Metadata = { title: "Log in" };
@@ -20,7 +20,7 @@ export default function FitLoginPage() {
         </Link>
       </header>
       <main className="flex flex-1 flex-col justify-center gap-6 py-12">
-        <FitGlyph className="size-10 text-primary" />
+        <BrandMark className="size-10" />
         <h1 className="font-display text-5xl leading-[0.9] font-bold uppercase sm:text-6xl">
           Log in to <span className="text-ink-subtle">fit</span>
         </h1>
