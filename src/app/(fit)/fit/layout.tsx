@@ -28,7 +28,7 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-/** Root layout for fit.progresshub.space: its own document and theme (Bumper Plates), nothing from Midnight Lime. */
+/** Root layout for fit.progresshub.space: its own document and theme (Bumper Plates), nothing from Race Day. */
 export default function FitLayout({ children }: { children: React.ReactNode }) {
   return (
     <html

@@ -1,18 +1,18 @@
 import type { CSSProperties } from "react";
 import { ArrowDown, ArrowUp, Crown, Flame } from "lucide-react";
 import { fmt, fmtCompact, fmtDate, fmtSigned } from "@/lib/format";
-import { addDays, toUTC, type DayRow } from "@/lib/progress";
+import { addDays, laps, toUTC, type DayRow } from "@/lib/progress";
 import { cn } from "@/lib/utils";
+import { LAP, LapKey } from "./lap-key";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /**
- * Daily gains on a Monday-first calendar. Lime intensity = gain relative to the best day.
- * sm and up, each tile also carries the gain as its main number and a green ▲ / red ▼ against the
- * day before; the best day glows gold with a crown. A Weekly column shows each week as a liquid gauge
+ * Daily gains on a Monday-first calendar. Each day is a lap: the kerb along its foot is as long as the
+ * gain (against the best day) and takes its timing colour. sm and up, each tile also carries the gain as
+ * its main number and ▲ / ▼ against the log before; the best day wears a purple ring and a crown. A Weekly column shows each week as a liquid gauge
  * (fill = week total against the best week) with its change vs the week before. Tiles pop in one after
  * another on load (static with reduced motion). Phones keep the compact grid.
- * Green/red/gold here are user-approved for this card only (see CLAUDE.md).
  */
 export function GainHeatmap({ rows, today, weeks = 5 }: { rows: DayRow[]; today: string; weeks?: number }) {
   const byDate = new Map(rows.map((r) => [r.date, r]));
@@ -23,8 +23,7 @@ export function GainHeatmap({ rows, today, weeks = 5 }: { rows: DayRow[]; today:
   const max = Math.max(1, ...gains);
   const best = rows.find((r) => r.delta === max)?.date;
 
-  const level = (g: number) => (g <= 0 ? 0 : Math.min(4, Math.ceil((g / max) * 4)));
-  const fills = ["", "#c8f43226", "#c8f4324d", "#c8f43299", "#c8f432"];
+  const lap = laps(rows);
 
   // Week totals, for the Week column.
   const weekTotals = Array.from({ length: weeks }, (_, w) =>
@@ -46,60 +45,59 @@ export function GainHeatmap({ rows, today, weeks = 5 }: { rows: DayRow[]; today:
         {days.flatMap((d, i) => {
           const r = byDate.get(d);
           const future = toUTC(d) > toUTC(today);
-          const lv = r?.delta ? level(r.delta) : 0;
-          const prev = byDate.get(addDays(d, -1))?.delta;
-          const trend = r?.delta != null && prev != null && r.delta !== prev ? (r.delta > prev ? "up" : "down") : null;
-          const isBest = d === best && !future;
-          const dark = lv >= 3;
+          const timing = lap.get(d);
+          const isBest = d === best && timing === "best" && !future;
 
           const tile = (
             <div
               key={d}
               title={r ? `${fmtDate(d)}: ${fmtSigned(r.delta ?? 0)} (${fmt(r.total)} total)` : fmtDate(d)}
               className={cn(
-                "viz-tile flex aspect-square flex-col justify-between rounded-md p-1 font-mono text-[11px] max-[359px]:p-0.5 max-[359px]:text-[10px] sm:aspect-[5/3] sm:p-2",
+                "viz-tile relative flex aspect-square flex-col justify-between rounded-md overflow-hidden p-1 pb-2 font-mono text-[11px] text-muted-foreground max-[359px]:p-0.5 max-[359px]:text-[10px] sm:aspect-[5/3] sm:p-2 sm:pb-3",
                 !future && "heat-pop",
-                future ? "opacity-0" : r && lv ? "" : r ? "border border-border" : "border border-dashed border-hairline",
-                dark ? "text-primary-foreground" : "text-muted-foreground",
+                future ? "opacity-0" : r ? "border border-border" : "border border-dashed border-hairline",
                 d === today && !isBest && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
-                // The best day: gold ring + glow, so it's the first thing you see.
-                isBest && "relative z-10 ring-2 ring-gold ring-offset-2 ring-offset-background sm:scale-[1.03]",
+                // The best day: a purple ring, so it's the first thing you see.
+                isBest && "z-10 ring-2 ring-lap-best ring-offset-2 ring-offset-background sm:scale-[1.03]",
               )}
-              style={{ background: r && lv ? fills[lv] : undefined, ...pop(i) }}
+              style={pop(i)}
             >
               <span className="flex items-start justify-between gap-1">
-                <span className={dark ? "" : "text-subtle"}>{Number(d.slice(8))}</span>
+                <span className="text-subtle">{Number(d.slice(8))}</span>
                 {/* sm+: crown on the best day, else ▲/▼ against the day before. */}
                 {isBest ? (
                   <span className="hidden size-5 items-center justify-center rounded-full bg-background sm:inline-flex" aria-label="Best day">
-                    <Crown className="size-3 text-gold" strokeWidth={2.5} aria-hidden />
+                    <Crown className="size-4 text-lap-best" strokeWidth={2.5} aria-hidden />
                   </span>
                 ) : (
-                  trend && (
-                    // A black chip keeps green/red readable on dim and bright tiles alike.
+                  timing && (
                     <span
                       className={cn(
-                        "hidden size-[18px] items-center justify-center rounded-full bg-background sm:inline-flex",
-                        trend === "up" ? "text-trend-up" : "text-trend-down",
+                        "hidden size-[18px] items-center justify-center sm:inline-flex",
+                        timing === "slower" ? "text-lap-slower" : "text-lap-faster",
                       )}
                       role="img"
-                      aria-label={trend === "up" ? "up on the day before" : "down on the day before"}
+                      aria-label={timing === "slower" ? "not up on the log before" : "up on the log before"}
                     >
-                      {trend === "up" ? <ArrowUp className="size-3" strokeWidth={3} aria-hidden /> : <ArrowDown className="size-3" strokeWidth={3} aria-hidden />}
+                      {timing !== "slower" ? <ArrowUp className="size-3" strokeWidth={3} aria-hidden /> : <ArrowDown className="size-3" strokeWidth={3} aria-hidden />}
                     </span>
                   )
                 )}
               </span>
               {r?.delta != null && (
                 <span
-                  className={cn(
-                    "truncate font-semibold tracking-[-0.04em] sm:text-lg sm:leading-none sm:tracking-[-0.03em] lg:text-xl",
-                    !dark && lv > 0 && "sm:text-foreground",
-                  )}
+                  className="truncate font-semibold text-foreground sm:text-lg sm:leading-none lg:text-xl"
                 >
                   <span className="hidden sm:inline">+</span>
                   {fmtCompact(r.delta)}
                 </span>
+              )}
+              {timing && (
+                <span
+                  aria-hidden
+                  className={cn("absolute bottom-0 left-0 h-1 sm:h-1.5", LAP[timing].bg)}
+                  style={{ width: `${Math.max(8, (Math.max(0, r?.delta ?? 0) / max) * 100)}%` }}
+                />
               )}
               {!r && !future && <span className="hidden text-subtle sm:inline">no log</span>}
               {r && r.delta == null && <span className="hidden text-subtle sm:inline">first log</span>}
@@ -125,7 +123,7 @@ export function GainHeatmap({ rows, today, weeks = 5 }: { rows: DayRow[]; today:
                   : undefined
               }
               className={cn(
-                "viz-tile relative hidden flex-col justify-between overflow-hidden rounded-xl border-2 p-2 font-mono sm:flex",
+                "viz-tile relative hidden flex-col justify-between overflow-hidden rounded-xl border p-2 font-mono sm:flex",
                 topWeek ? "border-primary" : "border-primary/25",
                 !weekStarted && "opacity-0",
                 weekStarted && "heat-pop",
@@ -135,7 +133,7 @@ export function GainHeatmap({ rows, today, weeks = 5 }: { rows: DayRow[]; today:
               {/* The liquid: rises to this week's share of the best week. */}
               <span
                 aria-hidden
-                className={cn("heat-fill absolute inset-x-0 bottom-0", topWeek ? "bg-primary/35" : "bg-primary/20")}
+                className={cn("heat-fill absolute inset-x-0 bottom-0", topWeek ? "bg-primary/30" : "bg-primary/15")}
                 style={{ height: `${Math.max((total / bestWeek) * 100, total > 0 ? 6 : 0)}%`, ...pop(i + 8) }}
               />
               <span className="relative flex items-center justify-between text-[11px] text-subtle">
@@ -149,7 +147,7 @@ export function GainHeatmap({ rows, today, weeks = 5 }: { rows: DayRow[]; today:
                 aria-hidden
                 className={cn(
                   "relative inline-flex w-fit items-center gap-0.5 rounded-full bg-background px-1.5 py-0.5 text-[11px] leading-none font-semibold",
-                  wow == null || wow === 0 ? "text-subtle" : wow > 0 ? "text-trend-up" : "text-trend-down",
+                  wow == null || wow === 0 ? "text-subtle" : wow > 0 ? "text-lap-faster" : "text-lap-slower",
                 )}
               >
                 {wow == null ? (
@@ -175,19 +173,15 @@ export function GainHeatmap({ rows, today, weeks = 5 }: { rows: DayRow[]; today:
         )}
         <span className="mr-3 hidden items-center gap-3 font-mono sm:flex">
           <span className="flex items-center gap-1">
-            <Crown className="size-3 text-gold" aria-hidden /> best
+            <Crown className="size-3 text-lap-best" aria-hidden /> best
           </span>
           <span className="flex items-center gap-0.5">
-            <ArrowUp className="size-3 text-trend-up" strokeWidth={3} aria-hidden />
-            <ArrowDown className="size-3 text-trend-down" strokeWidth={3} aria-hidden />
-            <span className="ml-1">vs day before</span>
+            <ArrowUp className="size-3 text-lap-faster" strokeWidth={3} aria-hidden />
+            <ArrowDown className="size-3 text-lap-slower" strokeWidth={3} aria-hidden />
+            <span className="ml-1">vs log before</span>
           </span>
         </span>
-        <span>Less</span>
-        {fills.slice(1).map((f) => (
-          <span key={f} className="size-3 rounded-sm" style={{ background: f }} />
-        ))}
-        <span>More</span>
+        <LapKey />
       </div>
     </div>
   );

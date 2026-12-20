@@ -63,7 +63,7 @@
   --color-viz-goal: var(--viz-goal);
 
   /* Shared shadcn primitives (src/components/ui: calendar, popover, button, input) read these names,
-     so they render as Bumper Plates here and Midnight Lime in the main app with no code changes. */
+     so they render as Bumper Plates here and Race Day in the main app with no code changes. */
   --color-card: var(--panel);
   --color-card-foreground: var(--chalk);
   --color-popover: var(--panel-high);

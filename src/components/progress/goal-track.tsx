@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { CountUp } from "./count-up";
 
 /**
- * The 500K runway: lime fill to today, a notch at every 25K milestone (darker once passed),
+ * The 500K runway: white fill to today, a notch at every 25K milestone (darker once passed),
  * and labelled pins only for the next milestone and 500K so the labels never collide.
  */
 export function GoalTrack({ total, milestones }: { total: number; milestones: MilestoneStatus[] }) {

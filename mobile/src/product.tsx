@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Keyboard, Pressable, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCross } from './crossing';
 import type { Theme } from './theme';
 
 export type Product = 'X' | 'Fit';
@@ -40,6 +41,7 @@ const OPTIONS: { value: Product; label: string; name: string }[] = [
 
 /** X | Fit, in the header. Takes its theme as a prop because stack headers render outside the ThemeProvider. */
 export function ProductSwitch({ on, theme: t, onPick }: { on: Product | null; theme: Theme; onPick: (p: Product) => void }) {
+  const cross = useCross();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="Switch app" style={{ flexDirection: 'row', marginHorizontal: 12 }}>
       {/* The border is drawn 6dp inside the 48dp touch targets. */}
@@ -54,7 +56,8 @@ export function ProductSwitch({ on, theme: t, onPick }: { on: Product | null; th
             accessibilityLabel={o.name}
             onPress={() => {
               Keyboard.dismiss();
-              onPick(o.value);
+              if (active) onPick(o.value);
+              else cross(o.value, () => onPick(o.value));
             }}
             style={{ minWidth: 48, height: 48, paddingVertical: 6 }}>
             {({ pressed }) => (

@@ -18,7 +18,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Polyline } from 'react-native-svg';
 import { addDays } from '../../src/lib/progress';
 import { fmtDateShort } from '../../src/lib/format';
-import { DANGER, useTheme } from './theme';
+import type { Lap } from '../../src/lib/progress';
+import { DANGER, LAP, useTheme } from './theme';
 
 /** Widest a column gets on tablets and sideways phones. */
 export const COLUMN = 640;
@@ -184,8 +185,8 @@ export function Stat({ label, value, pct, strong, color }: { label: string; valu
 export function Bar({ pct, color, height = 6 }: { pct: number; color?: string; height?: number }) {
   const t = useTheme();
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: t.track, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.max(0, Math.min(100, pct))}%`, height, borderRadius: height, backgroundColor: color ?? t.accent }} />
+    <View style={{ height, borderRadius: 2, backgroundColor: t.track, overflow: 'hidden' }}>
+      <View style={{ width: `${Math.max(0, Math.min(100, pct))}%`, height, borderRadius: 2, backgroundColor: color ?? t.accent }} />
     </View>
   );
 }
@@ -204,25 +205,42 @@ export function Notice({ note }: { note: Note }) {
   );
 }
 
-/** The last `count` days, newest on the right. A dot marks days that already have a log. */
-export function DayPicker({ today, day, onPick, logged, count = 14 }: { today: string; day: string; onPick: (d: string) => void; logged: Set<string>; count?: number }) {
+export const LAP_NAMES: Record<Lap, string> = { best: 'best day', faster: 'faster', slower: 'slower' };
+
+/** Says what the three lap colours mean. */
+export function LapKey() {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14 }}>
+      {(['best', 'faster', 'slower'] as const).map(k => (
+        <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ width: 12, height: 8, borderRadius: 2, backgroundColor: LAP[k] }} />
+          <Muted style={{ fontSize: 13 }}>{{ best: 'Best', faster: 'Faster', slower: 'Slower' }[k]}</Muted>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The last `count` days, newest on the right. A kerb in its lap colour marks days that already have a log. */
+export function DayPicker({ today, day, onPick, logged, laps, count = 14 }: { today: string; day: string; onPick: (d: string) => void; logged: Set<string>; laps: Map<string, Lap>; count?: number }) {
   const t = useTheme();
   const ref = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   return (
     <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => ref.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ gap: 8 }}>
       {Array.from({ length: count }, (_, i) => addDays(today, i - count + 1)).map(d => {
         const on = d === day;
+        const lap = laps.get(d);
         const name = d === today ? 'Today' : fmtDateShort(d);
         return (
           <Pressable
             key={d}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
-            accessibilityLabel={`${name}${logged.has(d) ? ', logged' : ''}`}
+            accessibilityLabel={`${name}${logged.has(d) ? `, logged${lap ? `, ${LAP_NAMES[lap]}` : ''}` : ''}`}
             onPress={() => onPick(d)}
-            style={{ minWidth: 64, minHeight: 56, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: t.radius, borderWidth: 1, borderColor: on ? t.accent : t.line, backgroundColor: on ? t.accent : 'transparent' }}>
-            <Text style={{ color: on ? t.accentInk : t.text, fontFamily: t.bold, fontSize: 13 }}>{name}</Text>
-            <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: logged.has(d) ? (on ? t.accentInk : t.accent) : 'transparent' }} />
+            style={{ minWidth: 68, minHeight: 64, paddingHorizontal: 12, paddingBottom: 7, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: t.radius, borderWidth: 1, borderColor: on ? t.accent : t.line, backgroundColor: on ? t.accent : 'transparent' }}>
+            <Text style={{ color: on ? t.accentInk : t.text, fontFamily: t.bold, fontSize: 14 }}>{name}</Text>
+            {logged.has(d) ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 7, backgroundColor: lap ? LAP[lap] : t.muted }} /> : null}
           </Pressable>
         );
       })}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, FlatList, Image, Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from 'react-native';
+import { Animated, Easing, FlatList, Image, Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Rect } from 'react-native-svg';
 import { EXERCISE_PHOTOS } from './exercise-photos';
 import { Check, Drumstick, Dumbbell, Egg, Leaf, Milk, Minus, Moon, Plus } from './icons';
@@ -10,6 +10,7 @@ import type { FitLog } from '../../src/lib/fit-stats';
 import { MUSCLES, muscleLabel, type Muscle } from '../../src/lib/fit-units';
 import { addDays } from '../../src/lib/progress';
 import { fmtDateShort } from '../../src/lib/format';
+import { useReduceMotion } from './motion';
 import { useTheme } from './theme';
 
 /**
@@ -29,16 +30,6 @@ export const PLATE: Record<Muscle, { fill: string; ink: string }> = {
 const STEEL = '#9aa3ad';
 
 type IconType = typeof Dumbbell;
-
-function useReduceMotion() {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => undefined);
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => sub.remove();
-  }, []);
-  return reduce;
-}
 
 /** Follows `to` with a short overshoot, like a plate hitting the collar. Jumps when motion is reduced. */
 function useClank(to: number, from = to) {

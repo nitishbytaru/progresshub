@@ -1,5 +1,5 @@
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
-    <color name="night">#0B0B0C</color>
+    <color name="night">#000000</color>
     <color name="ink">#FFFFFF</color>
 </resources>

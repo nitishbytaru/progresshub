@@ -6,20 +6,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Flag } from '../icons';
 import { saveEntryFor } from '../../../src/lib/entries';
 import { fmt, fmtAgo, fmtCompact, fmtDate, fmtDateShort, fmtPct, fmtSigned } from '../../../src/lib/format';
-import { GOAL, addDays, daysBetween, forecast, isActive, milestones, paceOver, streak, withDeltas, type DayRow, type Entry } from '../../../src/lib/progress';
+import { GOAL, addDays, daysBetween, forecast, isActive, laps, milestones, paceOver, streak, withDeltas, type DayRow, type Entry } from '../../../src/lib/progress';
 import { DELETE_CONFIRM_WORD, parseImpressions, validateDisplayName, validateHandle } from '../../../src/lib/validation';
+import { Circuit } from '../circuit';
 import { linkTelegram } from '../api';
 import { useUid } from '../auth';
 import { OFFLINE, localToday, must, report, signOut, useLoad } from '../data';
 import { API_URL } from '../env';
 import { supabase } from '../supabase';
-import { DANGER, PODIUM, useTheme } from '../theme';
-import { Bar, Btn, COLUMN, Card, DayPicker, Field, H, IconBtn, LineChart, Muted, Notice, Num, Pick, Rule, Screen, Stat, Txt, usePull, type Note } from '../ui';
+import { DANGER, LAP, PODIUM, useTheme } from '../theme';
+import { Bar, Btn, COLUMN, Card, DayPicker, Field, H, IconBtn, LAP_NAMES, LapKey, LineChart, Muted, Notice, Num, Pick, Rule, Screen, Stat, Txt, usePull, type Note } from '../ui';
 
 async function loadRows(uid: string): Promise<DayRow[]> {
   const data = must(await supabase.from('progress_entries').select('entry_date, total').eq('user_id', uid).order('entry_date'));
   return withDeltas((data ?? []).map((r): Entry => ({ date: r.entry_date, total: Number(r.total) })));
 }
+
+const lapColor = (lap: ReturnType<typeof laps>, day: string, none: string) => {
+  const l = lap.get(day);
+  return l ? LAP[l] : none;
+};
 
 const Offline = ({ stale }: { stale: boolean }) => (stale ? <Notice note={{ text: 'Offline. Showing the last loaded numbers.' }} /> : null);
 
@@ -77,6 +83,10 @@ export function ProgressScreen() {
   const [note, setNote] = useState<Note>(null);
   const [busy, setBusy] = useState(false);
   const latest = rows.at(-1);
+  const lap = useMemo(() => laps(data ?? []), [data]);
+  const { fontScale } = useWindowDimensions();
+  const big = fontScale > 1.3;
+  const best = Math.max(1, ...rows.slice(-10).map(r => r.delta ?? 0));
   const logged = useMemo(() => new Set((data ?? []).map(r => r.date)), [data]);
   const current = rows.find(r => r.date === day);
 
@@ -95,9 +105,9 @@ export function ProgressScreen() {
   return (
     <Screen onRefresh={reload}>
       <Offline stale={stale} />
-      <View style={{ gap: 10 }}>
-        <Num size={52} color={t.accent}>{latest ? fmt(latest.total) : data ? '0' : '—'}</Num>
-        <Bar pct={((latest?.total ?? 0) / GOAL) * 100} height={10} />
+      <View style={{ gap: 4 }}>
+        <Circuit pct={((latest?.total ?? 0) / GOAL) * 100} height={160} />
+        <Num size={80}>{latest ? fmt(latest.total) : data ? '0' : '—'}</Num>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, justifyContent: 'space-between' }}>
           <Muted>{fmtPct(((latest?.total ?? 0) / GOAL) * 100)} of 500K</Muted>
           <Muted>{latest ? `Logged ${fmtAgo(latest.date, today)}` : 'No logs yet'}</Muted>
@@ -105,23 +115,28 @@ export function ProgressScreen() {
       </View>
       <Card>
         <H>Log your total</H>
-        <DayPicker today={today} day={day} onPick={d => { setDay(d); setNote(null); }} logged={logged} />
-        <Field label={`Total impressions ${day === today ? 'today' : `on ${fmtDateShort(day)}`}`} value={total} onChangeText={setTotal} placeholder={current ? `Saved: ${fmt(current.total)}` : 'From X analytics'} keyboardType="number-pad" returnKeyType="done" onSubmitEditing={save} style={{ fontFamily: t.num, fontSize: 22, minHeight: 60 }} />
+        <DayPicker today={today} day={day} onPick={d => { setDay(d); setNote(null); }} logged={logged} laps={lap} />
+        <Field label={`Total impressions ${day === today ? 'today' : `on ${fmtDateShort(day)}`}`} value={total} onChangeText={setTotal} placeholder={current ? `Saved: ${fmt(current.total)}` : 'From X analytics'} keyboardType="number-pad" returnKeyType="done" onSubmitEditing={save} style={{ fontFamily: t.num, fontSize: 30, minHeight: 64 }} />
         <Notice note={note} />
         <Btn label={current ? 'Update log' : 'Save log'} onPress={save} busy={busy} />
       </Card>
       {rows.length ? (
         <Card>
-          <H>Recent logs</H>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 }}>
+            <H>Recent logs</H>
+            <LapKey />
+          </View>
           {rows.slice(-10).reverse().map((r, i) => (
             <View key={r.date} style={{ gap: 12 }}>
               {i ? <Rule /> : null}
-              <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-                <Muted>{fmtDateShort(r.date)}</Muted>
-                <View style={{ flexDirection: 'row', gap: 14 }}>
-                  {r.delta === null ? null : <Num size={15} color={t.muted}>{`${fmtSigned(r.delta)}/day`}</Num>}
-                  <Num size={16}>{fmt(r.total)}</Num>
+              <View accessible accessibilityLabel={[fmtDateShort(r.date), r.delta === null ? '' : `${fmtSigned(r.delta)} a day`, lap.has(r.date) ? LAP_NAMES[lap.get(r.date)!] : '', `total ${fmt(r.total)}`].filter(Boolean).join(', ')} style={{ flexDirection: 'row', flexWrap: big ? 'wrap' : 'nowrap', columnGap: 12, alignItems: 'center' }}>
+                <Muted style={{ width: 52 * fontScale }}>{fmtDateShort(r.date)}</Muted>
+                {/* Large system text: the bar goes and the total takes its own line. */}
+                <View style={{ flex: 1 }}>
+                  {r.delta === null || big ? null : <View style={{ height: 10, borderRadius: 2, width: `${Math.max(2, (Math.max(0, r.delta) / best) * 100)}%`, backgroundColor: lapColor(lap, r.date, t.muted) }} />}
                 </View>
+                <View style={{ width: 62 * fontScale, alignItems: 'flex-end' }}>{r.delta === null ? null : <Num size={20} color={lapColor(lap, r.date, t.muted)}>{fmtSigned(r.delta)}</Num>}</View>
+                <View style={{ width: big ? '100%' : 66 * fontScale, alignItems: 'flex-end' }}><Num size={20}>{fmt(r.total)}</Num></View>
               </View>
             </View>
           ))}
@@ -159,6 +174,7 @@ export function AnalyticsScreen() {
   const next = milestones(rows, pace).find(m => !m.reachedOn);
   const recent = rows.filter(r => r.delta !== null).slice(-14);
   const best = Math.max(1, ...recent.map(r => r.delta ?? 0));
+  const lap = laps(rows);
   const logged30 = rows.filter(r => daysBetween(r.date, today) < 30).length;
 
   return (
@@ -167,7 +183,7 @@ export function AnalyticsScreen() {
       <Card>
         <View>
           <Muted>{last.total >= GOAL ? 'Finished' : "You'll reach 500K"}</Muted>
-          <Num size={34} color={t.accent}>{eta ? fmtDate(eta.etaDate) : '—'}</Num>
+          <Num size={48}>{eta ? fmtDate(eta.etaDate) : '—'}</Num>
           <Muted>{eta ? `An estimate. ${fmt(eta.daysLeft)} days at ${fmtSigned(pace)} a day.` : 'Your total has to grow for a date to show.'}</Muted>
         </View>
         <Pick label="Pace window" options={[{ value: '7', label: '7-day pace' }, { value: '28', label: '28-day pace' }]} isOn={v => v === span} onPick={setSpan} />
@@ -187,12 +203,15 @@ export function AnalyticsScreen() {
         ) : null}
       </Card>
       <Card>
-        <H>Daily gains</H>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 }}>
+          <H>Daily gains</H>
+          <LapKey />
+        </View>
         {recent.reverse().map(r => (
-          <View key={r.date} accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View key={r.date} accessible accessibilityLabel={`${fmtDateShort(r.date)}, ${fmtSigned(r.delta ?? 0)}, ${LAP_NAMES[lap.get(r.date)!]}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Muted style={{ width: 54 * fontScale }}>{fmtDateShort(r.date)}</Muted>
-            <View style={{ flex: 1 }}><Bar pct={((r.delta ?? 0) / best) * 100} /></View>
-            <View style={{ width: 76 * fontScale, alignItems: 'flex-end' }}><Num size={14}>{fmtSigned(r.delta ?? 0)}</Num></View>
+            <View style={{ flex: 1 }}><Bar height={10} color={lapColor(lap, r.date, t.muted)} pct={((r.delta ?? 0) / best) * 100} /></View>
+            <View style={{ width: 76 * fontScale, alignItems: 'flex-end' }}><Num size={20}>{fmtSigned(r.delta ?? 0)}</Num></View>
           </View>
         ))}
       </Card>
@@ -253,7 +272,7 @@ export function LeaderboardScreen() {
         <View style={{ gap: 12, paddingBottom: 6 }}>
           <Offline stale={stale} />
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-            <Num size={40} color={t.accent}>{me ? `#${me.rank}` : '—'}</Num>
+            <Num size={72}>{me ? `#${me.rank}` : '—'}</Num>
             <Muted>{me ? `of ${racing.length} racing` : data ? 'Log a day to join the race' : 'Loading the race'}</Muted>
           </View>
           <Pick label="Rank by" options={(Object.keys(SORTS) as (keyof typeof SORTS)[]).map(value => ({ value, label: SORTS[value] }))} isOn={v => v === sort} onPick={setSort} />
@@ -278,17 +297,17 @@ export function LeaderboardScreen() {
         const medal = PODIUM[r.rank - 1];
         return (
           <View style={{ flexDirection: 'row', gap: 12, padding: 14, borderWidth: 1, borderRadius: t.radius + 4, borderColor: you ? t.accent : t.line, backgroundColor: you ? t.soft : medal ? `${medal}1a` : 'transparent' }}>
-            <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: medal ?? t.track }}>
-              <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: t.num, fontSize: 13, color: medal ? t.bg : t.text }}>{r.rank}</Text>
+            <View style={{ width: 34, height: 34, borderRadius: t.radius, alignItems: 'center', justifyContent: 'center', backgroundColor: medal ?? t.track }}>
+              <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: t.num, fontSize: 20, color: medal ? t.bg : t.text }}>{r.rank}</Text>
             </View>
             <View style={{ flex: 1, gap: 8 }}>
               <View accessible>
                 <Txt lines={1} style={{ fontFamily: t.bold }}>{`${r.display_name || r.handle}${you ? ' (you)' : ''}`}</Txt>
                 <Muted lines={1}>{`@${r.handle}`}</Muted>
               </View>
-              <Bar pct={(r.total / GOAL) * 100} color={you ? t.accent : t.text} />
+              <Bar pct={(r.total / GOAL) * 100} color={you ? t.accent : t.muted} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8 }}>
-                <Num size={15}>{fmt(r.total)}</Num>
+                <Num size={22}>{fmt(r.total)}</Num>
                 <Muted style={{ fontSize: 13 }}>{`${fmtSigned(r.pace7)}/day   ${r.streak} d streak`}</Muted>
               </View>
             </View>
@@ -412,7 +431,7 @@ export function ProfileScreen() {
             <H>Public profile</H>
             <Muted>Shows your page and puts you on the leaderboard.</Muted>
           </View>
-          <Switch accessibilityLabel="Public profile" disabled={!data} value={data?.is_public ?? true} onValueChange={v => update('public', { is_public: v }, v ? 'Your profile is public.' : 'Your profile is private.')} trackColor={{ false: t.track, true: 'rgba(200,244,50,0.4)' }} thumbColor={data?.is_public ? t.accent : t.text} />
+          <Switch accessibilityLabel="Public profile" disabled={!data} value={data?.is_public ?? true} onValueChange={v => update('public', { is_public: v }, v ? 'Your profile is public.' : 'Your profile is private.')} trackColor={{ false: t.track, true: t.muted }} thumbColor={data?.is_public ? t.accent : t.muted} />
         </View>
         <Notice note={noteAt('public')} />
       </Card>

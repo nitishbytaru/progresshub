@@ -9,7 +9,7 @@ type Rank = { rank: number; of: number; toNext: number | null; lead: number | nu
 
 /**
  * The leaderboard as a staircase: one bar per creator, tallest for #1, this creator's bar
- * in lime. Bars grow up one after another on load; #1 gets a crown.
+ * in white. Bars grow up one after another on load; #1 gets a crown.
  */
 export function RankLadder({ rank, className }: { rank: Rank; className?: string }) {
   const steps = Math.min(rank.of, MAX_STEPS);

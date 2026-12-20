@@ -72,7 +72,7 @@ export function SidebarNav({ section, connectBadge = false }: SidebarProps) {
 // Share is the main action, so it sits in the middle. Connect lives in the account menu.
 const PHONE_TABS = ["/progress", "/analytics", "/share", "/leaderboard"];
 
-/** Phone tabs: three quiet ones around one lime Share button. */
+/** Phone tabs: three quiet ones around one white Share button. */
 export function BottomNav() {
   const isActive = useActive();
   return (

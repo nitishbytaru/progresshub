@@ -11,18 +11,13 @@ export const OG_CACHE = "public, max-age=300, s-maxage=300, stale-while-revalida
 
 const font = (file: string) => readFile(join(process.cwd(), "assets/fonts", file));
 
-/** Plus Jakarta Sans (500/700) and JetBrains Mono (500/600), as ImageResponse expects them. */
-export async function ogFonts() {
-  const [jakarta500, jakarta700, mono500, mono600] = await Promise.all([
-    font("plus-jakarta-sans-latin-500-normal.woff"),
-    font("plus-jakarta-sans-latin-700-normal.woff"),
-    font("jetbrains-mono-latin-500-normal.woff"),
-    font("jetbrains-mono-latin-600-normal.woff"),
-  ]);
-  return [
-    { name: "Plus Jakarta Sans", data: jakarta500, weight: 500 as const, style: "normal" as const },
-    { name: "Plus Jakarta Sans", data: jakarta700, weight: 700 as const, style: "normal" as const },
-    { name: "JetBrains Mono", data: mono500, weight: 500 as const, style: "normal" as const },
-    { name: "JetBrains Mono", data: mono600, weight: 600 as const, style: "normal" as const },
-  ];
-}
+const FONTS = [
+  ["Saira", 500, "saira-500.ttf"],
+  ["Saira", 700, "saira-700.ttf"],
+  ["Saira Semi Condensed", 500, "saira-semi-condensed-500.ttf"],
+  ["Saira Semi Condensed", 600, "saira-semi-condensed-600.ttf"],
+  ["Saira Condensed", 800, "saira-condensed-800.ttf"],
+] as const;
+
+/** Race Day's faces, as ImageResponse expects them. */
+export const ogFonts = () => Promise.all(FONTS.map(async ([name, weight, file]) => ({ name, weight, style: "normal" as const, data: await font(file) })));

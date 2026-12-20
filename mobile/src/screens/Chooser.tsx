@@ -1,8 +1,9 @@
 import React from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Circuit } from '../circuit';
 import { useProduct } from '../product';
-import { lime, plates } from '../theme';
+import { race, plates } from '../theme';
 
 const PLATE_COLORS = ['#d7262e', '#1e5bc6', '#2f8f4e', '#f2711c', '#8b4fd8', '#f2c230'];
 
@@ -13,12 +14,12 @@ export function ChooserScreen() {
   const { width, height } = useWindowDimensions();
   const wide = width > height;
   return (
-    <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: lime.bg }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Open the X impressions tracker" onPress={() => choose('X')} android_ripple={{ color: lime.soft }} style={{ flex: 1, padding: 24, paddingTop: 24 + insets.top, paddingLeft: 24 + insets.left, paddingBottom: 24 + (wide ? insets.bottom : 0), justifyContent: 'flex-end', gap: 8 }}>
-        <Text maxFontSizeMultiplier={1.2} style={{ color: lime.accent, fontFamily: lime.display, fontSize: 72, lineHeight: 80, letterSpacing: -2 }}>500K</Text>
-        <View style={{ height: 8, borderRadius: 8, backgroundColor: lime.track }}><View style={{ width: '72%', height: 8, borderRadius: 8, backgroundColor: lime.accent }} /></View>
-        <Text style={{ color: lime.text, fontFamily: lime.bold, fontSize: 26, marginTop: 8 }}>One finish line.</Text>
-        <Text style={{ color: lime.muted, fontFamily: lime.body, fontSize: 16, lineHeight: 23 }}>Log your X impressions and race every creator.</Text>
+    <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: race.bg }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Open the X impressions tracker" onPress={() => choose('X')} android_ripple={{ color: race.soft }} style={{ flex: 1, padding: 24, paddingTop: 24 + insets.top, paddingLeft: 24 + insets.left, paddingBottom: 24 + (wide ? insets.bottom : 0), justifyContent: 'flex-end', gap: 8 }}>
+        {height < 520 ? null : <Circuit pct={72} height={130} />}
+        <Text maxFontSizeMultiplier={1.2} style={{ color: race.accent, fontFamily: race.display, fontSize: 72, lineHeight: 78 }}>500K</Text>
+        <Text style={{ color: race.text, fontFamily: race.bold, fontSize: 26 }}>One finish line.</Text>
+        <Text style={{ color: race.muted, fontFamily: race.body, fontSize: 16, lineHeight: 23 }}>Log your X impressions and race every creator.</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Open progresshub fit" onPress={() => choose('Fit')} android_ripple={{ color: plates.soft }} style={{ flex: 1, padding: 24, paddingBottom: 24 + insets.bottom, paddingRight: 24 + insets.right, justifyContent: 'flex-end', gap: 12, backgroundColor: plates.bg, [wide ? 'borderLeftWidth' : 'borderTopWidth']: 1, borderColor: plates.track }}>
         <View style={{ flexDirection: 'row', gap: 8 }}>

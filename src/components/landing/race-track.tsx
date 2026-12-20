@@ -82,7 +82,7 @@ export function Stop({ value }: { value: string }) {
     <div data-stop aria-hidden className="absolute top-0 left-[calc(var(--rail)-var(--pad))] -translate-x-1/2">
       <motion.span
         className="block size-3.5 rounded-full border-2 border-surface-highest bg-background"
-        whileInView={{ backgroundColor: "#c8f432", borderColor: "#c8f432", scale: [1, 1.5, 1] }}
+        whileInView={{ backgroundColor: "#ffffff", borderColor: "#ffffff", scale: [1, 1.5, 1] }}
         viewport={{ margin: "100000px 0px -50% 0px" }}
         transition={{ duration: 0.45 }}
       />

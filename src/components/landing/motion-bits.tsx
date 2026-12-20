@@ -51,9 +51,9 @@ export function ScreenFrame({ name, alt, priority, cropClass }: ShotProps) {
         <BrandMark className="ml-3 size-4" />
         <span className="ml-0.5 font-mono text-xs text-subtle">progresshub</span>
       </div>
-      <Image src={`/landing/${name}-mobile.png`} alt={alt} width={780} height={1688} priority={priority} sizes="100vw" className="block h-auto w-full md:hidden" />
+      <Image src={`/landing/race-${name}-mobile.png`} alt={alt} width={780} height={1688} priority={priority} sizes="100vw" className="block h-auto w-full md:hidden" />
       <div className={cn("hidden overflow-hidden md:block", cropClass)}>
-        <Image src={`/landing/${name}.png`} alt={alt} width={2880} height={1800} priority={priority} sizes="(min-width: 1280px) 1100px, 90vw" className="block h-auto w-full" />
+        <Image src={`/landing/race-${name}.png`} alt={alt} width={2880} height={1800} priority={priority} sizes="(min-width: 1280px) 1100px, 90vw" className="block h-auto w-full" />
       </div>
     </figure>
   );

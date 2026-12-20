@@ -1,7 +1,7 @@
 ---
 name: Bumper Plates
 description: progresshub fit (fit.progresshub.space). Body weight, gym days and muscle groups, read as a loaded barbell on a gym-floor black.
-scope: fit.progresshub.space only (src/app/(fit), src/components/fit, src/lib/fit-units.ts). Its own document and stylesheet; never mixes with Midnight Lime.
+scope: fit.progresshub.space only (src/app/(fit), src/components/fit, src/lib/fit-units.ts). Its own document and stylesheet; never mixes with Race Day.
 colors:
   # Rubber family (~50%): gym-floor ground and lifted panels
   rubber: '#141414'
@@ -239,7 +239,7 @@ Training is load. The fit app is a gym floor at night: black rubber matting with
 
 The composition is a single narrow column (640px) read top to bottom: the week as a bar, today's weight, the 30-day split as six plate faces, the weeks as stacked plates, the 90-day trend, and the weigh-in tally. Ink is chalk: the only bright neutral, and also the action colour, like chalked hands on a black bar. Colour belongs to the plates, and the plates belong to the data.
 
-This system is a sister to progresshub's Midnight Lime, not a theme of it. It ships its own root layout, its own stylesheet (`src/app/(fit)/fit/fit.css`, which never imports `globals.css`) and its own fonts. Shared shadcn primitives read the same semantic variable names, so they render as Bumper Plates here with no code changes.
+This system is a sister to progresshub's Race Day, not a theme of it. It ships its own root layout, its own stylesheet (`src/app/(fit)/fit/fit.css`, which never imports `globals.css`) and its own fonts. Shared shadcn primitives read the same semantic variable names, so they render as Bumper Plates here with no code changes.
 
 **Key Characteristics:**
 - Rubber black ground with a speckle texture; panels lifted by one tonal step and a hairline, never by shadow.
@@ -288,7 +288,7 @@ Every built-in food has an icon (`Food.icon` in `src/lib/fit-foods.ts`, drawn by
 
 **The Chalk Hand Rule.** Chalk is the one action colour. Primary buttons, active tabs, active toggles and focus are chalk on rubber; there is no accent hue to reach for.
 
-**The Separate Gym Rule.** Bumper Plates never mixes with Midnight Lime. Progresshub lime (#c8f432) never appears in fit, and no fit token is imported into the main app.
+**The Separate Gym Rule.** Bumper Plates never mixes with Race Day. Race Day's timing colours never appear in fit, and no fit token is imported into the main app.
 
 ## Typography
 
@@ -362,6 +362,9 @@ In the Android app, a choice is never a row of small chips. Each kind has its ow
 - **Numbers:** a stepper well with a stamped number, minus and plus (hold to run). The number can be typed.
 - **Meal, goal:** equal icon tiles. **kg/lb, sex:** a sliding chalk block. **Activity:** five rising bars with the hint below. **Gym days:** seven pegs on a steel rail. **Diet:** full-width rows with plate radios.
 
+### Crossing to Fit (`mobile/src/crossing.tsx`, Android only)
+A steel bar shoots across, full-height slabs in the six plate colours slam on from both ends (heaviest at the collar), the screen clanks as a rubber `FIT` plate stamps down, then the plates slide off, each with its iron clank (`mobile/store/sounds/make.py`; muted on silent and vibrate). Like the app chooser, this is the plate set as a brand moment, not data. About a second; skipped when the phone removes animations.
+
 ### Navigation
 - **Style:** a pill-outlined tab group with 4px inset holding Home and Log (36px tabs, icon plus label, semibold). Active is a filled Chalk pill with Rubber text; inactive is Chalk Variant, Chalk on hover. The same treatment serves the kg | lb radio group at 28px.
 
@@ -410,7 +413,7 @@ The Coach page is Dumbo in his coach outfit (`outfit="coach"`: chalk cap with br
 
 ### Don't:
 - **Don't** use a plate colour for chrome, buttons, headings, borders, focus or status.
-- **Don't** use progresshub lime (#c8f432) or any Midnight Lime token in fit, and don't import `globals.css` into the fit tree.
+- **Don't** use any Race Day token in fit, and don't import `globals.css` into the fit tree.
 - **Don't** add box shadows or glows; the system is flat.
 - **Don't** set a weight or count in Archivo, or a page headline in anything but uppercase Barlow Condensed.
 - **Don't** stack a second small label above a rim-label title.

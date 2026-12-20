@@ -8,13 +8,14 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-
 import { AuthProvider, useSession } from './src/auth';
 import { OFFLINE, must, useLoad } from './src/data';
 import { Apple, ChartNoAxesColumn, ChartSpline, CirclePlus, Dumbbell, Share2, SquarePen, Trophy, UserRound } from './src/icons';
+import { CrossingProvider } from './src/crossing';
 import { ProductProvider, ProductSwitch, useProduct, type Product } from './src/product';
 import { ChooserScreen } from './src/screens/Chooser';
 import { SignInScreen } from './src/screens/SignIn';
 import { AnalyticsScreen, LeaderboardScreen, OnboardingScreen, ProfileScreen, ProgressScreen, ShareScreen } from './src/screens/x';
 import { CoachScreen, FitHomeScreen, FitLogScreen, FoodScreen, MeScreen } from './src/screens/fit';
 import { supabase } from './src/supabase';
-import { ThemeProvider, lime, plates, type Theme } from './src/theme';
+import { ThemeProvider, race, plates, type Theme } from './src/theme';
 import { Btn, IconBtn, Muted, Screen } from './src/ui';
 
 const Stack = createNativeStackNavigator();
@@ -64,9 +65,9 @@ function XFrame({ children }: { children: React.ReactNode }) {
   const navigation = useNavigation<any>();
   const { top } = useSafeAreaInsets();
   return (
-    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: lime.bg }}>
+    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: race.bg }}>
       <View style={{ height: top + BAR, paddingTop: top, flexDirection: 'row', alignItems: 'center' }}>
-        <ProductSwitch on="X" theme={lime} onPick={p => navigation.navigate(p)} />
+        <ProductSwitch on="X" theme={race} onPick={p => navigation.navigate(p)} />
       </View>
       <HeaderHeightContext.Provider value={top + BAR}>{children}</HeaderHeightContext.Provider>
     </SafeAreaView>
@@ -85,7 +86,7 @@ function XTabs() {
               <Btn label="Try again" onPress={reload} />
             </>
           ) : (
-            <ActivityIndicator color={lime.accent} style={{ marginTop: 120 }} />
+            <ActivityIndicator color={race.accent} style={{ marginTop: 120 }} />
           )}
         </Screen>
       </XFrame>
@@ -99,11 +100,11 @@ function XTabs() {
     );
   }
   return (
-    <Tabs.Navigator screenOptions={tabOptions(lime, 'X', 'Profile')}>
-      <Tabs.Screen name="Log" component={ProgressScreen} options={tab(lime, 'Log', CirclePlus)} />
-      <Tabs.Screen name="Analytics" component={AnalyticsScreen} options={tab(lime, 'Analytics', ChartSpline)} />
-      <Tabs.Screen name="Share" component={ShareScreen} options={tab(lime, 'Share', Share2)} />
-      <Tabs.Screen name="Ranks" component={LeaderboardScreen} options={tab(lime, 'Ranks', Trophy)} />
+    <Tabs.Navigator screenOptions={tabOptions(race, 'X', 'Profile')}>
+      <Tabs.Screen name="Log" component={ProgressScreen} options={tab(race, 'Log', CirclePlus)} />
+      <Tabs.Screen name="Analytics" component={AnalyticsScreen} options={tab(race, 'Analytics', ChartSpline)} />
+      <Tabs.Screen name="Share" component={ShareScreen} options={tab(race, 'Share', Share2)} />
+      <Tabs.Screen name="Ranks" component={LeaderboardScreen} options={tab(race, 'Ranks', Trophy)} />
     </Tabs.Navigator>
   );
 }
@@ -138,7 +139,7 @@ function Main() {
       tabBar={noTabBar}
       screenOptions={{ headerShown: false }}
       screenListeners={({ route }) => ({ focus: () => choose(route.name as Product) })}>
-      <Products.Screen name="X" component={XTabs} options={{ sceneStyle: { backgroundColor: lime.bg } }} />
+      <Products.Screen name="X" component={XTabs} options={{ sceneStyle: { backgroundColor: race.bg } }} />
       <Products.Screen name="Fit" component={FitTabs} options={{ sceneStyle: { backgroundColor: plates.bg } }} />
     </Products.Navigator>
   );
@@ -156,13 +157,13 @@ function Root() {
   const { product, ready: chosen } = useProduct();
   if (!signedIn || !chosen) {
     return (
-      <View style={{ flex: 1, backgroundColor: lime.bg, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={lime.accent} />
+      <View style={{ flex: 1, backgroundColor: race.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={race.accent} />
       </View>
     );
   }
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: lime.bg } }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: race.bg } }}>
       {!session ? (
         <Stack.Screen name="SignIn" component={SignInScreen} />
       ) : !product ? (
@@ -170,7 +171,7 @@ function Root() {
       ) : (
         <>
           <Stack.Screen name="Main" component={Main} />
-          <Stack.Screen name="Profile" component={ProfileScreen} options={accountOptions(lime, product)} />
+          <Stack.Screen name="Profile" component={ProfileScreen} options={accountOptions(race, product)} />
           <Stack.Screen name="Me" component={FitMe} options={accountOptions(plates, product)} />
         </>
       )}
@@ -178,7 +179,7 @@ function Root() {
   );
 }
 
-const navTheme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: lime.bg } };
+const navTheme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: race.bg } };
 
 export default function App() {
   return (
@@ -186,9 +187,11 @@ export default function App() {
       <StatusBar barStyle="light-content" />
       <AuthProvider>
         <ProductProvider>
-          <NavigationContainer theme={navTheme}>
-            <Root />
-          </NavigationContainer>
+          <CrossingProvider>
+            <NavigationContainer theme={navTheme}>
+              <Root />
+            </NavigationContainer>
+          </CrossingProvider>
         </ProductProvider>
       </AuthProvider>
     </SafeAreaProvider>

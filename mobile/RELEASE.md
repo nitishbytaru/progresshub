@@ -15,6 +15,7 @@
 - [ ] Make the planned app changes: _list them here_
   - [x] `X | Fit` switch at the top left of every main screen; the app opens on the last one used
   - [x] Fixed a crash when Android recreates the app (text size change, or closed in the background)
+  - [x] Animated crossing between X and Fit (`src/crossing.tsx`)
   - [x] Fit choosers redesigned as gym kit: plates, loaded bar, photo cards, steppers (`src/fit-choosers.tsx`)
   - [x] Save messages beside their button, large text, sideways phones
 - [ ] Merge the `android-app` branch into `main`. That deploys the website.
@@ -23,6 +24,7 @@
 - [ ] Remove `progresshub://auth` from Supabase → Authentication → Redirect URLs if it was added. The app no longer uses it.
 - [ ] Check on a phone: TalkBack, offline use, and the coffee button on the website's Connect page
 - [ ] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
+- [ ] Redraw `store/feature-1024x500.png`: its X half still shows the old lime look. `store/screenshots/` 2-4 do too.
 - [ ] Retake `store/screenshots/` if any screen changed: install a `SAMPLE_DATA=1` build, then put the real build back. Play allows at most a 2:1 shape.
 - [ ] Build again (see Build). The existing `.aab` is from before the changes.
 

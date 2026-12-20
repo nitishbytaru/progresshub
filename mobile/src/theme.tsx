@@ -1,24 +1,25 @@
 import { createContext, useContext } from 'react';
+import type { Lap } from '../../src/lib/progress';
 
-/** Midnight Lime (DESIGN.md) and Bumper Plates (FIT-DESIGN.md). Never mix the two on one screen. */
-export const lime = {
-  bg: '#0b0b0c',
+/** Race Day (DESIGN.md) and Bumper Plates (FIT-DESIGN.md). Never mix the two on one screen. */
+export const race = {
+  bg: '#000000',
   /** Cards. Same as the page in X; one tone up in fit. */
-  panel: '#0b0b0c',
+  panel: '#000000',
   text: '#ffffff',
   muted: 'rgba(255,255,255,0.7)',
-  line: 'rgba(255,255,255,0.16)',
-  track: '#2a2a2e',
-  accent: '#C8F432',
-  accentInk: '#0b0b0c',
-  soft: 'rgba(200,244,50,0.12)',
-  body: 'Jakarta-Medium',
-  bold: 'Jakarta-Bold',
-  display: 'Jakarta-Bold',
-  num: 'Mono-SemiBold',
-  radius: 12,
+  line: 'rgba(255,255,255,0.18)',
+  track: '#2b2b2b',
+  accent: '#ffffff',
+  accentInk: '#000000',
+  soft: 'rgba(255,255,255,0.10)',
+  body: 'Saira-Medium',
+  bold: 'Saira-Bold',
+  display: 'SairaCondensed-ExtraBold',
+  num: 'SairaCondensed-ExtraBold',
+  radius: 6,
 };
-export type Theme = typeof lime;
+export type Theme = typeof race;
 
 export const plates: Theme = {
   bg: '#141414',
@@ -37,10 +38,13 @@ export const plates: Theme = {
   radius: 8,
 };
 
+/** Timing colours, X only and only on daily gains: best day ever, up on the log before, or not. */
+export const LAP: Record<Lap, string> = { best: '#bd72ff', faster: '#2fd06b', slower: '#ffd23c' };
+
 /** Irreversible actions only (DESIGN.md exception). */
 export const DANGER = '#dc2626';
 export const PODIUM = ['#d4af37', '#c0c4cc', '#cd7f32'];
 
-const ThemeContext = createContext<Theme>(lime);
+const ThemeContext = createContext<Theme>(race);
 export const ThemeProvider = ThemeContext.Provider;
 export const useTheme = () => useContext(ThemeContext);

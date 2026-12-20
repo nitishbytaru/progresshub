@@ -1,116 +1,125 @@
 ---
-name: Midnight Lime
+name: Race Day
 colors:
-  # Black family (~50% of the composition)
-  canvas: '#0b0b0c'
-  surface: '#0b0b0c'
-  surface-container-lowest: '#0b0b0c'
-  surface-container-low: '#0b0b0c'
-  surface-container: '#0b0b0c'
-  surface-container-high: '#0b0b0c'
-  surface-container-highest: '#0b0b0c'
-  track: '#2a2a2e'
+  # Black family
+  canvas: '#000000'
+  surface: '#000000'
+  surface-container-lowest: '#000000'
+  surface-container-low: '#000000'
+  surface-container: '#000000'
+  surface-container-high: '#000000'
+  surface-container-highest: '#000000'
+  track: '#2b2b2b'
   hover: '#ffffff0d'
   on-surface: '#ffffff'
   on-surface-variant: '#ffffffb3'
   outline: '#ffffff29'
   outline-variant: '#ffffff14'
-  # White family (~40%: text, icons, chips. Never card, table or panel fills)
+  # White family (text, icons, chips. Never card, table or panel fills)
   inverse-surface: '#ffffff'
   inverse-surface-dim: '#f4f4f5'
   inverse-surface-variant: '#e8e8ea'
-  on-inverse-surface: '#0b0b0c'
-  on-inverse-surface-variant: '#0b0b0ca6'
-  inverse-outline: '#0b0b0c1f'
-  # Lime accent (~10% only, attention + clickables)
-  primary: '#c8f432'
-  on-primary: '#0b0b0c'
-  primary-hover: '#d4f75c'
-  primary-pressed: '#b3dc22'
-  primary-soft: '#c8f4321f'
-  focus-ring: '#c8f432'
+  on-inverse-surface: '#000000'
+  on-inverse-surface-variant: '#000000a6'
+  inverse-outline: '#0000001f'
+  # White is the action colour
+  primary: '#ffffff'
+  on-primary: '#000000'
+  primary-hover: '#e4e4e4'
+  primary-pressed: '#c8c8c8'
+  primary-soft: '#ffffff1a'
+  focus-ring: '#ffffff'
+  # Timing colours: daily gains only
+  lap-best: '#bd72ff'
+  lap-faster: '#2fd06b'
+  lap-slower: '#ffd23c'
 typography:
+  race-display:
+    fontFamily: Saira Condensed
+    fontSize: 7.5rem
+    fontWeight: '800'
+    lineHeight: 0.85
   headline-xl:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Saira
     fontSize: 3rem
     fontWeight: '700'
     lineHeight: 3.5rem
     letterSpacing: -0.03em
   headline-xl-mobile:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Saira
     fontSize: 2.25rem
     fontWeight: '700'
     lineHeight: 2.75rem
     letterSpacing: -0.025em
   headline-lg:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Saira
     fontSize: 2rem
     fontWeight: '700'
     lineHeight: 2.5rem
     letterSpacing: -0.025em
   headline-lg-mobile:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Saira
     fontSize: 1.5rem
     fontWeight: '600'
     lineHeight: 2rem
     letterSpacing: -0.02em
   headline-md:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Saira
     fontSize: 1.25rem
     fontWeight: '600'
     lineHeight: 1.75rem
     letterSpacing: -0.015em
   body-lg:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Saira
     fontSize: 1rem
     fontWeight: '400'
     lineHeight: 1.5rem
     letterSpacing: -0.01em
   body-md:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Saira
     fontSize: 0.875rem
     fontWeight: '400'
     lineHeight: 1.375rem
     letterSpacing: -0.005em
   body-sm:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Saira
     fontSize: 0.75rem
     fontWeight: '400'
     lineHeight: 1.125rem
     letterSpacing: '0'
   metric-display:
-    fontFamily: JetBrains Mono
+    fontFamily: Saira Semi Condensed
     fontSize: 2.25rem
     fontWeight: '600'
     lineHeight: 2.5rem
     letterSpacing: -0.04em
   metric-display-mobile:
-    fontFamily: JetBrains Mono
+    fontFamily: Saira Semi Condensed
     fontSize: 1.75rem
     fontWeight: '600'
     lineHeight: 2rem
     letterSpacing: -0.03em
   metric-stat:
-    fontFamily: JetBrains Mono
+    fontFamily: Saira Semi Condensed
     fontSize: 1.125rem
     fontWeight: '500'
     lineHeight: 1.5rem
     letterSpacing: -0.02em
   label-mono:
-    fontFamily: JetBrains Mono
+    fontFamily: Saira Semi Condensed
     fontSize: 0.75rem
     fontWeight: '500'
     lineHeight: 1rem
     letterSpacing: 0.04em
   label-ui:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Saira
     fontSize: 0.8125rem
     fontWeight: '600'
     lineHeight: 1.125rem
     letterSpacing: 0.01em
 rounded:
   sm: 0.25rem
-  DEFAULT: 0.5rem
+  DEFAULT: 0.375rem
   md: 0.75rem
   lg: 1rem
   xl: 1.5rem
@@ -130,67 +139,52 @@ spacing:
 
 ## Brand & Style
 
-Command center for X (Twitter) creators tracking impressions, daily progress and monetization milestones. Strict three-color system: **midnight black `#0b0b0c`**, **pure white `#FFFFFF`**, and a single accent, **lime green `#C8F432`**. No other hues anywhere: no blues, purples, emeralds, reds or tinted grays. Every neutral is black or white at a different opacity or mix.
+The race to 500K, drawn as a race. Plain black, white road and type, and the three timing colours every motorsport fan reads without a legend. It replaced Midnight Lime on 2026-12-20: the user disliked the neon and wanted a theme built the way fit's Bumper Plates is, where colour is data. It covers the website (except `fit.`) and the X half of the Android app.
 
-Personality: high-contrast, editorial, confident. Black gives depth, white gives clarity, and lime is the one place the eye should go.
+## Color
 
-## Color Composition: 50 / 40 / 10
+- **Black `#000000`** is every surface: page, cards, tables, inputs, modals. No blue tint, grey panels or gradients (user decision). Hairline borders separate things.
+- **White `#ffffff`** is type and the action colour: primary buttons (black text), the selected option, focus, the covered road, progress fills, the main chart line. The comparison beside it is white at 45–60%.
+- **`#2b2b2b`** is track only: road still to cover, empty bars.
 
-Every screen should read as roughly **50% black, 40% white, 10% lime**. White's share comes from type, numbers, icons and small chips. **Every card, table, panel and modal is black.** There are no white surfaces in the app.
+### Timing colours: daily gains only
 
-### Black (~50%): foundation and depth
-- Page canvas, app shell, sidebar and top nav are `#0b0b0c`.
-- **Everything is solid `#0b0b0c`:** page, sidebar, top bar, cards, tables, inputs, modals. There are no gradients and no grey elevation shades. This is a product-owner decision (Nov 7, 2026): the user rejected the grey cast of `#111113`–`#26262a` surfaces and black gradients.
-- Separation comes only from hairline borders (`#ffffff1f` for panels and inputs, `#ffffff14` for dividers).
-- The single grey tone, `track` `#2a2a2e`, is reserved for thin progress-bar tracks and scrollbar thumbs.
-- Hairline borders on dark surfaces: white at 8–16% opacity (`#ffffff14`, `#ffffff29`).
+| Colour | Token | Means |
+|---|---|---|
+| Purple `#bd72ff` | `lap-best` | The best day ever |
+| Green `#2fd06b` | `lap-faster` | Up on the log before |
+| Yellow `#ffd23c` | `lap-slower` | Not up on the log before |
 
-### White (~40%): content and contrast, never a surface
-- All primary text on dark surfaces is `#FFFFFF`. Secondary text is white at 70%, tertiary at 45%.
-- **White is never a surface.** KPI strips, forms, tables, leaderboard bodies, chart panels and modal sheets are all solid black with a hairline border. This is a product-owner decision (Nov 7, 2026) that replaces the earlier white-panel rule.
-- Small white fills are allowed only at chip scale: avatar initials, a selected segment, a rank badge, the "You" tag.
-- The only exception is the optional **light style of the shareable progress card image** posted to X. It is an exported image, not app UI.
-- Alternate black and white blocks to create rhythm, for example a white KPI strip on a black canvas or a black chart card next to a white summary card.
-- Secondary buttons: white fill with black text, or a transparent fill with a 1px white border.
+The rule is `laps()` in `src/lib/progress.ts`, shared by website and app. Never use them for buttons, totals or decoration. Show the Best / Faster / Slower key where they appear, and say the word in the accessible label. The purple tip of the logo is the one other use.
 
-### Lime (~10%): attention only
-Use `#C8F432` **only** for elements that need the most attention:
-- The single primary CTA per view (e.g. "Log Progress", "Share on X", "Save"): lime fill, `#0b0b0c` text.
-- Active nav item indicator, selected tab or segment, toggle "on" state, checked checkbox.
-- Focus rings (2px lime).
-- The hero metric's key delta or progress-bar fill toward a milestone, and the primary chart series line.
-- Current user's row highlight on the leaderboard (lime left bar + `primary-soft` tint).
+### Exceptions, all user-approved
 
-Never use lime for large backgrounds, body text, decorative illustration, borders on every card, or more than one competing CTA per area.
-
-### States without extra hues
-- Positive change: lime text or lime badge with ▲.
-- Negative change: white (on black) or black (on white) text with ▼ and reduced opacity. **No red.**
-- Tutorial highlight (user-approved exception): hot magenta `#FF2E93` (`--tour-highlight`, `bg-tour`/`border-tour`) marks what the first-run tutorial is explaining. Use it only in `src/components/tour/`.
-- Disabled: 30% opacity of the base color.
-- Hover on lime: `#d4f75c`; pressed: `#b3dc22`. Hover on black surfaces: a momentary `#ffffff0d` wash (feedback only, never a resting fill).
-
-### Charts
-- Primary series: lime line or bars.
-- Comparison or forecast series: white at 60% (dashed for projections).
-- Gridlines: white at 6–8% on dark panels.
-- Area fills: lime at 12% fading to transparent.
+- Delete account: `--danger` `#dc2626`, irreversible actions only.
+- Momentum card: ▲ green (`--trend-up`), ▼ red (`--trend-down`).
+- Leaderboard places 1–3: gold, silver, bronze as a faint row tint and a solid badge.
+- First-run tutorial: magenta `--tour-highlight`, in `src/components/tour/` only.
 
 ## Typography
 
-- **Plus Jakarta Sans** for headings, navigation, and body.
-- **JetBrains Mono** for all numbers, metrics, deltas, timestamps and uppercase micro-labels (tabular numerals).
-- Headlines are white on black or black on white. Never set headlines in lime, except for a single key number when it is the hero focal point.
+- **Saira** for words.
+- **Saira Semi Condensed** (`font-mono`) for numbers on the website, tabular.
+- **Saira Condensed 800** (`font-race`) for the few biggest numbers; the Android app uses it for every number.
 
 ## Shape & Elevation
 
-- 8px default radius, 12px on large cards and modals, full radius on pills and badges.
-- No colored shadows, no inner highlights, no glows. Flat black with hairline borders.
+- 6px default radius, larger on big cards, full only on avatars and small tags. No coloured shadows or glows.
+
+## Signatures
+
+- **The circuit** (`src/lib/circuit.ts`; `Circuit` on web and Android): one closed lap is 500K. White road is covered, grey is left, the dot is today, the chequered line is the finish. One per screen, always beside the real number.
+- **The kerb:** a solid strip along the foot of a day in its timing colour.
+- **The chequered flag:** the crossing into X, and a thin strip on the share card. Nowhere else.
 
 ## Components
 
-- **Buttons** (`src/components/ui/button.tsx`): primary is a lime fill with black text; outline is transparent with a hairline border. Page actions are 40px tall. Focus is a lime border and ring. `--danger` only on irreversible actions.
-- **Inputs** (`src/components/ui/input.tsx`): hairline border, 16px text on phones, lime border on focus.
+- **Buttons** (`src/components/ui/button.tsx`): primary is a white fill with black text; outline is transparent with a hairline border. Page actions are 40px tall. Focus is a white border and ring. `--danger` only on irreversible actions.
+- **Inputs** (`src/components/ui/input.tsx`): hairline border, 16px text on phones, white border on focus.
 - **Panels:** solid black, hairline border, 12px radius. Never nested.
-- **App switch** (`mobile/src/product.tsx`, Android only): `X | Fit` segments in a hairline frame, 48dp touch targets. It sits top left on main screens, and top right where a back arrow has the left. The active segment is lime in X; fit uses its own chalk (`FIT-DESIGN.md`).
+- **App switch** (`mobile/src/product.tsx`, Android only): `X | Fit` segments in a hairline frame, 48dp touch targets. It sits top left on main screens, and top right where a back arrow has the left. The active segment is white in X; fit uses its own chalk (`FIT-DESIGN.md`).
+- **Crossing to X** (`mobile/src/crossing.tsx`, Android only): a chequered flag ripples up the screen in seven strips, black follows with `500K` and its filling line, then the flag leaves off the top, to the sound of a car going past (`mobile/store/sounds/make.py`; muted on silent and vibrate). About a second; skipped when the phone removes animations.
 - **Result messages:** beside the control that caused them, never at the top of a long page.
