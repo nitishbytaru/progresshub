@@ -1,6 +1,5 @@
 /** One import per icon: the package index would bundle all of them. */
 export { default as Apple } from 'lucide-react-native/icons/apple';
-export { default as ArrowLeftRight } from 'lucide-react-native/icons/arrow-left-right';
 export { default as ChartNoAxesColumn } from 'lucide-react-native/icons/chart-no-axes-column';
 export { default as ChartSpline } from 'lucide-react-native/icons/chart-spline';
 export { default as CirclePlus } from 'lucide-react-native/icons/circle-plus';
@@ -13,3 +12,17 @@ export { default as SquarePen } from 'lucide-react-native/icons/square-pen';
 export { default as Trash2 } from 'lucide-react-native/icons/trash-2';
 export { default as Trophy } from 'lucide-react-native/icons/trophy';
 export { default as UserRound } from 'lucide-react-native/icons/user-round';
+export { default as Check } from 'lucide-react-native/icons/check';
+export { default as Cookie } from 'lucide-react-native/icons/cookie';
+export { default as Drumstick } from 'lucide-react-native/icons/drumstick';
+export { default as Egg } from 'lucide-react-native/icons/egg';
+export { default as Leaf } from 'lucide-react-native/icons/leaf';
+export { default as Mars } from 'lucide-react-native/icons/mars';
+export { default as Milk } from 'lucide-react-native/icons/milk';
+export { default as Moon } from 'lucide-react-native/icons/moon';
+export { default as Scale } from 'lucide-react-native/icons/scale';
+export { default as Sun } from 'lucide-react-native/icons/sun';
+export { default as Sunrise } from 'lucide-react-native/icons/sunrise';
+export { default as TrendingDown } from 'lucide-react-native/icons/trending-down';
+export { default as TrendingUp } from 'lucide-react-native/icons/trending-up';
+export { default as Venus } from 'lucide-react-native/icons/venus';

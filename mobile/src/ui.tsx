@@ -20,9 +20,24 @@ import { addDays } from '../../src/lib/progress';
 import { fmtDateShort } from '../../src/lib/format';
 import { DANGER, useTheme } from './theme';
 
-export function Screen({ children, onRefresh, refreshing = false }: { children: ReactNode; onRefresh?: () => void; refreshing?: boolean }) {
+/** Widest a column gets on tablets and sideways phones. */
+export const COLUMN = 640;
+
+/** Shows the refresh spinner only while the person is pulling, not each time a screen reloads on focus. */
+export function usePull(reload?: () => unknown) {
+  const [refreshing, setRefreshing] = React.useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await reload?.();
+    setRefreshing(false);
+  };
+  return { refreshing, onRefresh };
+}
+
+export function Screen({ children, onRefresh: reload }: { children: ReactNode; onRefresh?: () => unknown }) {
   const t = useTheme();
-  const { top } = useSafeAreaInsets();
+  const { top, left, right } = useSafeAreaInsets();
+  const { refreshing, onRefresh } = usePull(reload);
   const header = useContext(HeaderHeightContext) ?? top;
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const content = useRef<React.ComponentRef<typeof View>>(null);
@@ -39,8 +54,8 @@ export function Screen({ children, onRefresh, refreshing = false }: { children: 
       <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"
-        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.accent} colors={[t.accentInk]} progressBackgroundColor={t.accent} /> : undefined}>
-        <View ref={content} style={{ padding: 16, paddingBottom: 40, gap: 16 }}>{children}</View>
+        refreshControl={reload ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.accent} colors={[t.accentInk]} progressBackgroundColor={t.accent} /> : undefined}>
+        <View ref={content} style={{ padding: 16, paddingLeft: 16 + left, paddingRight: 16 + right, paddingBottom: 40, gap: 16, width: '100%', maxWidth: COLUMN + left + right, alignSelf: 'center' }}>{children}</View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -48,7 +63,7 @@ export function Screen({ children, onRefresh, refreshing = false }: { children: 
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const t = useTheme();
-  return <View style={[{ borderWidth: 1, borderColor: t.line, borderRadius: t.radius + 4, padding: 16, gap: 12 }, style]}>{children}</View>;
+  return <View style={[{ borderWidth: 1, borderColor: t.line, borderRadius: t.radius + 4, backgroundColor: t.panel, padding: 16, gap: 12 }, style]}>{children}</View>;
 }
 
 type TProps = { children: ReactNode; style?: TextStyle; lines?: number };

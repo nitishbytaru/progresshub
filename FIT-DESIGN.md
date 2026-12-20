@@ -353,6 +353,15 @@ Two families. Controls are pills: every button, chip, tab group, unit toggle and
 - **Focus:** the well's border turns Chalk on focus-within; elsewhere the global focus is a 2px Chalk outline offset 2px.
 - **Error / Disabled:** errors are a plain caption line under the submit in Chalk Variant, announced politely. While saving, the well dims to 70% with a 60% Chalk border.
 
+### Android choosers (`mobile/src/fit-choosers.tsx`)
+In the Android app, a choice is never a row of small chips. Each kind has its own control, all with 48dp or taller targets, a press dip and a spring overshoot (both removed under reduced motion). Chalk marks the chosen one; plate colours still only mean a muscle.
+- **Day:** 64x100 day tiles with a stamped date and the plates trained that day; unlogged days are dashed.
+- **Gym or rest:** two 136dp cards with an icon, a stamped title and a plate-shaped radio (steel rim, hub that drops in).
+- **Muscles:** plate faces that fill and turn when picked, loading a mirrored barbell above them. One muscle at a time uses the same plates in a row.
+- **Exercise:** bundled photo cards; the picked one moves between its start and end frames.
+- **Numbers:** a stepper well with a stamped number, minus and plus (hold to run). The number can be typed.
+- **Meal, goal:** equal icon tiles. **kg/lb, sex:** a sliding chalk block. **Activity:** five rising bars with the hint below. **Gym days:** seven pegs on a steel rail. **Diet:** full-width rows with plate radios.
+
 ### Navigation
 - **Style:** a pill-outlined tab group with 4px inset holding Home and Log (36px tabs, icon plus label, semibold). Active is a filled Chalk pill with Rubber text; inactive is Chalk Variant, Chalk on hover. The same treatment serves the kg | lb radio group at 28px.
 

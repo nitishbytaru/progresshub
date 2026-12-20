@@ -186,3 +186,11 @@ Never use lime for large backgrounds, body text, decorative illustration, border
 
 - 8px default radius, 12px on large cards and modals, full radius on pills and badges.
 - No colored shadows, no inner highlights, no glows. Flat black with hairline borders.
+
+## Components
+
+- **Buttons** (`src/components/ui/button.tsx`): primary is a lime fill with black text; outline is transparent with a hairline border. Page actions are 40px tall. Focus is a lime border and ring. `--danger` only on irreversible actions.
+- **Inputs** (`src/components/ui/input.tsx`): hairline border, 16px text on phones, lime border on focus.
+- **Panels:** solid black, hairline border, 12px radius. Never nested.
+- **App switch** (`mobile/src/product.tsx`, Android only): `X | Fit` segments in a hairline frame, 48dp touch targets. It sits top left on main screens, and top right where a back arrow has the left. The active segment is lime in X; fit uses its own chalk (`FIT-DESIGN.md`).
+- **Result messages:** beside the control that caused them, never at the top of a long page.

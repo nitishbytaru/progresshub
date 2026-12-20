@@ -13,11 +13,15 @@
 ## 1. Before publishing
 
 - [ ] Make the planned app changes: _list them here_
-- [ ] Merge the `android-app` branch into `main`. That deploys the website, including the new coffee button on the Connect page.
+  - [x] `X | Fit` switch at the top left of every main screen; the app opens on the last one used
+  - [x] Fixed a crash when Android recreates the app (text size change, or closed in the background)
+  - [x] Fit choosers redesigned as gym kit: plates, loaded bar, photo cards, steppers (`src/fit-choosers.tsx`)
+  - [x] Save messages beside their button, large text, sideways phones
+- [ ] Merge the `android-app` branch into `main`. That deploys the website.
 - [ ] Back up the upload key somewhere off the laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it.
 - [ ] Remove `progresshub://auth` from Supabase → Authentication → Redirect URLs if it was added. The app no longer uses it.
-- [ ] Check on a phone: large text, TalkBack, offline use, and the coffee button on the website's Connect page
+- [ ] Check on a phone: TalkBack, offline use, and the coffee button on the website's Connect page
 - [ ] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
 - [ ] Retake `store/screenshots/` if any screen changed: install a `SAMPLE_DATA=1` build, then put the real build back. Play allows at most a 2:1 shape.
 - [ ] Build again (see Build). The existing `.aab` is from before the changes.

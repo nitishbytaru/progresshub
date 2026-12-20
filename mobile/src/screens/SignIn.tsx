@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, ScrollView, Text, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
 import { signInWithGoogle } from '../auth';
 import { API_URL } from '../env';
 import { lime } from '../theme';
-import { Btn, Muted, Notice } from '../ui';
+import { Btn, COLUMN, Muted, Notice } from '../ui';
 
 function Mark() {
   return (
@@ -45,7 +45,7 @@ export function SignInScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: lime.bg, padding: 24, paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24, justifyContent: 'space-between' }}>
+    <ScrollView style={{ backgroundColor: lime.bg }} contentContainerStyle={{ flexGrow: 1, gap: 32, width: '100%', maxWidth: COLUMN, alignSelf: 'center', padding: 24, paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24, justifyContent: 'space-between' }}>
       <View style={{ gap: 20 }}>
         <Mark />
         <Text accessibilityRole="header" style={{ color: lime.text, fontFamily: lime.display, fontSize: 40, lineHeight: 54, letterSpacing: -1 }}>progresshub</Text>
@@ -58,6 +58,6 @@ export function SignInScreen() {
           <Muted style={{ textDecorationLine: 'underline' }}>Privacy policy</Muted>
         </Text>
       </View>
-    </View>
+    </ScrollView>
   );
 }

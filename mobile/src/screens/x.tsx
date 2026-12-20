@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Image, Linking, Share, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Image, Linking, Share, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Flag } from '../icons';
 import { saveEntryFor } from '../../../src/lib/entries';
 import { fmt, fmtAgo, fmtCompact, fmtDate, fmtDateShort, fmtPct, fmtSigned } from '../../../src/lib/format';
@@ -13,7 +14,7 @@ import { OFFLINE, localToday, must, report, signOut, useLoad } from '../data';
 import { API_URL } from '../env';
 import { supabase } from '../supabase';
 import { DANGER, PODIUM, useTheme } from '../theme';
-import { Bar, Btn, Card, DayPicker, Field, H, IconBtn, LineChart, Muted, Notice, Num, Pick, Rule, Screen, Stat, Txt, type Note } from '../ui';
+import { Bar, Btn, COLUMN, Card, DayPicker, Field, H, IconBtn, LineChart, Muted, Notice, Num, Pick, Rule, Screen, Stat, Txt, usePull, type Note } from '../ui';
 
 async function loadRows(uid: string): Promise<DayRow[]> {
   const data = must(await supabase.from('progress_entries').select('entry_date, total').eq('user_id', uid).order('entry_date'));
@@ -69,7 +70,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
 export function ProgressScreen() {
   const t = useTheme();
   const today = localToday();
-  const { uid, data, stale, loading, reload } = useLoad('rows', loadRows);
+  const { uid, data, stale, reload } = useLoad('rows', loadRows);
   const rows = data ?? [];
   const [day, setDay] = useState(today);
   const [total, setTotal] = useState('');
@@ -92,12 +93,12 @@ export function ProgressScreen() {
   }
 
   return (
-    <Screen onRefresh={reload} refreshing={loading && Boolean(data)}>
+    <Screen onRefresh={reload}>
       <Offline stale={stale} />
       <View style={{ gap: 10 }}>
         <Num size={52} color={t.accent}>{latest ? fmt(latest.total) : data ? '0' : '—'}</Num>
         <Bar pct={((latest?.total ?? 0) / GOAL) * 100} height={10} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, justifyContent: 'space-between' }}>
           <Muted>{fmtPct(((latest?.total ?? 0) / GOAL) * 100)} of 500K</Muted>
           <Muted>{latest ? `Logged ${fmtAgo(latest.date, today)}` : 'No logs yet'}</Muted>
         </View>
@@ -115,7 +116,7 @@ export function ProgressScreen() {
           {rows.slice(-10).reverse().map((r, i) => (
             <View key={r.date} style={{ gap: 12 }}>
               {i ? <Rule /> : null}
-              <View accessible style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
                 <Muted>{fmtDateShort(r.date)}</Muted>
                 <View style={{ flexDirection: 'row', gap: 14 }}>
                   {r.delta === null ? null : <Num size={15} color={t.muted}>{`${fmtSigned(r.delta)}/day`}</Num>}
@@ -133,7 +134,8 @@ export function ProgressScreen() {
 export function AnalyticsScreen() {
   const t = useTheme();
   const today = localToday();
-  const { data, stale, loading, reload } = useLoad('rows', loadRows);
+  const { data, stale, reload } = useLoad('rows', loadRows);
+  const { fontScale } = useWindowDimensions();
   const [span, setSpan] = useState<'7' | '28'>('7');
   const rows = data ?? [];
   const last = rows.at(-1);
@@ -160,7 +162,7 @@ export function AnalyticsScreen() {
   const logged30 = rows.filter(r => daysBetween(r.date, today) < 30).length;
 
   return (
-    <Screen onRefresh={reload} refreshing={loading}>
+    <Screen onRefresh={reload}>
       <Offline stale={stale} />
       <Card>
         <View>
@@ -188,9 +190,9 @@ export function AnalyticsScreen() {
         <H>Daily gains</H>
         {recent.reverse().map(r => (
           <View key={r.date} accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Muted style={{ width: 54 }}>{fmtDateShort(r.date)}</Muted>
+            <Muted style={{ width: 54 * fontScale }}>{fmtDateShort(r.date)}</Muted>
             <View style={{ flex: 1 }}><Bar pct={((r.delta ?? 0) / best) * 100} /></View>
-            <View style={{ width: 76, alignItems: 'flex-end' }}><Num size={14}>{fmtSigned(r.delta ?? 0)}</Num></View>
+            <View style={{ width: 76 * fontScale, alignItems: 'flex-end' }}><Num size={14}>{fmtSigned(r.delta ?? 0)}</Num></View>
           </View>
         ))}
       </Card>
@@ -205,10 +207,12 @@ const HIDDEN_KEY = 'hidden-creators';
 export function LeaderboardScreen() {
   const t = useTheme();
   const today = localToday();
-  const { uid, data, stale, loading, reload } = useLoad('board', async () => {
+  const { uid, data, stale, reload } = useLoad('board', async () => {
     const rows = must(await supabase.from('leaderboard').select('user_id, handle, display_name, total, pace7, streak, last_logged_on').order('total', { ascending: false }).limit(500));
     return (rows ?? []).map((r): Racer => ({ ...r, total: Number(r.total), pace7: Number(r.pace7), streak: Number(r.streak ?? 0) }) as Racer);
   });
+  const pull = usePull(reload);
+  const { left, right } = useSafeAreaInsets();
   const [sort, setSort] = useState<keyof typeof SORTS>('total');
   const [query, setQuery] = useState('');
   // shortcut: hidden creators are remembered on this phone only, move to a table if people ask for it everywhere.
@@ -233,19 +237,18 @@ export function LeaderboardScreen() {
     Alert.alert(`@${r.handle}`, 'Report an offensive name, or hide this creator from your leaderboard.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Hide', onPress: () => { hide([...hidden, r.user_id]); setNote({ ok: true, text: `@${r.handle} is hidden on this phone.` }); } },
-      { text: 'Report', onPress: async () => { const problem = await report('creator', `@${r.handle} · ${r.display_name}`, r.user_id); setNote(problem ? { text: problem } : { ok: true, text: `Reported @${r.handle}. We'll review it.` }); } },
+      { text: 'Report', onPress: async () => { const problem = await report('creator', `@${r.handle} · ${r.display_name}`, r.user_id); Alert.alert(problem ? 'Not reported' : 'Reported', problem ?? `We'll review @${r.handle}.`); } },
     ]);
   }
 
   return (
     <FlatList
       style={{ backgroundColor: t.bg }}
-      contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 10 }}
+      contentContainerStyle={{ padding: 16, paddingLeft: 16 + left, paddingRight: 16 + right, paddingBottom: 40, gap: 10, width: '100%', maxWidth: COLUMN + left + right, alignSelf: 'center' }}
       data={shown}
       keyExtractor={r => r.user_id}
       keyboardShouldPersistTaps="handled"
-      refreshing={loading && Boolean(data)}
-      onRefresh={reload}
+      {...pull}
       ListHeaderComponent={
         <View style={{ gap: 12, paddingBottom: 6 }}>
           <Offline stale={stale} />
@@ -276,7 +279,7 @@ export function LeaderboardScreen() {
         return (
           <View style={{ flexDirection: 'row', gap: 12, padding: 14, borderWidth: 1, borderRadius: t.radius + 4, borderColor: you ? t.accent : t.line, backgroundColor: you ? t.soft : medal ? `${medal}1a` : 'transparent' }}>
             <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: medal ?? t.track }}>
-              <Text style={{ fontFamily: t.num, fontSize: 13, color: medal ? t.bg : t.text }}>{r.rank}</Text>
+              <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: t.num, fontSize: 13, color: medal ? t.bg : t.text }}>{r.rank}</Text>
             </View>
             <View style={{ flex: 1, gap: 8 }}>
               <View accessible>
@@ -284,7 +287,7 @@ export function LeaderboardScreen() {
                 <Muted lines={1}>{`@${r.handle}`}</Muted>
               </View>
               <Bar pct={(r.total / GOAL) * 100} color={you ? t.accent : t.text} />
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8 }}>
                 <Num size={15}>{fmt(r.total)}</Num>
                 <Muted style={{ fontSize: 13 }}>{`${fmtSigned(r.pace7)}/day   ${r.streak} d streak`}</Muted>
               </View>
@@ -369,36 +372,38 @@ export function ProfileScreen() {
   const t = useTheme();
   const { uid, data, stale, reload } = useLoad('profile', loadProfile);
   const [name, setName] = useState<string | null>(null);
-  const [note, setNote] = useState<Note>(null);
+  // Shown beside the control it belongs to, so it's never off screen.
+  const [result, setResult] = useState<{ at: 'name' | 'public' | 'delete'; note: Note } | null>(null);
+  const noteAt = (at: string) => (result?.at === at ? result.note : null);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [typed, setTyped] = useState('');
 
-  async function update(change: { display_name?: string; is_public?: boolean }, done: string) {
+  async function update(at: 'name' | 'public', change: { display_name?: string; is_public?: boolean }, done: string) {
     const { error } = await supabase.from('profiles').update(change).eq('id', uid);
-    setNote(error ? { text: `Not saved. ${OFFLINE}` } : { ok: true, text: done });
+    setResult({ at, note: error ? { text: `Not saved. ${OFFLINE}` } : { ok: true, text: done } });
     reload();
   }
   function saveName() {
     const v = validateDisplayName(name ?? data?.display_name ?? '');
-    if (v.error) return setNote({ text: v.error });
-    update({ display_name: v.name }, 'Name saved.');
+    if (v.error) return setResult({ at: 'name', note: { text: v.error } });
+    update('name', { display_name: v.name }, 'Name saved.');
   }
   async function remove() {
     setBusy(true);
     const { error } = await supabase.rpc('delete_my_account');
     setBusy(false);
-    if (error) return setNote({ text: "Couldn't delete your account. Nothing was removed. Try again in a moment." });
+    if (error) return setResult({ at: 'delete', note: { text: "Couldn't delete your account. Nothing was removed. Try again in a moment." } });
     await signOut();
   }
 
   return (
     <Screen>
       <Offline stale={stale} />
-      <Notice note={note} />
       <Card>
         <H>{data?.handle ? `@${data.handle}` : 'Your account'}</H>
         <Field label="Display name" value={name ?? data?.display_name ?? ''} onChangeText={setName} maxLength={50} autoCapitalize="words" />
+        <Notice note={noteAt('name')} />
         <Btn kind="outline" label="Save name" onPress={saveName} />
       </Card>
       <Card>
@@ -407,8 +412,9 @@ export function ProfileScreen() {
             <H>Public profile</H>
             <Muted>Shows your page and puts you on the leaderboard.</Muted>
           </View>
-          <Switch accessibilityLabel="Public profile" disabled={!data} value={data?.is_public ?? true} onValueChange={v => update({ is_public: v }, v ? 'Your profile is public.' : 'Your profile is private.')} trackColor={{ false: t.track, true: 'rgba(200,244,50,0.4)' }} thumbColor={data?.is_public ? t.accent : t.text} />
+          <Switch accessibilityLabel="Public profile" disabled={!data} value={data?.is_public ?? true} onValueChange={v => update('public', { is_public: v }, v ? 'Your profile is public.' : 'Your profile is private.')} trackColor={{ false: t.track, true: 'rgba(200,244,50,0.4)' }} thumbColor={data?.is_public ? t.accent : t.text} />
         </View>
+        <Notice note={noteAt('public')} />
       </Card>
       <TelegramCard product="x" />
       <Btn kind="outline" label="Privacy policy" onPress={() => Linking.openURL(`${API_URL}/privacy`)} />
@@ -418,6 +424,7 @@ export function ProfileScreen() {
           <H>Delete your account</H>
           <Muted>This erases your profile, impression logs, leaderboard spot and all fit data. It can't be undone.</Muted>
           <Field label={`Type ${DELETE_CONFIRM_WORD} to confirm`} value={typed} onChangeText={setTyped} autoCorrect={false} />
+          <Notice note={noteAt('delete')} />
           <Btn kind="danger" label="Delete account" onPress={remove} busy={busy} disabled={typed.trim().toLowerCase() !== DELETE_CONFIRM_WORD} />
           <Btn kind="outline" label="Cancel" onPress={() => { setDeleting(false); setTyped(''); }} />
         </Card>

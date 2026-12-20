@@ -74,7 +74,7 @@ Connect     Me
 Profile
 ```
 
-A switch in the header moves between the two sections without signing out. The phone back button leaves a section for the chooser, then leaves the app.
+An `X | Fit` switch at the top left moves between the two sections without signing out. Both sections stay open, so half-typed logs survive a switch. The chooser shows on first launch only; after that the app opens on the section used last. On Profile and Me the back arrow has the left side, so the switch sits on the right.
 
 ## Build order
 
