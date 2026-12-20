@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Plus } from "lucide-react";
+import { OpenLogButton } from "./log-launcher";
 
 /** Quiet loading frame: panel outlines in the final layout's shape, no shimmer. */
 export function PageSkeleton({ blocks }: { blocks: string[] }) {
@@ -21,12 +21,9 @@ export function FirstLogPrompt({ title, body, short }: { title: string; body: st
         <span className="sm:hidden">{short}</span>
         <span className="hidden sm:inline">{body}</span>
       </p>
-      <Link
-        href="/progress"
-        className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-pressed"
-      >
+      <OpenLogButton className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-pressed">
         <Plus className="size-4" strokeWidth={2.5} /> Log today&apos;s impressions
-      </Link>
+      </OpenLogButton>
     </section>
   );
 }

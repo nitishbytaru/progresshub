@@ -3,6 +3,7 @@ import { GOAL, addDays, daysBetween, laps, type DayRow, type Forecast } from "@/
 import { cn } from "@/lib/utils";
 import { LAP, LapKey } from "./lap-key";
 import { InView } from "./in-view";
+import { ChartTouch } from "./chart-touch";
 
 /** Load animation: the line draws left to right over DRAW_MS; bars and dots follow it by x position. */
 const DRAW_MS = 1300;
@@ -35,8 +36,8 @@ function niceCeil(v: number) {
 }
 
 /**
- * Logged impressions (white line + a dot per log), each day's gain (bars in their lap colour), and the
- * projection at the current pace (white, dashed). The window zooms to the creator's real
+ * Logged impressions (blue line + a dot per log), each day's gain (bars in their lap colour), and the
+ * projection at the current pace (blue, dashed). The window zooms to the creator's real
  * history plus a short look-ahead; it only stretches to 500K once 500K is close.
  */
 export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection = true, height = "h-48 sm:h-80" }: Props) {
@@ -62,7 +63,6 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
   const pctY = (v: number) => (y(v) / H) * 100;
 
   const line = rows.map((r) => `${x(r.date).toFixed(1)},${y(r.total).toFixed(1)}`).join(" ");
-  const area = `M ${x(first.date)},${H} L ${line.replaceAll(" ", " L ")} L ${x(last.date)},${H} Z`;
 
   // Daily gain bars, scaled to their own band at the bottom.
   const lap = laps(rows);
@@ -97,13 +97,6 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
             eta ? `; at the current pace 500,000 is reached around ${fmtDate(eta.etaDate)}` : ""
           }.`}
         >
-          <defs>
-            <linearGradient id="traj-area" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.1" />
-              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-
           {ticks.map((t) => (
             <line
               key={t}
@@ -148,7 +141,7 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
               y2={y(slowEnd.value)}
               className="chart-fade reveal-anim pointer-events-none"
               style={{ animationDelay: `${DRAW_MS}ms` }}
-              stroke="#ffffff40"
+              stroke="var(--distance-dim)"
               strokeWidth="1.5"
               strokeDasharray="3 6"
               vectorEffect="non-scaling-stroke"
@@ -162,20 +155,19 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
               y2={y(projectedEnd)}
               className="chart-fade reveal-anim pointer-events-none"
               style={{ animationDelay: `${DRAW_MS}ms` }}
-              stroke="#ffffff99"
+              stroke="var(--distance)"
               strokeWidth="2"
               strokeDasharray="7 7"
               vectorEffect="non-scaling-stroke"
             />
           )}
 
-          {/* The line and area let the mouse through to the bars underneath. */}
-          <path className="chart-reveal reveal-anim pointer-events-none" d={area} fill="url(#traj-area)" />
+          {/* The line lets the mouse through to the bars underneath. */}
           <polyline
             className="chart-reveal reveal-anim pointer-events-none"
             points={line}
             fill="none"
-            stroke="#ffffff"
+            stroke="var(--distance)"
             strokeWidth="2.5"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -204,7 +196,7 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
             <span
               key={r.date}
               title={`${fmtDate(r.date)}: ${fmt(r.total)}${r.delta !== null ? ` (${fmtSigned(r.delta)})` : ""}`}
-              className={cn("viz-dot chart-pop reveal-anim absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary", rows.length > 14 && "hidden sm:block")}
+              className={cn("viz-dot chart-pop reveal-anim absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-distance", rows.length > 14 && "hidden sm:block")}
               style={{ left: `${pctX(r.date)}%`, top: `${pctY(r.total)}%`, ...at(pctX(r.date)) }}
             />
           ))}
@@ -212,12 +204,20 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
         {/* Latest point + label */}
         <span
           title={`${fmtDate(last.date)}: ${fmt(last.total)}${last.delta !== null ? ` (${fmtSigned(last.delta)})` : ""}`}
-          className="chart-pop reveal-anim absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-primary bg-background"
+          className="chart-pop reveal-anim absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-distance bg-background"
           style={{ left: `${pctX(last.date)}%`, top: `${pctY(last.total)}%`, animationDelay: `${DRAW_MS * 0.9}ms` }}
+        />
+        <ChartTouch
+          points={rows.map((r) => ({
+            left: pctX(r.date),
+            top: pctY(r.total),
+            day: `${fmtDateShort(r.date)}${r.delta !== null ? ` · ${fmtSigned(r.delta)}` : ""}`,
+            total: fmt(r.total),
+          }))}
         />
         <div
           className={cn(
-            "chart-fade reveal-anim pointer-events-none absolute rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono text-[11px] whitespace-nowrap",
+            "chart-fade reveal-anim pointer-events-none absolute peer-data-on:invisible rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono text-[11px] whitespace-nowrap",
             projection ? "-translate-x-1/2 -translate-y-[calc(100%+14px)]" : "-translate-x-[calc(100%+10px)] -translate-y-[calc(100%+6px)]",
           )}
           style={{
@@ -235,7 +235,7 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
 
         {goalInView && eta && (
           <span
-            className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-foreground bg-background"
+            className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-distance bg-background"
             style={{ left: `${pctX(eta.etaDate)}%`, top: `${pctY(GOAL)}%` }}
           />
         )}
@@ -245,8 +245,9 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
       <div className="relative mt-3 h-4 font-mono text-[11px]">
         {!startLabelCrowded && <span className="absolute left-0 text-subtle">{fmtDateShort(first.date)}</span>}
         {projection ? (
+          // Close to the line, the end date's label needs the room.
           <span
-            className="absolute hidden -translate-x-1/2 font-semibold text-primary sm:block"
+            className={cn("absolute hidden -translate-x-1/2 font-semibold text-primary", pctX(last.date) < 78 && "sm:block")}
             style={{ left: `clamp(1.5rem, ${pctX(last.date)}%, calc(100% - 1.5rem))` }}
           >
             Latest
@@ -269,19 +270,19 @@ export function TrajectoryChart({ rows, eta, pace, etaSlow, paceSlow, projection
 
       <figcaption className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground sm:mt-5 sm:gap-x-5">
         <span className="flex items-center gap-2">
-          <span className="h-0.5 w-4 rounded bg-primary" /> Total<span className="-ml-1 hidden sm:inline">impressions</span>
+          <span className="h-0.5 w-4 rounded bg-distance" /> Total<span className="-ml-1 hidden sm:inline">impressions</span>
         </span>
         <span className="flex items-center gap-2">
           <span className="hidden sm:inline">Daily gain</span> <LapKey />
         </span>
         {projection && pace > 0 && (
           <span className="flex items-center gap-2">
-            <span className="w-4 border-t-2 border-dashed border-white/60" /> <span className="sm:hidden">7-day pace</span><span className="hidden sm:inline">Projected at 7-day pace</span>
+            <span className="w-4 border-t-2 border-dashed border-distance" /> <span className="sm:hidden">7-day pace</span><span className="hidden sm:inline">Projected at 7-day pace</span>
           </span>
         )}
         {slowEnd && (
           <span className="hidden items-center gap-2 sm:flex">
-            <span className="w-4 border-t-2 border-dotted border-white/30" /> 28-day pace
+            <span className="w-4 border-t-2 border-dotted border-distance-dim" /> 28-day pace
           </span>
         )}
         {projection && !goalInView && eta && (

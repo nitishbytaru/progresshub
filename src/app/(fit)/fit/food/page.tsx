@@ -16,7 +16,7 @@ export default function FoodPage({ searchParams }: { searchParams: Promise<Recor
       <h1 className="pt-6 pb-6 font-display text-5xl leading-[0.9] font-bold uppercase sm:pt-10 sm:text-6xl">
         Fuel <span className="text-ink-subtle">the work</span>
       </h1>
-      <Suspense fallback={<div className="h-[520px] animate-pulse rounded-2xl bg-surface" aria-hidden />}>
+      <Suspense fallback={<div className="h-[520px] animate-pulse rounded-2xl border border-outline-variant" aria-hidden />}>
         <Diary searchParams={searchParams} />
       </Suspense>
     </>

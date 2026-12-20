@@ -20,7 +20,7 @@
 }
 
 /*
- * Graph load (trajectory chart): the line and its area draw left to right, the daily bars grow up out
+ * Graph load (trajectory chart): the line draws left to right, the daily bars grow up out
  * of the baseline in step with it, dots pop in along the line, then the projection and latest label
  * fade in. Held by <InView> until the chart scrolls into view. `backwards` fill only, so nothing is
  * held after the run and the hover effects (scale) still apply.

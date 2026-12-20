@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Apple, ChartNoAxesColumn, Dumbbell, SquarePen } from "lucide-react";
+import { Apple, ChartNoAxesColumn, Dumbbell } from "lucide-react";
 
 /** On fit.progresshub.space "/x" is rewritten to /fit/x, so match both spellings. */
-const at = (path: string, href: string) => {
+export const isAt = (path: string, href: string) => {
   const p = path.replace(/^\/fit(?=\/|$)/, "") || "/";
   return href === "/" ? p === "/" : p === href || p.startsWith(`${href}/`);
 };
 
+/** Logging isn't a tab: it is the plate in the corner of every page (log-plate.tsx). */
 export const FIT_TABS = [
   { href: "/", label: "Home", icon: ChartNoAxesColumn },
-  { href: "/log", label: "Log", icon: SquarePen },
   { href: "/food", label: "Food", icon: Apple },
   { href: "/coach", label: "Coach", icon: Dumbbell },
 ] as const;
@@ -23,7 +23,7 @@ export function FitNav() {
   return (
     <nav aria-label="Fitness" className="hidden rounded-full border border-outline p-1 md:flex">
       {FIT_TABS.map(({ href, label, icon: Icon }) => {
-        const active = at(path, href);
+        const active = isAt(path, href);
         return (
           <Link
             key={href}
@@ -50,9 +50,9 @@ export function BottomNav() {
       aria-label="Fitness"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
-      <ul className="mx-auto grid max-w-[640px] grid-cols-4">
+      <ul className="mx-auto grid max-w-[640px] grid-cols-3">
         {FIT_TABS.map(({ href, label, icon: Icon }) => {
-          const active = at(path, href);
+          const active = isAt(path, href);
           return (
             <li key={href}>
               <Link

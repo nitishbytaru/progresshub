@@ -3,17 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
-import { Bot, ChartSpline, CirclePlus, Share2, Trophy, type LucideIcon } from "lucide-react";
+import { ChartSpline, Share2, Trophy, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type NavItem = { href: string; label: string; short: string; icon: LucideIcon; badge?: boolean };
+type NavItem = { href: string; label: string; short: string; icon: LucideIcon };
 
 export const NAV: NavItem[] = [
-  { href: "/progress", label: "Daily progress", short: "Log", icon: CirclePlus },
   { href: "/analytics", label: "Analytics", short: "Analytics", icon: ChartSpline },
   { href: "/leaderboard", label: "Leaderboard", short: "Ranks", icon: Trophy },
-  { href: "/share", label: "Share on X", short: "Share", icon: Share2 },
-  { href: "/connect", label: "Connect", short: "Connect", icon: Bot, badge: true },
+  { href: "/share", label: "Share", short: "Share", icon: Share2 },
 ];
 
 function useActive() {
@@ -21,29 +19,14 @@ function useActive() {
   return (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 }
 
-function ConnectBadge({ className }: { className: string }) {
-  return (
-    <span className={cn("absolute size-2 rounded-full bg-danger", className)}>
-      <span className="sr-only">Telegram not connected</span>
-    </span>
-  );
-}
+const TOP_TABS = ["/analytics", "/leaderboard", "/share"];
 
-// These two sit at the bottom of the sidebar, just above the profile button.
-const BOTTOM_HREFS = new Set(["/share", "/connect"]);
-
-type SidebarProps = {
-  section: "main" | "bottom";
-  /** True while the creator hasn't connected the Telegram bot. */
-  connectBadge?: boolean;
-};
-
-export function SidebarNav({ section, connectBadge = false }: SidebarProps) {
+/** Computers: the same capsule of tabs as Fit (components/fit/fit-nav.tsx), in this app's colours. The open one is a white pill. */
+export function TopNav() {
   const isActive = useActive();
-  const items = NAV.filter(({ href }) => BOTTOM_HREFS.has(href) === (section === "bottom"));
   return (
-    <nav aria-label={section === "main" ? "Main" : "More"} className="flex flex-col gap-1">
-      {items.map(({ href, label, icon: Icon, badge }) => {
+    <nav aria-label="Main" className="hidden rounded-full border border-border p-1 lg:flex">
+      {TOP_TABS.map((tab) => NAV.find((n) => n.href === tab)!).map(({ href, label, icon: Icon }) => {
         const active = isActive(href);
         return (
           <Link
@@ -52,16 +35,12 @@ export function SidebarNav({ section, connectBadge = false }: SidebarProps) {
             data-tour={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors",
-              active
-                ? "bg-surface font-semibold text-foreground"
-                : "text-muted-foreground hover:bg-hover hover:text-foreground",
+              "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+              active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <Icon className={cn("size-[18px]", active && "text-primary")} strokeWidth={1.75} />
-            <span className="flex-1">{label}</span>
-            {active && <span aria-hidden className="size-1.5 rounded-full bg-primary" />}
-            {badge && connectBadge && <ConnectBadge className="top-1.5 right-1.5" />}
+            <Icon className="size-4" aria-hidden />
+            {label}
           </Link>
         );
       })}
@@ -69,10 +48,9 @@ export function SidebarNav({ section, connectBadge = false }: SidebarProps) {
   );
 }
 
-// Connect lives in the account menu.
-const PHONE_TABS = ["/progress", "/analytics", "/share", "/leaderboard"];
+const PHONE_TABS = ["/analytics", "/share", "/leaderboard"];
 
-/** Phone tabs: four equal ones, the open one in white. */
+/** Phone tabs: three equal ones, the open one in white with a blue icon. Logging is the button above them (LogLauncher). */
 export function BottomNav() {
   const isActive = useActive();
   return (
@@ -80,7 +58,7 @@ export function BottomNav() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-surface-lowest/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-4">
+      <ul className="mx-auto grid max-w-md grid-cols-3">
         {PHONE_TABS.map((tab) => NAV.find((n) => n.href === tab)!).map(({ href, short, icon: Icon }) => {
           const active = isActive(href);
           return (
@@ -94,7 +72,7 @@ export function BottomNav() {
                   active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} />
+                <Icon className={cn("size-[22px]", active && "text-distance")} strokeWidth={active ? 2.25 : 1.75} />
                 {short}
               </Link>
             </li>
@@ -105,13 +83,30 @@ export function BottomNav() {
   );
 }
 
-/** A `<details>` menu that closes itself once one of its links has changed the page. */
+/** A `<details>` menu that closes on Escape, on a press outside it, and once one of its links has changed the page. */
 export function ClosingDetails({ className, children }: { className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
   useEffect(() => {
     ref.current?.removeAttribute("open");
   }, [pathname]);
+  useEffect(() => {
+    const menu = ref.current;
+    const outside = (e: PointerEvent) => {
+      if (menu?.open && !menu.contains(e.target as Node)) menu.removeAttribute("open");
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !menu?.open) return;
+      menu.removeAttribute("open");
+      menu.querySelector("summary")?.focus();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
   return (
     <details ref={ref} className={className}>
       {children}

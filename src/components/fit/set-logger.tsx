@@ -200,7 +200,7 @@ export function SetLogger({
   const bestHere = bests[exercise];
   const label = "text-xs font-bold tracking-[0.14em] text-ink-subtle uppercase";
   const field = "h-12 w-full min-w-0 bg-transparent text-center font-display text-xl font-bold outline-none sm:text-2xl";
-  const stepBtn = "grid size-8 shrink-0 place-items-center rounded-full text-ink-variant hover:bg-hover hover:text-ink sm:size-10";
+  const stepBtn = "relative grid size-8 shrink-0 after:absolute after:inset-x-0 after:-inset-y-2 max-[359px]:w-6 place-items-center rounded-full text-ink-variant hover:bg-hover hover:text-ink sm:size-10";
 
   return (
     <MotionConfig reducedMotion="user">
@@ -210,7 +210,7 @@ export function SetLogger({
         <h2 className="font-display text-3xl leading-none font-bold uppercase">Add a set</h2>
 
         {/* Muscle: six plate faces. */}
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6" role="radiogroup" aria-label="Muscle group">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 md:grid-cols-3 lg:grid-cols-6" role="radiogroup" aria-label="Muscle group">
           {MUSCLES.map((m) => {
             const on = muscle === m;
             return (
@@ -284,7 +284,7 @@ export function SetLogger({
                     )}
                   </span>
                   <span className="flex min-h-14 flex-col justify-center gap-0.5 px-2.5 py-2">
-                    <span className={`line-clamp-2 text-sm leading-tight font-bold ${on ? "text-ink" : "text-ink-variant"}`}>{e.name}</span>
+                    <span className={`line-clamp-2 text-sm leading-tight font-bold wrap-anywhere ${on ? "text-ink" : "text-ink-variant"}`}>{e.name}</span>
                     <span className="text-[0.6875rem] text-ink-subtle tabular-nums">
                       {l ? `last ${l.weight_kg ? fmtWeight(l.weight_kg, unit) : "BW"} × ${l.reps}` : e.bodyweight ? "bodyweight" : "new"}
                     </span>
@@ -348,7 +348,7 @@ export function SetLogger({
                 />
               </label>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink-variant">
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-ink-variant">
                   <input type="checkbox" checked={newBw} onChange={(e) => setNewBw(e.target.checked)} className="size-4 accent-[var(--chalk)]" />
                   Bodyweight exercise
                 </label>
@@ -392,7 +392,7 @@ export function SetLogger({
         >
           {/* One row per set: reps and weight each editable. */}
           <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 px-0.5" aria-hidden>
+            <div className="grid grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 max-[359px]:grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)_1.5rem] max-[359px]:gap-1 px-0.5" aria-hidden>
               <span className={label}>Set</span>
               <span className={label}>Reps</span>
               <span className={label}>{ex.bodyweight ? `+${unit}` : unit}</span>
@@ -408,7 +408,7 @@ export function SetLogger({
                   animate={{ opacity: 1, height: "auto", x: 0 }}
                   exit={{ opacity: 0, height: 0, x: 12 }}
                   transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                  className="grid grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 overflow-hidden pb-2"
+                  className="grid grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 max-[359px]:grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)_1.5rem] max-[359px]:gap-1 overflow-hidden pb-2"
                 >
                   <span className="grid h-10 w-7 place-items-center rounded-[5px] font-display text-sm font-bold shadow-[inset_0_0_0_2px_rgb(0_0_0/0.25)] transition-colors" style={{ background: ex.color, color: EXERCISE_INK }}>
                     {i + 1}
@@ -449,7 +449,7 @@ export function SetLogger({
                     aria-label={`Remove set ${i + 1}`}
                     disabled={rows.length === 1}
                     onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
-                    className="grid size-9 place-items-center rounded-full text-ink-subtle hover:bg-hover hover:text-ink disabled:invisible"
+                    className="grid size-9 place-items-center rounded-full text-ink-subtle hover:bg-hover hover:text-ink disabled:invisible max-[359px]:w-6"
                   >
                     <X className="size-4" aria-hidden />
                   </button>
@@ -559,7 +559,7 @@ export function SetLogger({
                               type="button"
                               aria-label={`Delete set ${s.set_no} of ${e?.name ?? key}`}
                               onClick={() => remove(s.id)}
-                              className="grid size-8 place-items-center rounded-full text-ink-subtle hover:bg-hover hover:text-ink"
+                              className="relative grid size-8 place-items-center rounded-full text-ink-subtle after:absolute after:-inset-x-1.5 after:-inset-y-1 hover:bg-hover hover:text-ink"
                             >
                               <Trash2 className="size-3.5" aria-hidden />
                             </button>

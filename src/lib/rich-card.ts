@@ -34,7 +34,7 @@ export type RichCardProps = {
 /** The timing colours (DESIGN.md), spelled out because next/og can't read CSS variables. */
 const LAP: Record<Lap, string> = { best: "#bd72ff", faster: "#2fd06b", slower: "#ffd23c" };
 
-/** Each card's own colour. Gain takes its timing colour instead. */
+/** Each card's own colour, also the subject colours in src/app/globals.css. Gain takes its timing colour instead. */
 const ACCENTS: Record<ShareCard["kind"], string> = {
   progress: "#4aa3ff",
   target: "#ff6f61",

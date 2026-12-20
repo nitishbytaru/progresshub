@@ -15,12 +15,27 @@ export function BrandMark({ className = "size-8" }: { className?: string }) {
   );
 }
 
-export function Brand() {
+/** "progresshub X" on the X app's public pages. Signed in, the name is the switch to Fit (crossing/app-switch.tsx). The narrowest phones keep the logo and the X. */
+export function XName() {
   return (
-    <Link href="/" className="flex items-center gap-2 rounded-lg sm:gap-2.5" aria-label="progresshub home">
+    <span className="flex items-baseline gap-1 text-[15px] leading-none font-bold tracking-[-0.02em] text-foreground sm:text-[17px]">
+      <span className="hidden min-[380px]:inline">progresshub</span>
+      <span className="font-race text-xl leading-[0.8] font-extrabold tracking-normal sm:text-[22px] sm:leading-[0.8]">X</span>
+    </span>
+  );
+}
+
+/** The logo and name. `x` on the X app's own pages; the shared pages (policies, errors) say just progresshub. */
+export function Brand({ x = false }: { x?: boolean }) {
+  return (
+    <Link
+      href="/"
+      className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:gap-2.5"
+      aria-label={x ? "progresshub X home" : "progresshub home"}
+    >
       {/* Smaller on phones so the header stays light. */}
-      <BrandMark className="size-6 sm:size-8" />
-      <span className="text-[15px] font-bold tracking-[-0.02em] text-foreground sm:text-[17px]">progresshub</span>
+      <BrandMark className="size-7 sm:size-8" />
+      {x ? <XName /> : <span className="text-[15px] font-bold tracking-[-0.02em] text-foreground sm:text-[17px]">progresshub</span>}
     </Link>
   );
 }

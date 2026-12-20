@@ -1,100 +1,47 @@
 import { Suspense } from "react";
-import { Brand, BrandMark } from "@/components/shell/brand";
-import { BottomNav, MobileTitle, SidebarNav } from "@/components/shell/nav";
+import { AppSwitch } from "@/components/crossing/app-switch";
+import { BottomNav, MobileTitle, TopNav } from "@/components/shell/nav";
 import { UserMenu } from "@/components/shell/user-menu";
+import { LogLauncher } from "@/components/progress/log-launcher";
 import { Tour } from "@/components/tour/tour";
-import { getProgress, getToday, isTelegramConnected, shouldOfferTour } from "@/lib/data";
-import { fmt, fmtDate, fmtPct } from "@/lib/format";
-import { GOAL } from "@/lib/progress";
+import { getProgress, shouldOfferTour } from "@/lib/data";
 
-async function GoalMini() {
-  const { latest } = await getProgress();
-  const total = latest?.total ?? 0;
-  const pct = (total / GOAL) * 100;
-  return (
-    <div className="rounded-xl border border-border p-3">
-      <div className="flex items-baseline justify-between text-xs">
-        <span className="text-muted-foreground">Goal</span>
-        <span className="font-mono font-semibold text-primary">{fmtPct(pct)}</span>
-      </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-highest">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(pct, 100)}%` }} />
-      </div>
-      <div className="mt-2 flex justify-between font-mono text-xs">
-        <span className="text-foreground">{fmt(total)}</span>
-        <span className="text-subtle">{fmt(GOAL)}</span>
-      </div>
-    </div>
-  );
-}
-
-async function TodayLabel() {
-  const today = await getToday();
-  return <time dateTime={today}>{fmtDate(today)}</time>;
-}
-
-async function SidebarBottomNav() {
-  return <SidebarNav section="bottom" connectBadge={!(await isTelegramConnected())} />;
+async function LogGate() {
+  const { entries, today } = await getProgress();
+  return <LogLauncher entries={entries} today={today} />;
 }
 
 async function TourGate() {
   return <Tour offerFor={await shouldOfferTour()} />;
 }
 
-const Placeholder = ({ className }: { className: string }) => (
-  <div aria-hidden className={`animate-pulse rounded-xl border border-hairline ${className}`} />
-);
-
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="min-h-dvh lg:pl-64">
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col justify-between border-r border-hairline bg-sidebar p-4 lg:flex">
-        <div className="flex flex-col gap-6">
-          <div className="px-1 pt-1">
-            <Brand />
-          </div>
-          <Suspense fallback={<Placeholder className="h-[86px]" />}>
-            <GoalMini />
-          </Suspense>
-          <SidebarNav section="main" />
-        </div>
-        <div className="flex flex-col gap-3">
-          <Suspense fallback={<SidebarNav section="bottom" />}>
-            <SidebarBottomNav />
-          </Suspense>
-          <Suspense fallback={<Placeholder className="h-[54px]" />}>
-            <UserMenu variant="sidebar" />
-          </Suspense>
-        </div>
-      </aside>
-
-      {/* Top bar */}
-      <header className="sticky top-0 z-30 border-b border-hairline bg-background/90 backdrop-blur-md">
-        <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:h-16 lg:px-8">
-          <div className="flex items-center gap-2.5 lg:hidden">
-            <BrandMark className="size-7" />
-            <div className="flex flex-col leading-tight">
-              <span className="text-[15px] font-bold tracking-[-0.02em]">progresshub</span>
+    <div className="min-h-dvh">
+      {/* The only bar: the logo, which switches to Fit, which page (computers), and the photo alone on the right. Phones have tabs below. */}
+      <header className="relative z-30">
+        <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 lg:grid lg:h-16 lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+          <AppSwitch on="x" href="/auth/fit" className="text-[15px] text-foreground sm:text-[17px]" wordClassName="font-race text-xl font-extrabold tracking-normal sm:text-[22px]">
+            <span className="text-xs leading-none font-normal lg:hidden">
               <MobileTitle />
-            </div>
-          </div>
-          <p className="hidden font-mono text-xs text-muted-foreground lg:block">
-            <Suspense fallback={<span>&nbsp;</span>}>
-              <TodayLabel />
-            </Suspense>
-          </p>
-          <div className="lg:hidden">
+            </span>
+          </AppSwitch>
+          <TopNav />
+          <div className="lg:justify-self-end">
             <Suspense fallback={<span className="block size-8 rounded-full border border-hairline" />}>
-              <UserMenu variant="avatar" />
+              <UserMenu />
             </Suspense>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1200px] px-4 pt-4 pb-24 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8 lg:pb-16">
+      <main className="mx-auto w-full max-w-[1200px] px-4 pt-4 pb-40 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8 lg:pb-28">
         {children}
       </main>
+
+      <Suspense fallback={null}>
+        <LogGate />
+      </Suspense>
 
       <BottomNav />
 

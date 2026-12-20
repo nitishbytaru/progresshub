@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Barlow_Condensed } from "next/font/google";
 import "../fit/fit.css";
+import { Arrival } from "@/components/crossing/arrival";
 import { FitToaster } from "@/components/fit/fit-toast";
 
 const archivo = Archivo({
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#141414",
+  themeColor: "#000000",
   colorScheme: "dark",
 };
 
@@ -37,8 +38,10 @@ export default function FitWelcomeLayout({
     <html
       lang="en"
       className={`${archivo.variable} ${barlow.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="min-h-full">
+        <Arrival app="fit" />
         {children}
         <FitToaster />
       </body>

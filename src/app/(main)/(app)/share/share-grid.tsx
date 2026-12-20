@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowRight, Check, Lock, Share2 } from "lucide-react";
+import { Check, Lock, Share2 } from "lucide-react";
+import { DateField } from "@/components/progress/date-field";
+import { useTarget } from "@/components/progress/use-target";
 import { XShareDialog } from "@/components/progress/share-dialog";
 import { AnimatedRichCard } from "@/components/share/animated-rich-card";
 import { Button } from "@/components/ui/button";
@@ -13,20 +14,36 @@ import { cn } from "@/lib/utils";
 
 /** A share card plus the props for its animated in-app version (null when locked). */
 type ShareCard = BaseCard & { rich: RichCardProps | null };
+/** The 500K deadline and the days it can be moved to. */
+type Deadline = { value: string; min: string; max: string; today: string };
 type MilestoneOption = { target: number; date: string; card: ShareCard };
 
 /** One tile per shareable stat: the real X preview image and a Share button. Locked tiles say what unlocks them. */
-export function ShareGrid({ cards, milestones, origin }: { cards: ShareCard[]; milestones: MilestoneOption[]; origin: string }) {
+export function ShareGrid({ cards, milestones, deadline, origin }: { cards: ShareCard[]; milestones: MilestoneOption[]; deadline: Deadline; origin: string }) {
   return (
     <ul className="grid gap-6 md:grid-cols-2">
       {cards.map((c) =>
         c.kind === "milestone" && milestones.length > 1 ? (
           <MilestoneTile key={c.kind} options={milestones} origin={origin} />
+        ) : c.kind === "target" && c.available ? (
+          <TargetTile key={c.kind} card={c} deadline={deadline} origin={origin} />
         ) : (
           <Tile key={c.kind} card={c} origin={origin} />
         ),
       )}
     </ul>
+  );
+}
+
+/** Target tile with the deadline under the card. It is the same date as on Analytics: changing it here changes it there. */
+function TargetTile({ card, deadline, origin }: { card: ShareCard; deadline: Deadline; origin: string }) {
+  const [target, pick] = useTarget(deadline.value);
+  return (
+    <Tile card={card} origin={origin}>
+      <div className="px-4 pt-4">
+        <DateField title="Target day" value={target} min={deadline.min} max={deadline.max} today={deadline.today} onChange={pick} className="h-11 rounded-lg border-border [&>svg:first-child]:text-deadline" />
+      </div>
+    </Tile>
   );
 }
 
@@ -92,20 +109,10 @@ function Tile({ card: c, origin, children }: { card: ShareCard; origin: string; 
       {children}
 
       <div className="mt-auto flex items-center justify-between gap-3 p-4">
-        <div className="flex min-w-0 items-baseline gap-3">
-          <h2 className="text-base font-semibold">{c.name}</h2>
-          {c.kind === "target" && c.available && (
-            <Link
-              href="/analytics"
-              className="-my-3 inline-flex items-center gap-1 py-3 text-xs text-muted-foreground transition-colors hover:text-foreground"
-            >
-              change date <ArrowRight className="size-3" />
-            </Link>
-          )}
-        </div>
+        <h2 className="text-base font-semibold">{c.name}</h2>
         {c.available ? (
           <XShareDialog
-            // Fresh post text when the picked milestone changes.
+            // Fresh post text when the picked milestone or deadline changes.
             key={c.sharePath}
             trigger={
               <Button variant="outline" className="h-9 shrink-0 gap-1.5 border-border bg-transparent px-3.5 text-sm font-semibold text-foreground hover:bg-hover" />

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Moon } from "lucide-react";
+import { StoppedIcon } from "@/components/progress/race-icons";
 import { Avatar } from "@/components/shell/brand";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { fmt, fmtAgo } from "@/lib/format";
 import { ACTIVE_DAYS } from "@/lib/progress";
 import { cn } from "@/lib/utils";
+import { BoardStat } from "./board-stat";
 
 export type InactiveCreator = {
   name: string;
@@ -31,24 +32,19 @@ export function InactiveDialog({ creators, today }: { creators: InactiveCreator[
     <Dialog defaultOpen={params.get("inactive") === "1"}>
       <DialogTrigger
         render={
-          <button
-            type="button"
+          <BoardStat
+            icon={<StoppedIcon />}
+            count={creators.length}
+            label="inactive"
+            note={`${ACTIVE_DAYS}+ days`}
+            you={youInactive}
             aria-label={`${creators.length} ${creators.length === 1 ? "creator is" : "creators are"} inactive (no log in ${ACTIVE_DAYS}+ days). Show inactive`}
-            className={cn(
-              "inline-flex size-11 items-center justify-center gap-1.5 rounded-xl border font-mono text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-9 sm:w-auto sm:rounded-full sm:px-3",
-              youInactive ? "border-primary text-primary hover:bg-primary-soft" : "border-border text-muted-foreground hover:bg-hover hover:text-foreground",
-            )}
           />
         }
-      >
-        <Moon className="size-4 sm:size-3.5" strokeWidth={2.5} aria-hidden />
-        {/* Phones: the moon alone. sm and up: moon, count and "inactive". */}
-        <span className="hidden sm:inline">{fmt(creators.length)}</span>
-        <span className="hidden font-sans font-medium sm:inline">inactive</span>
-      </DialogTrigger>
+      />
 
       <DialogContent className="panel-dark gap-0 rounded-2xl p-0 ring-0 sm:max-w-[440px] [&>[data-slot=dialog-close]]:top-4 [&>[data-slot=dialog-close]]:right-4">
-        <div className="flex items-center justify-between gap-4 border-b border-hairline px-5 py-4 pr-14 sm:px-6">
+        <div className="flex items-center justify-between gap-4 border-b border-hairline px-5 py-4 pr-14 sm:pl-6">
           <div>
             <DialogTitle className="text-lg font-bold tracking-[-0.015em] text-foreground">Inactive</DialogTitle>
             <DialogDescription className="font-mono text-xs text-subtle">no log in {ACTIVE_DAYS}d+</DialogDescription>
@@ -60,7 +56,7 @@ export function InactiveDialog({ creators, today }: { creators: InactiveCreator[
 
         {creators.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-6 py-12">
-            <Moon className="size-6 text-subtle" aria-hidden />
+            <StoppedIcon className="size-6 text-subtle" />
             <p className="font-mono text-xs text-subtle">everyone is logging</p>
           </div>
         ) : (
@@ -78,9 +74,9 @@ export function InactiveDialog({ creators, today }: { creators: InactiveCreator[
                 >
                   <Avatar name={c.name} src={c.avatarUrl} className="size-9 shrink-0 border border-border bg-background text-foreground opacity-70" />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 truncate text-sm font-semibold">
-                      {c.name}
-                      {c.isYou && <span className="rounded-full bg-foreground px-1.5 py-px text-[11px] font-semibold text-background">You</span>}
+                    <span className="flex items-center gap-1.5 text-sm font-semibold">
+                      <span className="truncate">{c.name}</span>
+                      {c.isYou && <span className="shrink-0 rounded-full bg-foreground px-1.5 py-px text-[11px] font-semibold text-background">You</span>}
                     </span>
                     <span className="block truncate font-mono text-xs text-muted-foreground">@{c.handle}</span>
                   </span>

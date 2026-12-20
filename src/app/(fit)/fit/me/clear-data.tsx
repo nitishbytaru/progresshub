@@ -71,7 +71,7 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
       )}
     >
       {/* Header: a red bumper plate, the name, and the trigger. */}
-      <div className="flex items-center gap-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
         <motion.span
           aria-hidden
           animate={open && !reduce ? { rotate: 180 } : { rotate: 0 }}
@@ -81,7 +81,7 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
           <span className="absolute inset-[38%] rounded-full bg-background/80" />
           <span className="absolute top-1 left-1/2 h-1.5 w-0.5 -translate-x-1/2 rounded-full bg-black/30" />
         </motion.span>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-34 flex-1">
           <span className="block font-display text-2xl leading-none font-bold uppercase">Clear fit data</span>
           <span className="mt-1 block font-mono text-xs text-ink-subtle">logs only · profile stays</span>
         </span>
@@ -168,7 +168,7 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
                     transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
                     className={cn(
                       "grid h-9 w-6 place-items-center rounded-[5px] font-display text-sm font-bold uppercase shadow-[inset_0_0_0_2px_rgb(0_0_0/0.25)]",
-                      i < matched ? "bg-destructive text-destructive-foreground" : "bg-surface-high text-ink-subtle",
+                      i < matched ? "bg-destructive text-destructive-foreground" : "bg-track text-ink-variant",
                     )}
                   >
                     {ch}

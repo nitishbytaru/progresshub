@@ -1,3 +1,4 @@
+import { cache } from "react";
 import "server-only";
 import { cookies } from "next/headers";
 import { createClient } from "./supabase/server";
@@ -35,7 +36,8 @@ export function lastDays(today: string, count: number): string[] {
  * The signed-in user's logs for the last `days` days (newest first), their local "today",
  * and how many gym days they logged before that window (so "Gym day N" counts every visit).
  */
-export async function getWeights(days = MAX_BACKFILL_DAYS + 1) {
+/* Cached per request: the layout (log plate) and the page both read it. */
+export const getWeights = cache(async (days: number = MAX_BACKFILL_DAYS + 1) => {
   const [supabase, today] = await Promise.all([createClient(), getToday()]);
   const since = lastDays(today, days)[0];
   const [recent, older] = await Promise.all([
@@ -55,7 +57,7 @@ export async function getWeights(days = MAX_BACKFILL_DAYS + 1) {
     muscles: ((r.muscles as string[] | null) ?? []).filter(isMuscle),
   }));
   return { today, logs, gymBefore: older.count ?? 0 };
-}
+});
 
 /**
  * True when a Supabase error means the trainer tables aren't migrated yet (42P01 / PGRST205):

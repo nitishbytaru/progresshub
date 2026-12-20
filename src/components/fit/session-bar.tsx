@@ -39,14 +39,15 @@ export function SessionBar({ sets, byKey, unit }: { sets: WorkoutSet[]; byKey: M
       {/* Sleeve tube, end cap. */}
       <span className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-full bg-steel/80" aria-hidden />
       <span className={`absolute top-1/2 h-5 w-1.5 -translate-y-1/2 rounded-sm bg-steel ${side < 0 ? "left-0" : "right-0"}`} aria-hidden />
-      <div className={`relative flex h-full items-center gap-[2px] ${side < 0 ? "flex-row-reverse pr-0.5" : "pl-0.5"}`}>
+      {/* A long session thins the plates instead of running off the bar. */}
+      <div className={`relative flex h-full max-w-full min-w-0 items-center gap-[2px] ${side < 0 ? "flex-row-reverse pr-0.5" : "pl-0.5"}`}>
         {plates.map((p) => {
           const k = freshOrder.indexOf(p.s.id);
           return (
             <motion.span
               key={p.s.id}
               title={`${p.ex?.name ?? "Set"}: ${p.s.weight_kg ? `${fmtWeight(p.s.weight_kg, unit)} ${unit}` : "bodyweight"} × ${p.s.reps}`}
-              className={`relative shrink-0 rounded-[3px] shadow-[inset_0_0_0_1.5px_rgb(0_0_0/0.28)] ${p.s.weight_kg > 0 ? "w-2.5 sm:w-3" : "w-1.5"}`}
+              className={`relative rounded-[3px] shadow-[inset_0_0_0_1.5px_rgb(0_0_0/0.28)] ${p.s.weight_kg > 0 ? "w-2.5 sm:w-3" : "w-1.5"}`}
               style={{ background: p.ex?.color ?? "var(--steel)" }}
               initial={p.fresh && !reduce ? { x: side * 90, opacity: 0, height: `${p.h}%` } : { height: `${p.h}%` }}
               // Heights rescale (ease, not snap) when a heavier set raises today's top weight.

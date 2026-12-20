@@ -44,7 +44,7 @@ export function FitTelegram({ linkedAt, botUsername }: { linkedAt: string | null
 
   return (
     <div className={`overflow-hidden rounded-2xl border bg-surface transition-colors duration-300 ${linked ? "border-outline" : "border-outline-variant"}`}>
-      <div className="flex items-center gap-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
         <motion.span
           aria-hidden
           animate={linked && !reduce ? { rotate: [0, -12, 0] } : {}}
@@ -53,7 +53,7 @@ export function FitTelegram({ linkedAt, botUsername }: { linkedAt: string | null
         >
           {linked ? <Check className="size-5" strokeWidth={3} /> : <Send className="size-5" strokeWidth={2.5} />}
         </motion.span>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-28 flex-1">
           <span className="block font-display text-2xl leading-none font-bold uppercase">Telegram</span>
           <span className="mt-1 block font-mono text-xs text-ink-subtle">
             {linked ? `linked · ${new Date(linkedAt!).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "log by chat"}

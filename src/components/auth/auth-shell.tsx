@@ -30,7 +30,7 @@ export function Field({
       </span>
       <input
         {...props}
-        className="h-12 rounded-xl border border-border bg-background px-4 text-base text-foreground sm:text-[15px] transition-colors outline-none placeholder:text-subtle focus-visible:border-primary focus-visible:outline-none"
+        className="h-12 rounded-xl border border-border bg-background px-4 text-base text-foreground pointer-fine:sm:text-[15px] transition-colors outline-none placeholder:text-subtle focus-visible:border-primary focus-visible:outline-none"
       />
     </label>
   );

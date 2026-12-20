@@ -3,60 +3,63 @@ import { Suspense, type CSSProperties } from "react";
 import { NotReady } from "@/components/fit/setup-notice";
 import { getFitDataCounts, getProfile, getUnit, getWeights, trainerReady } from "@/lib/fit";
 import { createClient } from "@/lib/supabase/server";
+import { getViewer } from "@/lib/data";
 import { ClearFitData } from "./clear-data";
+import { CoffeeCard } from "./coffee-card";
+import { LifterPlate } from "./lifter-plate";
 import { FitTelegram } from "./telegram";
 import { ProfileForm } from "./profile-form";
 import { SignOutButton } from "./sign-out";
 
 export const metadata: Metadata = { title: "Me" };
 
+const Bone = ({ h }: { h: string }) => <div className={`${h} animate-pulse rounded-2xl border border-outline-variant`} aria-hidden />;
+
+/** Your plate, the coffee panel, then settings; the account and clearing data come last. */
 export default function MePage() {
-  // Account: Telegram + log out. Clearing data lives apart, in its own Danger zone at the very end.
-  const account = (
-    <div className="flex flex-col gap-4">
-      <Suspense fallback={<div className="h-[130px] animate-pulse rounded-2xl bg-surface" aria-hidden />}>
-        <TelegramLink />
-      </Suspense>
-      <SignOutButton />
-    </div>
-  );
   return (
-    <>
-      <h1
-        className="card-in pt-6 pb-6 font-display text-5xl leading-[0.9] font-bold uppercase sm:pt-10 sm:text-6xl"
-        style={{ "--card-i": 0 } as CSSProperties}
+    <div className="flex flex-col gap-12 md:gap-16">
+      <Suspense
+        fallback={
+          <div className="flex flex-col gap-12 pt-8 md:gap-16">
+            <Bone h="h-[400px]" />
+            <Bone h="h-[340px]" />
+            <Bone h="h-[520px]" />
+          </div>
+        }
       >
-        Your <span className="text-ink-subtle">profile</span>
-      </h1>
-      <Suspense fallback={<div className="h-[520px] animate-pulse rounded-2xl bg-surface" aria-hidden />}>
-        <Profile account={account} />
+        <Profile />
       </Suspense>
-      <section
-        aria-label="Danger zone"
-        className="card-in mt-16 flex flex-col gap-4 border-t border-destructive/30 pt-6"
-        style={{ "--card-i": 3 } as CSSProperties}
-      >
-        <h2 className="text-xs font-bold tracking-[0.14em] text-destructive uppercase">Danger zone</h2>
-        <div className="md:max-w-[58%]">
-          <Suspense fallback={<div className="h-[170px] animate-pulse rounded-2xl bg-surface" aria-hidden />}>
+      <div className="grid gap-12 lg:grid-cols-2 lg:items-start lg:gap-10">
+        <section aria-label="Account" className="card-in flex min-w-0 flex-col gap-4" style={{ "--card-i": 3 } as CSSProperties}>
+          <h2 className="font-display text-3xl leading-none font-bold uppercase">Account</h2>
+          <Suspense fallback={<Bone h="h-[130px]" />}>
+            <TelegramLink />
+          </Suspense>
+          <SignOutButton />
+        </section>
+        <section aria-label="Danger zone" className="card-in flex min-w-0 flex-col gap-4" style={{ "--card-i": 4 } as CSSProperties}>
+          <h2 className="font-display text-3xl leading-none font-bold uppercase">Danger zone</h2>
+          <Suspense fallback={<Bone h="h-[170px]" />}>
             <ClearData />
           </Suspense>
-        </div>
-      </section>
-    </>
+        </section>
+      </div>
+    </div>
   );
 }
 
-async function Profile({ account }: { account: React.ReactNode }) {
-  const [ready, profile, { today, logs }, unit] = await Promise.all([trainerReady(), getProfile(), getWeights(30), getUnit()]);
-  if (!ready)
-    return (
-      <div className="flex flex-col gap-6">
-        <NotReady feature="profile" />
-        {account}
-      </div>
-    );
-  return <ProfileForm profile={profile} latestKg={logs[0]?.kg ?? null} today={today} unit={unit} account={account} />;
+async function Profile() {
+  const [ready, profile, { today, logs }, unit, { profile: me }] = await Promise.all([trainerReady(), getProfile(), getWeights(), getUnit(), getViewer()]);
+  const form = ready ? <ProfileForm profile={profile} latestKg={logs[0]?.kg ?? null} today={today} unit={unit} /> : <NotReady feature="profile" />;
+  return (
+    <>
+      <LifterPlate name={me.display_name || me.handle || "Lifter"} handle={me.handle} photo={me.avatar_url} logs={logs} today={today} unit={unit} profile={profile} />
+      {/* First visit: setting up comes before the coffee. */}
+      {profile ? <CoffeeCard /> : form}
+      {profile ? form : <CoffeeCard />}
+    </>
+  );
 }
 
 async function ClearData() {

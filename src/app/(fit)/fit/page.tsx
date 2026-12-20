@@ -19,7 +19,7 @@ export default function FitHome() {
         fallback={
           <div className="flex flex-col gap-5 pt-4" aria-hidden>
             {["h-[190px]", "h-[180px]", "h-[300px]"].map((h) => (
-              <div key={h} className={`${h} animate-pulse rounded-2xl bg-surface`} />
+              <div key={h} className={`${h} animate-pulse rounded-2xl border border-outline-variant`} />
             ))}
           </div>
         }

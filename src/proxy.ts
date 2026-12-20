@@ -111,15 +111,26 @@ export async function proxy(request: NextRequest) {
   }
   if (!claims) return isPublic(path) ? response : redirectTo("/login", true);
   const onboarded = Boolean(claims.user_metadata?.handle);
-  // Signed-in home is Daily progress. The old Overview page is gone.
-  if (path === "/welcome" || (onboarded && path === "/")) return redirectTo(onboarded ? "/progress" : "/onboarding");
-  if (path === "/login") return redirectTo(onboarded ? "/progress" : "/onboarding");
+  // Logging is a dialog over any page now. Old links to the Daily progress page (Telegram reminders) open it.
+  if (onboarded && path === "/progress") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/analytics";
+    url.search = `?log=${request.nextUrl.searchParams.get("date") ?? "today"}`;
+    const res = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => res.cookies.set(c));
+    return res;
+  }
+  // Connect is part of Profile now. Old links (the bots' messages) open it.
+  if (onboarded && path === "/connect") return redirectTo("/profile");
+  // Signed-in home is Analytics.
+  if (path === "/welcome" || (onboarded && path === "/")) return redirectTo(onboarded ? "/analytics" : "/onboarding");
+  if (path === "/login") return redirectTo(onboarded ? "/analytics" : "/onboarding");
   if (!onboarded && path !== "/onboarding" && !path.startsWith("/auth")) return redirectTo("/onboarding");
-  if (onboarded && path === "/onboarding") return redirectTo("/progress");
+  if (onboarded && path === "/onboarding") return redirectTo("/analytics");
 
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|wav|ico)$).*)"],
 };

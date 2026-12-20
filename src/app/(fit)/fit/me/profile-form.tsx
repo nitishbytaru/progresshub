@@ -106,14 +106,11 @@ export function ProfileForm({
   latestKg,
   today,
   unit: savedUnit,
-  account,
 }: {
   profile: FitProfile | null;
   latestKg: number | null;
   today: string;
   unit: Unit;
-  /** Clear data + log out: its own section under the profile and targets. */
-  account?: ReactNode;
 }) {
   const router = useRouter();
   const setup = profile === null;
@@ -325,7 +322,7 @@ export function ProfileForm({
               name="diet"
               value={diet}
               onChange={setDiet}
-              cols="grid-cols-2 sm:grid-cols-4"
+              cols="grid-cols-2 lg:grid-cols-4"
               options={(["vegan", "veg", "egg", "nonveg"] as Diet[]).map(
                 (d) => ({ value: d, label: DIET_LABEL[d] }),
               )}
@@ -340,7 +337,7 @@ export function ProfileForm({
                   role="radio"
                   aria-checked={gymDays === n}
                   onClick={() => setGymDays(n)}
-                  className={`h-12 rounded-xl border font-display text-2xl font-bold transition-colors ${gymDays === n ? "border-ink bg-primary text-primary-foreground" : "border-outline text-ink-variant hover:bg-hover"}`}
+                  className={`h-16 rounded-lg border font-display text-2xl font-bold transition-colors ${gymDays === n ? "border-ink bg-primary text-primary-foreground" : n > 0 && n < gymDays ? "border-steel bg-steel/30 text-ink" : "border-outline text-ink-variant hover:bg-hover"}`}
                 >
                   {n}
                 </button>
@@ -390,8 +387,9 @@ export function ProfileForm({
             ))}
           </ol>
         ) : (
-          /* Tabs: each shows its current answer, so the whole profile reads at a glance. */
-          <div role="tablist" aria-label="Profile sections" className="grid grid-cols-3 gap-1 rounded-2xl border border-outline-variant bg-surface p-1">
+          /* Tabs: three plates on one bar. The chalk plate slides to the open one; each shows its current answer. */
+          <div role="tablist" aria-label="Profile sections" className="relative grid grid-cols-3">
+            <span aria-hidden className="absolute inset-x-0 top-12 h-2.5 -translate-y-1/2 rounded-full bg-steel/60 sm:top-16" />
             {tabs.map((t, i) => {
               const on = i === step;
               return (
@@ -403,20 +401,21 @@ export function ProfileForm({
                   aria-selected={on}
                   aria-controls={`me-pane-${i}`}
                   onClick={() => go(i)}
-                  className={`relative flex min-h-14 min-w-0 flex-col items-center justify-center rounded-xl px-1 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${on ? "text-primary-foreground" : "text-ink-variant hover:bg-hover hover:text-ink"}`}
+                  className="group relative flex min-w-0 flex-col items-center gap-2 rounded-2xl px-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                 >
-                  {on && (
-                    <motion.span
-                      layoutId="me-tab"
-                      aria-hidden
-                      className="absolute inset-0 rounded-xl bg-primary"
-                      transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
-                    />
-                  )}
-                  <span className="relative font-display text-lg leading-none font-bold uppercase">{t}</span>
-                  <span className={`relative mt-1 w-full truncate text-center font-mono text-[10px] ${on ? "text-primary-foreground/70" : "text-ink-subtle"}`}>
-                    {summary[i]}
+                  <span className={`relative grid size-24 place-items-center rounded-full border-2 bg-background transition-colors sm:size-32 ${on ? "border-ink text-primary-foreground" : "border-steel text-ink-variant group-hover:border-ink group-hover:text-ink"}`}>
+                    {on && (
+                      <motion.span
+                        layoutId="me-tab"
+                        aria-hidden
+                        className="absolute inset-0 rounded-full bg-primary"
+                        transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 28 }}
+                      />
+                    )}
+                    <span aria-hidden className={`absolute inset-1.5 rounded-full border-2 sm:inset-2 ${on ? "border-black/20" : "border-ink/15"}`} />
+                    <span className="relative font-display text-xl leading-none font-bold uppercase sm:text-3xl">{t}</span>
                   </span>
+                  <span className={`text-center text-xs leading-snug text-balance sm:text-sm ${on ? "text-ink" : "text-ink-subtle"}`}>{summary[i]}</span>
                 </button>
               );
             })}
@@ -508,7 +507,7 @@ export function ProfileForm({
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-xs font-bold tracking-[0.14em] text-ink-subtle uppercase">Daily targets</h2>
+            <h2 className="font-display text-3xl leading-none font-bold uppercase">Daily targets</h2>
             {preview ? (
               <p className="mt-2 font-display text-6xl leading-none font-bold" aria-label={`${preview.kcal} kcal a day`}>
                 <Num value={preview.kcal} />
@@ -553,19 +552,28 @@ export function ProfileForm({
                 {preview.floored && " · safe min"}
               </span>
             </div>
-            <dl className="grid grid-cols-3 divide-x divide-outline-variant border-y border-outline-variant">
+            {/* The macros loaded on a bar: taller plate, more grams. Same colours as the Food page. */}
+            <dl className="relative grid grid-cols-3 gap-x-3">
+              <span aria-hidden className="absolute inset-x-0 top-16 h-2.5 -translate-y-1/2 rounded-full bg-steel/60" />
               {(
                 [
-                  ["Protein", preview.protein],
-                  ["Carbs", preview.carbs],
-                  ["Fiber", preview.fiber],
+                  ["Protein", preview.protein, "bg-macro-protein"],
+                  ["Carbs", preview.carbs, "bg-macro-carbs"],
+                  ["Fiber", preview.fiber, "bg-macro-fiber"],
                 ] as const
-              ).map(([l, v]) => (
-                <div key={l} className="flex flex-col items-center py-3">
-                  <dt className="font-mono text-[11px] text-ink-subtle">{l}</dt>
-                  <dd className="font-display text-3xl leading-none font-bold">
-                    <Num value={v} />
-                    <span className="text-sm text-ink-subtle">g</span>
+              ).map(([l, v, c]) => (
+                <div key={l} className="relative flex flex-col-reverse items-center gap-2">
+                  <dt className="text-sm text-ink-variant">{l}</dt>
+                  <dd className="grid h-32 w-full place-items-center">
+                    <span
+                      className={`grid w-full place-items-center rounded-lg font-display text-3xl leading-none font-bold text-primary-foreground transition-[height] duration-500 motion-reduce:transition-none ${c}`}
+                      style={{ height: `${40 + (60 * v) / Math.max(preview.protein, preview.carbs, preview.fiber, 1)}%` }}
+                    >
+                      <span>
+                        <Num value={v} />
+                        <span className="text-base">g</span>
+                      </span>
+                    </span>
                   </dd>
                 </div>
               ))}
@@ -581,19 +589,6 @@ export function ProfileForm({
           <p className="font-mono text-xs text-ink-subtle">{latestKg ? "add birth year + height" : "log a weigh-in first"}</p>
         )}
       </aside>
-
-      {account && (
-        <section
-          aria-label="Account"
-          className="card-in mt-4 flex flex-col gap-4 border-t border-outline-variant pt-6 md:col-span-12"
-          style={{ "--card-i": 2 } as CSSProperties}
-        >
-          <h2 className="text-xs font-bold tracking-[0.14em] text-ink-subtle uppercase">Account</h2>
-          <div className="grid gap-4 md:grid-cols-12 md:items-start">
-            <div className="md:col-span-7">{account}</div>
-          </div>
-        </section>
-      )}
     </div>
   );
 }

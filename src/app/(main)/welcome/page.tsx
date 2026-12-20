@@ -4,7 +4,7 @@ import { ArrowRight, BellRing, PenLine, Trophy } from "lucide-react";
 import { Circuit } from "@/components/progress/circuit";
 import { DailyGains } from "@/components/progress/daily-gains";
 import { AnimatedRichCard } from "@/components/share/animated-rich-card";
-import { BrandMark } from "@/components/shell/brand";
+import { BrandMark, XName } from "@/components/shell/brand";
 import { HeroScreen, MotionRoot, Reveal, ScreenFrame, TypedLog, WipeIn } from "@/components/landing/motion-bits";
 import { RaceTrack, Stop } from "@/components/landing/race-track";
 import { ScoreCheck, ScoreCheckButton } from "@/components/landing/score-check";
@@ -58,11 +58,11 @@ export default function WelcomePage() {
         <style>{`[data-reveal]{opacity:1!important;transform:none!important;clip-path:none!important}`}</style>
       </noscript>
 
-      <header className="sticky top-0 z-30 border-b border-hairline bg-background">
+      <header className="sticky top-0 z-30 bg-background">
         <nav aria-label="Main" className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-3 px-5 sm:px-8 lg:px-12">
           <span className="flex items-center gap-2 sm:gap-2.5">
             <BrandMark className="size-6 sm:size-8" />
-            <span className="text-[15px] font-bold tracking-[-0.02em] sm:text-lg">progresshub</span>
+            <XName />
           </span>
           <span className="flex items-center gap-1 sm:gap-2">
             <Link href={LOG_IN} className="rounded-lg px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">
@@ -97,7 +97,7 @@ export default function WelcomePage() {
               </Link>
             </Reveal>
             <div className="mt-16 lg:mt-20">
-              <HeroScreen name="analytics" alt="The Analytics page with sample data: total impressions over time, the projected 500K date and daily gains" priority />
+              <HeroScreen name="forecast" alt="The Analytics page with sample data: total impressions over time, daily gains and the projected 500K date" priority />
             </div>
           </section>
 

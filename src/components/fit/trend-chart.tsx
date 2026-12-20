@@ -261,7 +261,7 @@ export function TrendChart({
                     setRange(r);
                     setActive(null);
                   }}
-                  className={`relative h-7 rounded-full px-3 text-xs font-bold transition-colors ${range === r ? "text-primary-foreground" : "text-ink-variant hover:text-ink"}`}
+                  className={`relative h-7 rounded-full px-3 text-xs font-bold transition-colors after:absolute after:inset-x-0 after:-inset-y-2 ${range === r ? "text-primary-foreground" : "text-ink-variant hover:text-ink"}`}
                 >
                   {range === r && (
                     <motion.span

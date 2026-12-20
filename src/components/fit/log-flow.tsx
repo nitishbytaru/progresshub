@@ -1284,7 +1284,7 @@ export function LogFlow({
       <section
         ref={section}
         aria-label="Log your day"
-        className="card-in fit-floor relative flex scroll-mt-20 flex-col overflow-hidden rounded-3xl border border-outline-variant bg-background"
+        className="card-in relative flex scroll-mt-20 flex-col overflow-hidden rounded-3xl border border-outline-variant bg-background"
       >
         {content}
       </section>
@@ -1295,7 +1295,7 @@ export function LogFlow({
     <D.Root open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
       <D.Portal>
         <D.Backdrop className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" />
-        <D.Popup className="fit-floor fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background outline-none md:inset-y-6 md:left-1/2 md:w-[560px] md:-translate-x-1/2 md:rounded-3xl md:border md:border-outline-variant">
+        <D.Popup className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background outline-none md:inset-y-6 md:left-1/2 md:w-[560px] md:-translate-x-1/2 md:rounded-3xl md:border md:border-outline-variant">
           {content}
         </D.Popup>
       </D.Portal>

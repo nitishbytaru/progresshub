@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Coffee, Info, Loader2, MessageCircle, ThumbsUp } from "lucide-react";
+import { Check, Info, Loader2, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { fmt } from "@/lib/format";
+import { PanelHead } from "./panel-head";
 import { voteForWhatsApp } from "./whatsapp-vote-action";
 
 type Props = {
@@ -32,17 +33,9 @@ export function WhatsAppVoteCard({ voted: votedBefore, votes }: Props) {
 
   return (
     <section aria-labelledby="whatsapp-title" className="panel-dark divide-y divide-hairline rounded-2xl">
-      <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex size-7 items-center justify-center rounded-lg bg-primary-soft text-primary" aria-hidden>
-            <MessageCircle className="size-4" />
-          </span>
-          <h2 id="whatsapp-title" className="text-sm font-semibold whitespace-nowrap">
-            WhatsApp bot
-          </h2>
-        </div>
+      <PanelHead id="whatsapp-title" title="WhatsApp bot">
         <span className="shrink-0 rounded-full border border-border px-2.5 py-1 font-mono text-xs whitespace-nowrap text-muted-foreground">coming soon</span>
-      </div>
+      </PanelHead>
 
       <div
         className="flex items-center justify-between gap-4 px-5 py-5 sm:px-6"
@@ -51,7 +44,7 @@ export function WhatsAppVoteCard({ voted: votedBefore, votes }: Props) {
       >
         <span className="text-sm font-semibold text-muted-foreground">Votes</span>
         <span className="flex flex-col items-end gap-1">
-          <span className="font-mono text-4xl leading-none font-semibold tracking-[-0.04em] text-primary tabular-nums">{fmt(count)}</span>
+          <span className="font-race text-6xl leading-[0.85] font-extrabold text-foreground tabular-nums">{fmt(count)}</span>
           <span className="font-mono text-xs text-subtle">{voted ? "yours counted" : count === 0 ? "be the first" : "so far"}</span>
         </span>
       </div>
@@ -70,7 +63,7 @@ export function WhatsAppVoteCard({ voted: votedBefore, votes }: Props) {
               className="h-auto min-h-10 min-w-0 flex-1 gap-2 border-primary bg-primary bg-clip-border px-4 py-2 whitespace-normal text-sm font-semibold text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed"
             >
               {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ThumbsUp className="size-4" aria-hidden />}
-              Vote for WhatsApp<span className="hidden sm:inline"> connectivity</span>
+              Vote for WhatsApp
             </Button>
           )}
 
@@ -86,17 +79,6 @@ export function WhatsAppVoteCard({ voted: votedBefore, votes }: Props) {
             </DialogContent>
           </Dialog>
         </div>
-
-        {/* Website only: Google Play doesn't let the Android app link to outside payments. */}
-        <Button
-          nativeButton={false}
-          render={<a href="https://buymeacoffee.com/thenitishjourney" target="_blank" rel="noopener noreferrer" />}
-          variant="outline"
-          className={`${outline} w-full gap-2 px-4 text-sm font-semibold sm:w-auto`}
-        >
-          <Coffee className="size-4" aria-hidden />
-          Buy me a coffee
-        </Button>
       </div>
 
       {problem && (

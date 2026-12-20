@@ -313,7 +313,7 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
             onChange={(e) => setDraft(e.target.value.slice(0, 300))}
             placeholder={hasPlan || hasPrep ? "e.g. move legs to Thursday, no paneer tonight" : "Ask Dumbo about your training or meals"}
             aria-label="Message Coach Dumbo"
-            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-subtle sm:text-sm"
+            className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-subtle pointer-fine:sm:text-sm"
           />
           <button
             type="submit"

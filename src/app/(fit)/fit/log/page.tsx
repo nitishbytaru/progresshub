@@ -34,7 +34,7 @@ export default function FitLog() {
       fallback={
         <>
           <div className="pt-6 pb-6 sm:pt-10 lg:pb-8">{HEADING}</div>
-          <div className="h-[420px] animate-pulse rounded-2xl bg-surface" aria-hidden />
+          <div className="h-[420px] animate-pulse rounded-2xl border border-outline-variant" aria-hidden />
         </>
       }
     >

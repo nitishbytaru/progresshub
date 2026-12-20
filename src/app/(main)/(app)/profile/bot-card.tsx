@@ -6,6 +6,7 @@ import { BellRing, Check, Loader2, PenLine, RefreshCw, Trophy, type LucideIcon }
 import { Button } from "@/components/ui/button";
 import { fmtDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { PanelHead } from "./panel-head";
 
 type Result = { ok: boolean; url?: string; error?: string };
 
@@ -58,21 +59,13 @@ export function BotCard({ id, channel, icon: Icon, doneLabel, link, openUrl, con
 
   return (
     <section aria-labelledby={titleId} className="panel-dark divide-y divide-hairline rounded-2xl">
-      <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex size-7 items-center justify-center rounded-lg bg-primary-soft text-primary" aria-hidden>
-            <Icon className="size-4" />
-          </span>
-          <h2 id={titleId} className="text-sm font-semibold">
-            {channel} bot
-          </h2>
-        </div>
+      <PanelHead id={titleId} title={`${channel} bot`}>
         {link && (
           <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 px-2.5 py-1 font-mono text-xs text-primary">
             <Check className="size-3" strokeWidth={3} aria-hidden /> connected
           </span>
         )}
-      </div>
+      </PanelHead>
 
       {link ? (
         <div className="divide-y divide-hairline">

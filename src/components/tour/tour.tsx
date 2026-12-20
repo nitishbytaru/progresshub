@@ -17,12 +17,13 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 /** How long a new creator uses the app before the tour is offered. */
 const OFFER_AFTER_MS = 10_000;
 
-const STEPS = [
-  { href: "/progress", title: "Log daily", tags: ["once a day"], meaning: "Save your X analytics total once a day.", Demo: LogDemo },
+type Step = { href: string; /** What to point at, when it isn't the page's own tab. */ spot?: string; title: string; tags: string[]; meaning: string; Demo: () => React.ReactNode };
+const STEPS: Step[] = [
+  { href: "/analytics", spot: "log", title: "Log daily", tags: ["once a day"], meaning: "This button saves your X analytics total, once a day.", Demo: LogDemo },
   { href: "/analytics", title: "Spot trends", tags: [], meaning: "Your impressions over time.", Demo: AnalyticsDemo },
   { href: "/leaderboard", title: "Climb ranks", tags: [], meaning: "Every creator racing to 500K.", Demo: LeaderboardDemo },
   { href: "/share", title: "Post on X", tags: [], meaning: "Pick a card and post it to X.", Demo: ShareDemo },
-  { href: "/connect", title: "Use Telegram", tags: [], meaning: "Link Telegram for reminders and logging.", Demo: ConnectDemo },
+  { href: "/profile", title: "Use Telegram", tags: [], meaning: "Link Telegram in your profile for reminders and logging.", Demo: ConnectDemo },
 ];
 
 type Mode = "first" | "replay";
@@ -37,9 +38,9 @@ const readSeen = (key: string) => {
   }
 };
 
-/** The visible nav tab for a route (the sidebar and the phone tab bar each have one). */
-function findTab(href: string): Box | null {
-  for (const el of document.querySelectorAll<HTMLElement>(`[data-tour="${href}"]`)) {
+/** The visible element a step points at: a nav tab (the top bar and the phone tab bar each have one), the account menu or the log button. */
+function findSpot(spot: string): Box | null {
+  for (const el of document.querySelectorAll<HTMLElement>(`[data-tour="${spot}"]`)) {
     const r = el.getBoundingClientRect();
     if (r.width === 0) continue;
     // Pad around the tab, but keep the whole ring on screen for tabs at the viewport's edge.
@@ -72,7 +73,8 @@ export function Tour({ offerFor }: { offerFor: string | null }) {
   const cardRef = useRef<HTMLDivElement>(null);
 
   const active = mode !== null && !(mode === "first" && seen);
-  const current = STEPS[step];
+  const current: Step = STEPS[step];
+  const spot = current.spot ?? current.href;
 
   useEffect(() => {
     const replay = () => {
@@ -129,7 +131,7 @@ export function Tour({ offerFor }: { offerFor: string | null }) {
     const measure = () => {
       setViewport((v) => (v.width === innerWidth && v.height === innerHeight ? v : { width: innerWidth, height: innerHeight }));
       setCardHeight(cardRef.current?.offsetHeight ?? 0);
-      const next = findTab(current.href);
+      const next = findSpot(spot);
       if (next) setBox((b) => (b && b.left === next.left && b.top === next.top && b.width === next.width && b.height === next.height ? b : next));
     };
     const first = setTimeout(measure, 0);
@@ -138,10 +140,12 @@ export function Tour({ offerFor }: { offerFor: string | null }) {
       clearTimeout(first);
       clearInterval(timer);
     };
-  }, [active, current.href]);
+  }, [active, spot]);
 
   useEffect(() => {
     if (!active) return;
+    // The header scrolls away with the page, and some steps point at it.
+    window.scrollTo({ top: 0, behavior: "instant" });
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -184,9 +188,15 @@ export function Tour({ offerFor }: { offerFor: string | null }) {
 
   const spring = reduced ? { duration: 0 } : { type: "spring" as const, stiffness: 260, damping: 30 };
   const desktop = viewport.width >= 1024;
-  const card = desktop
-    ? { left: box.left + box.width + 20, top: Math.min(Math.max(16, box.top + box.height / 2 - cardHeight / 2), viewport.height - cardHeight - 16) }
-    : { left: 16, top: Math.max(12, box.top - cardHeight - 14) };
+  // Something in the top bar gets the card under it; the rest get it beside (computers) or above (phones).
+  const below = box.top < 120 ? { top: box.top + box.height + 14 } : null;
+  const card = below
+    ? { ...below, left: desktop ? Math.min(Math.max(16, box.left + box.width / 2 - 170), viewport.width - 356) : 16 }
+    : desktop
+    ? { left: box.left > viewport.width / 2 ? box.left - 360 : box.left + box.width + 20, top: Math.min(Math.max(16, box.top + box.height / 2 - cardHeight / 2), viewport.height - cardHeight - 16) }
+    : { left: 16, top: box.top - cardHeight - 14 };
+  // Short screens (a phone on its side): keep the whole card, with its buttons, inside the window.
+  card.top = Math.max(12, Math.min(card.top, viewport.height - cardHeight - 12));
 
   return (
     <div className="fixed inset-0 z-[60]">
@@ -225,7 +235,7 @@ export function Tour({ offerFor }: { offerFor: string | null }) {
           <span className="flex items-center gap-1.5" role="img" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
             <BrandMark className="mr-1.5 size-5" />
             {STEPS.map((s, i) => (
-              <span key={s.href} className={cn("h-1.5 rounded-full transition-all", i === step ? "w-5 bg-tour" : i < step ? "w-1.5 bg-foreground" : "w-1.5 bg-surface-highest")} />
+              <span key={s.title} className={cn("h-1.5 rounded-full transition-all", i === step ? "w-5 bg-tour" : i < step ? "w-1.5 bg-foreground" : "w-1.5 bg-surface-highest")} />
             ))}
           </span>
           <button type="button" onClick={close} className="-my-2 -mr-2 h-11 rounded-md px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
@@ -234,7 +244,7 @@ export function Tour({ offerFor }: { offerFor: string | null }) {
         </div>
 
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={current.href} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : 0.18, ease: EASE }}>
+          <motion.div key={current.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : 0.18, ease: EASE }}>
             <div aria-hidden className="mt-3 h-[150px] overflow-hidden rounded-xl border border-hairline">
               <current.Demo />
             </div>
@@ -290,7 +300,7 @@ function TourOffer({ onYes, onSkip, reduced }: { onYes: () => void; onSkip: () =
       role="dialog"
       aria-labelledby="tour-offer-title"
       aria-describedby="tour-offer-meaning"
-      className="fixed inset-x-4 bottom-24 z-[60] rounded-2xl border border-primary/40 bg-background p-4 shadow-[0_16px_40px_#000000cc] sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[320px]"
+      className="fixed inset-x-4 bottom-36 z-[60] rounded-2xl border border-primary/40 bg-background p-4 shadow-[0_16px_40px_#000000cc] sm:inset-x-auto sm:right-6 lg:right-8 lg:bottom-28 sm:w-[320px]"
       initial={reduced ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reduced ? 0 : 0.3, ease: EASE }}
@@ -302,11 +312,11 @@ function TourOffer({ onYes, onSkip, reduced }: { onYes: () => void; onSkip: () =
           Want a quick tour?
         </h2>
         <span className="ml-auto rounded-md border border-hairline px-2 py-0.5 font-mono text-xs text-muted-foreground" aria-hidden>
-          6 steps
+          {STEPS.length} steps
         </span>
       </div>
       <p id="tour-offer-meaning" className="sr-only">
-        A six-step walkthrough of logging, progress, analytics, the leaderboard, sharing and Telegram.
+        A short walkthrough of logging, analytics, the leaderboard, sharing and Telegram.
       </p>
       <div className="mt-4 flex gap-2">
         <Button

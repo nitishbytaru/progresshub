@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Arrival } from "@/components/crossing/arrival";
 import { SiteAnalytics } from "@/components/site-analytics";
 import { TimezoneCookie } from "@/components/shell/timezone-cookie";
 import { Toaster } from "@/components/ui/sonner";
@@ -24,8 +25,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${raceFonts} h-full antialiased`}>
+    <html lang="en" className={`${raceFonts} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full">
+        <Arrival app="x" />
         {children}
         <Toaster />
         <TimezoneCookie />

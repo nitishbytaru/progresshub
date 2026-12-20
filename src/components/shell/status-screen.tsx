@@ -43,7 +43,7 @@ export function StatusScreen({ code, title, message, actions, detail, variant = 
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <header className="border-b border-hairline">
+      <header>
         <div className="mx-auto flex h-16 max-w-[1200px] items-center px-4 sm:px-6">
           <Brand />
         </div>

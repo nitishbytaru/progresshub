@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Plus, ShieldCheck } from "lucide-react";
+import { Check, Loader2, Plus } from "lucide-react";
 import { GoogleLogo } from "@/components/auth/google-logo";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { PanelHead } from "./panel-head";
 
 export type Login = { id: string; provider: string; email: string | null };
 
@@ -70,16 +71,9 @@ export function SignInMethods({ logins, linkError }: Props) {
 
   return (
     <section aria-labelledby="signin-title" className="panel-dark rounded-2xl">
-      <div className="flex items-center gap-2.5 px-5 pt-5 sm:px-6 sm:pt-6">
-        <span className="inline-flex size-7 items-center justify-center rounded-lg bg-primary-soft text-primary" aria-hidden>
-          <ShieldCheck className="size-4" />
-        </span>
-        <h2 id="signin-title" className="text-sm font-semibold">
-          Sign-in methods
-        </h2>
-      </div>
+      <PanelHead id="signin-title" title="Sign-in" />
 
-      <ul className="mt-4 divide-y divide-hairline border-t border-hairline">
+      <ul className="empty:hidden divide-y divide-hairline border-t border-hairline">
         {google.map((g) => (
           <li key={g.id} className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
             <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-hairline text-foreground">

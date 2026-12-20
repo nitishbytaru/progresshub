@@ -68,6 +68,12 @@
   --color-lap-best: var(--lap-best);
   --color-lap-faster: var(--lap-faster);
   --color-lap-slower: var(--lap-slower);
+  --color-distance: var(--distance);
+  --color-distance-dim: var(--distance-dim);
+  --color-days: var(--days);
+  --color-deadline: var(--deadline);
+  --color-rank: var(--rank);
+  --color-coffee: var(--coffee);
   --color-trend-down: var(--trend-down);
   --color-gold: var(--gold);
   --color-trend-up: var(--trend-up);
@@ -153,6 +159,20 @@
   --lap-faster: #2fd06b;
   --lap-slower: #ffd23c;
 
+  /*
+   * Subject colours (user request, 2026-12-20): what a visual is about. Each is the colour of the
+   * share card on the same subject (ACCENTS in src/lib/rich-card.ts), so keep the two in step.
+   * Marks only, never text or buttons. No yellow, green or purple: those say how a day went.
+   */
+  --distance: #4aa3ff; /* how far along the road to 500K */
+  --distance-dim: #377abf; /* the quieter one beside it: 3:1 on the grey track */
+  --days: #ff9f1c; /* days logged, streaks */
+  --deadline: #ff6f61; /* the day picked for 500K */
+  --rank: #2ed3c6; /* your place */
+
+  /* User-approved (2026-12-20): the Buy me a coffee panel on Profile only. */
+  --coffee: #ffdd00;
+
   /* User-approved contrast highlight, for the tutorial only (src/components/tour). */
   --tour-highlight: #ff2e93;
 
@@ -226,7 +246,7 @@
   }
 }
 
-/* The circuit: the white road runs out from the start line, then today's dot lands. */
+/* The circuit: the covered road runs out from the start line, then today's dot lands. */
 @keyframes circuit-run {
   from { stroke-dashoffset: var(--from); }
 }
@@ -295,67 +315,12 @@
   animation: scan 1.5s cubic-bezier(0.65, 0, 0.35, 1) var(--scan-delay, 0ms) infinite both;
 }
 
-/* Race invite: the creator's dot runs out to their spot, "you" waits at the start line. */
-@keyframes race-run {
-  from {
-    left: 0;
-  }
-}
-.animate-race-run {
-  animation: race-run 1.6s var(--ease-out-expo) 0.5s both;
-}
-@keyframes you-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in oklab, var(--foreground) 0%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 6px color-mix(in oklab, var(--foreground) 25%, transparent);
-  }
-}
-.animate-you-pulse {
-  animation: you-pulse 1.8s ease-in-out infinite;
-}
-
-/* Rank ladder: the steps grow up one after another, then #1's crown drops in. */
-@keyframes step-up {
-  from {
-    transform: scaleY(0);
-  }
-}
-.animate-step {
-  transform-origin: bottom;
-  animation: step-up 0.7s var(--ease-out-expo) both;
-}
-@keyframes crown-drop {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -8px) rotate(-14deg);
-  }
-  70% {
-    opacity: 1;
-    transform: translate(-50%, 1px) rotate(6deg);
-  }
-  100% {
-    opacity: 1;
-    transform: translate(-50%, 0) rotate(0);
-  }
-}
-.animate-crown {
-  animation: crown-drop 0.6s var(--ease-out-expo) 0.9s both;
-}
-
-
 @media (prefers-reduced-motion: reduce) {
   .circuit-run,
   .circuit-car,
   .animate-track-fill,
   .rise-in > *,
-  .skeleton-scan::before,
-  .animate-race-run,
-  .animate-you-pulse,
-  .animate-step,
-  .animate-crown {
+  .skeleton-scan::before {
     animation: none;
   }
 }
@@ -493,3 +458,30 @@ main :is(.panel-dark, .card-in):nth-child(12 of .panel-dark, .card-in) { --card-
   }
 }
 
+/* Pit board digits (Daily gains): each card drops over when another week is picked. */
+.flip-card {
+  animation: flip-card 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes flip-card {
+  from {
+    opacity: 0;
+    transform: perspective(200px) rotateX(-85deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flip-card {
+    animation: none;
+  }
+}
+
+/* Buy me a coffee (Profile): pointing at the panel lifts the cup and sets the steam moving. */
+.coffee-cup, .coffee-go { transition: translate 500ms var(--ease-out-expo), rotate 500ms var(--ease-out-expo); }
+.coffee-steam { stroke-dasharray: 60 14; }
+.coffee-card:is(:hover, :focus-visible) .coffee-cup { translate: 0 -14px; rotate: 4deg; }
+.coffee-card:is(:hover, :focus-visible) .coffee-go { translate: 6px 0; }
+.coffee-card:is(:hover, :focus-visible) .coffee-steam { animation: coffee-steam 1.1s linear infinite; }
+@keyframes coffee-steam { to { stroke-dashoffset: -74; } }
+@media (prefers-reduced-motion: reduce) {
+  .coffee-cup, .coffee-go { transition: none; }
+  .coffee-card:is(:hover, :focus-visible) .coffee-steam { animation: none; }
+}

@@ -204,7 +204,7 @@ export function LogHistory({ logs, today, week, unit, goal = null, mode = "edit"
 
 function Stat({ label, value, tag, title }: { label: string; value: React.ReactNode; tag: string; title?: string }) {
   return (
-    <div className="flex flex-col gap-1 px-3 py-2.5" title={title}>
+    <div className="flex flex-col gap-1 px-3 py-2.5 max-[359px]:px-2" title={title}>
       <dt className="text-[0.6875rem] font-bold tracking-[0.12em] text-ink-subtle uppercase">{label}</dt>
       <dd className="flex items-baseline gap-1">
         <span className="font-display text-2xl leading-none font-bold tabular-nums">{value}</span>
@@ -297,7 +297,7 @@ function RecentLadder({ logs, older, today, unit, picked, onPick, dir }: { logs:
                     )}
                   </span>
                   <span className="w-12 text-right font-display text-xl font-bold tabular-nums transition-transform group-hover:-translate-x-0.5">{fmtWeight(l.kg, unit)}</span>
-                  <Pencil className="size-3.5 text-ink-subtle transition-all group-hover:text-ink sm:opacity-0 sm:group-hover:opacity-100" aria-hidden />
+                  <Pencil className="size-3.5 text-ink-subtle transition-all group-hover:text-ink pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover:opacity-100" aria-hidden />
                 </span>
               </button>
             </motion.li>

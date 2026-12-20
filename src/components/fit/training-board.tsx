@@ -127,7 +127,7 @@ export function TrainingBoard({
             Tag muscles when you log a gym day to see your split.
           </p>
         ) : (
-          <ul className="grid grid-cols-3 gap-1">
+          <ul className="@container grid grid-cols-3 gap-1">
             {MUSCLES.map((m) => {
               const stat = s.muscles.find((x) => x.muscle === m)!;
               const on = highlight === m;
@@ -142,7 +142,7 @@ export function TrainingBoard({
                       highlight && !on ? "opacity-45" : ""
                     }`}
                   >
-                    <span className="flex items-center gap-2">
+                    <span className="relative flex items-center gap-2">
                       <span
                         className={`grid size-12 place-items-center rounded-full font-display text-2xl font-bold outline-offset-[3px] ${stat.count30 ? "ring-4 ring-black/30 ring-inset" : ""} transition-[outline-color] group-hover:outline-2 group-hover:outline-ink-subtle ${
                           on
@@ -159,7 +159,7 @@ export function TrainingBoard({
                         {stat.count30}
                       </span>
                       {due.has(m) && (
-                        <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[0.6875rem] font-bold text-ink">
+                        <span className="absolute -top-1.5 left-8 rounded-full bg-primary px-2 py-0.5 text-[0.6875rem] font-bold text-primary-foreground @min-[300px]:static @min-[300px]:bg-primary-soft @min-[300px]:text-ink">
                           due
                         </span>
                       )}

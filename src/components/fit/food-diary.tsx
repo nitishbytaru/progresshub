@@ -92,7 +92,7 @@ export function FoodDiary({
           <FuelPlate totals={totals} targets={targets} />
           {!targets && (
             <p className="rounded-xl border border-dashed border-outline p-3 text-sm text-ink-variant">
-              <Link href="/me" className="font-semibold text-ink underline underline-offset-4">
+              <Link href="/me" className="py-1.5 font-semibold text-ink underline underline-offset-4">
                 Set up your profile
               </Link>{" "}
               to see calorie and protein targets.

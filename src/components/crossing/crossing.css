@@ -1,0 +1,85 @@
+/*
+ * The trip between the X site and fit, the same one the Android app plays (mobile/src/crossing.tsx).
+ * The page being left covers itself (.cross-in); the page being opened is already covered on its first
+ * paint (html[data-arriving]) and clears. Only transforms and opacity move. Colours belong to the scene,
+ * not to either theme, so this is the one place the two palettes meet.
+ */
+.cross { position: fixed; inset: 0; z-index: 100; overflow: hidden; pointer-events: none; }
+.cross-arrival { display: none; }
+html[data-arriving] .cross-arrival { display: block; animation: cross-done 720ms linear both; }
+@keyframes cross-done { from { opacity: 1; } to { opacity: 1; } }
+
+/* To fit: plates slam onto a bar from both ends, heaviest next to the middle. */
+.cross-fit { --n: 6; scale: 1.06; }
+.cross-slab {
+  position: absolute; inset-block: -40px; width: calc(50vw / var(--n) + 1px); border-radius: 5px;
+  background: var(--c); box-shadow: inset 4px 0 rgb(0 0 0 / 0.26), inset -4px 0 rgb(0 0 0 / 0.26);
+  left: calc(50vw + var(--i) * 50vw / var(--n)); --away: calc(50vw + 100%);
+}
+.cross-slab[data-left] { left: calc(50vw - (var(--i) + 1) * 50vw / var(--n)); --away: calc(-50vw - 100%); }
+.cross-bar { position: absolute; inset-inline: 0; top: calc(50% - 9px); height: 18px; background: #9aa3ad; }
+.cross-disc { position: absolute; top: calc(50% - 94px); left: calc(50% - 94px); width: 188px; height: 188px; }
+.cross-in.cross-fit { animation: cross-shake 152ms linear 330ms both; }
+.cross-in .cross-bar { animation: cross-bar 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.cross-in .cross-slab { animation: cross-slab-in 300ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(50ms + var(--i) * 28ms) both; }
+.cross-in .cross-disc { animation: cross-disc-in 260ms cubic-bezier(0.2, 0.9, 0.25, 1) 210ms both; }
+.cross-arrival .cross-slab { animation: cross-slab-out 320ms cubic-bezier(0.7, 0, 0.84, 0) calc(150ms + (var(--n) - 1 - var(--i)) * 22ms) both; }
+.cross-arrival .cross-disc { animation: cross-disc-out 320ms cubic-bezier(0.7, 0, 0.84, 0) 190ms both; }
+.cross-arrival .cross-bar { animation: cross-fade 200ms linear 150ms both; }
+@keyframes cross-shake { 0%, 100% { translate: 0; } 25% { translate: 9px; } 50% { translate: -6px; } 75% { translate: 3px; } }
+@keyframes cross-bar { from { scale: 0 1; } }
+@keyframes cross-slab-in { from { transform: translateX(var(--away)); } }
+@keyframes cross-slab-out { to { transform: translateX(var(--away)); } }
+@keyframes cross-disc-in { from { opacity: 0; transform: scale(2.4) rotate(-120deg); } 20% { opacity: 1; } }
+@keyframes cross-disc-out { 70% { opacity: 1; } to { opacity: 0; transform: scale(0.3) rotate(180deg); } }
+@keyframes cross-fade { to { opacity: 0; } }
+
+/* To X: a chequered flag climbs in columns that ripple, black behind it. */
+.cross-x { --n: 7; --w: calc(100vw / var(--n)); }
+.cross-column {
+  position: absolute; left: calc(var(--i) * var(--w)); width: calc(var(--w) + 1px); top: -50vh; height: 178vh;
+  background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / var(--w) var(--w);
+}
+.cross-column::after { content: ""; position: absolute; inset: 50vh 0 28vh; background: #000; }
+.cross-column:nth-child(n + 8) { display: none; }
+@media (min-width: 768px) {
+  .cross-x { --n: 12; }
+  .cross-column:nth-child(n + 8) { display: block; }
+}
+.cross-mark { position: absolute; inset: 0; display: grid; place-content: center; gap: 22px; }
+.cross-line { width: 232px; height: 12px; overflow: hidden; border-radius: 2px; background: #2b2b2b; }
+.cross-line::after { content: ""; display: block; height: 100%; border-radius: 2px; background: #fff; }
+.cross-in .cross-column { animation: cross-column-in 390ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 156ms / var(--n)) both; }
+.cross-in .cross-mark { animation: cross-mark-in 260ms cubic-bezier(0.16, 1, 0.3, 1) 230ms both; }
+.cross-in .cross-line::after { animation: cross-line 300ms cubic-bezier(0.16, 1, 0.3, 1) 250ms both; }
+.cross-arrival .cross-column { animation: cross-column-out 320ms cubic-bezier(0.7, 0, 0.84, 0) calc(150ms + var(--i) * 132ms / var(--n)) both; }
+.cross-arrival .cross-mark { animation: cross-mark-out 220ms cubic-bezier(0.7, 0, 0.84, 0) 150ms both; }
+@keyframes cross-column-in { from { transform: translateY(150vh); } }
+@keyframes cross-column-out { to { transform: translateY(-130vh); } }
+@keyframes cross-mark-in { from { opacity: 0; transform: translateY(90px); } }
+@keyframes cross-mark-out { to { opacity: 0; transform: translateY(-220px); } }
+@keyframes cross-line { from { transform: translateX(-100%); } }
+
+/* The switch: the open app's word closes sideways while the other app's opens in its place, and the arrows turn over. */
+.app-words { display: inline-grid; grid-template-columns: 1fr 0fr; align-items: baseline; transition: grid-template-columns 320ms cubic-bezier(0.16, 1, 0.3, 1); }
+.app-word { min-width: 0; overflow-x: clip; transition: opacity 200ms ease-out; }
+.app-word:last-child { opacity: 0; }
+.app-swap { transition: border-color 200ms ease-out; }
+.app-swap svg { transition: rotate 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.app-switch:is([data-leaving], :focus-visible) .app-words { grid-template-columns: 0fr 1fr; }
+.app-switch:is([data-leaving], :focus-visible) .app-word { opacity: 0; }
+.app-switch:is([data-leaving], :focus-visible) .app-word:last-child { opacity: 1; }
+.app-switch:is([data-leaving], :focus-visible) .app-swap { border-color: currentColor; }
+.app-switch:is([data-leaving], :focus-visible) .app-swap svg { rotate: 180deg; }
+@media (hover: hover) {
+  .app-switch:hover .app-words { grid-template-columns: 0fr 1fr; }
+  .app-switch:hover .app-word { opacity: 0; }
+  .app-switch:hover .app-word:last-child { opacity: 1; }
+  .app-switch:hover .app-swap { border-color: currentColor; }
+  .app-switch:hover .app-swap svg { rotate: 180deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-words, .app-word, .app-swap, .app-swap svg { transition: none; }
+  html[data-arriving] .cross-arrival { display: none; }
+}

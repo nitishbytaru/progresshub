@@ -5,7 +5,7 @@ import Link from "next/link";
 import { RotateCcw } from "lucide-react";
 import { StatusScreen, statusAction } from "@/components/shell/status-screen";
 
-/** Errors inside the app: keeps the sidebar and bottom nav so the creator can move on. */
+/** Errors inside the app: keeps the top bar and phone tabs so the creator can move on. */
 export default function AppError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => console.error(error), [error]);
   const digest = error instanceof Error && "digest" in error ? String(error.digest) : null;
