@@ -11,13 +11,13 @@ const entries = Array.from({ length: 42 }, (_, i) => {
   total += GAINS[(i * 7) % GAINS.length];
   return { entry_date: addDays(today, i - 41), total };
 });
-const racer = (user_id: string, handle: string, display_name: string, sum: number, pace7: number, streak: number) => ({ user_id, handle, display_name, total: sum, pace7, streak, last_logged_on: today });
+const racer = (user_id: string, handle: string, display_name: string, sum: number, pace7: number, streak: number) => ({ user_id, handle, display_name, avatar_url: null, total: sum, pace7, streak, last_logged_on: today });
 const SPLIT = [['chest', 'triceps'], ['back', 'biceps'], [], ['legs'], ['shoulders', 'chest'], ['back', 'triceps'], []];
 const set = (id: string, exercise_key: string, muscle: string, set_no: number, reps: number, weight_kg: number) => ({ id, exercise_key, muscle, set_no, reps, weight_kg });
 const food = (id: string, meal: string, name: string, serving_label: string, servings: number, kcal: number, protein_g: number) => ({ id, meal, name, serving_label, servings, kcal, protein_g, carbs_g: 0, fat_g: 0 });
 
 const TABLES: Record<string, unknown[]> = {
-  profiles: [{ handle: 'sample_creator', display_name: 'Sample Creator', is_public: true }],
+  profiles: [{ handle: 'sample_creator', display_name: 'Sample Creator', avatar_url: null, is_public: true }],
   progress_entries: entries,
   leaderboard: [
     racer('a', 'sample_one', 'Sample One', 418200, 7900, 63),

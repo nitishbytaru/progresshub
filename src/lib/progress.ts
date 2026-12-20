@@ -155,3 +155,15 @@ export function targetPlan(total: number, from: string, target: string) {
   const days = Math.max(1, daysBetween(from, target));
   return { remaining, days, perDay: remaining / days };
 }
+
+/** The creators racing nearest someone on a board sorted by total: closest places first, then shown top-down. */
+export function nearestRacers<T extends { user_id: string }>(board: T[], userId: string, limit = 8): T[] {
+  const me = board.findIndex((r) => r.user_id === userId);
+  return board
+    .map((r, i) => ({ r, i, gap: me < 0 ? i : Math.abs(i - me) }))
+    .filter(({ r }) => r.user_id !== userId)
+    .sort((x, y) => x.gap - y.gap)
+    .slice(0, limit)
+    .sort((x, y) => x.i - y.i)
+    .map(({ r }) => r);
+}

@@ -1,18 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Image, Linking, Share, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Alert, FlatList, Linking, Share, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Flag } from '../icons';
 import { saveEntryFor } from '../../../src/lib/entries';
 import { fmt, fmtAgo, fmtCompact, fmtDate, fmtDateShort, fmtPct, fmtSigned } from '../../../src/lib/format';
-import { GOAL, addDays, daysBetween, forecast, isActive, laps, milestones, paceOver, streak, withDeltas, type DayRow, type Entry } from '../../../src/lib/progress';
+import { GOAL, MAX_TARGET_YEARS, addDays, daysBetween, forecast, isActive, laps, milestones, nearestRacers, paceOver, pickTarget, streak, withDeltas, type DayRow, type Entry } from '../../../src/lib/progress';
+import { buildRichCard } from '../../../src/lib/rich-card';
+import { SHARE_KINDS, buildShareCard, reachedMilestones, type ShareCard as ShareCardData, type ShareData } from '../../../src/lib/share-cards';
 import { DELETE_CONFIRM_WORD, parseImpressions, validateDisplayName, validateHandle } from '../../../src/lib/validation';
+import { MonthPicker } from '../calendar';
 import { Circuit } from '../circuit';
+import { DailyGains } from '../daily-gains';
 import { linkTelegram } from '../api';
 import { useUid } from '../auth';
 import { OFFLINE, localToday, must, report, signOut, useLoad } from '../data';
 import { API_URL } from '../env';
+import { ShareCard } from '../share-card';
 import { supabase } from '../supabase';
 import { DANGER, LAP, PODIUM, useTheme } from '../theme';
 import { Bar, Btn, COLUMN, Card, DayPicker, Field, H, IconBtn, LAP_NAMES, LapKey, LineChart, Muted, Notice, Num, Pick, Rule, Screen, Stat, Txt, usePull, type Note } from '../ui';
@@ -147,10 +152,8 @@ export function ProgressScreen() {
 }
 
 export function AnalyticsScreen() {
-  const t = useTheme();
   const today = localToday();
   const { data, stale, reload } = useLoad('rows', loadRows);
-  const { fontScale } = useWindowDimensions();
   const [span, setSpan] = useState<'7' | '28'>('7');
   const rows = data ?? [];
   const last = rows.at(-1);
@@ -172,9 +175,6 @@ export function AnalyticsScreen() {
   // The dashed line runs a fixed way ahead so a far-off date doesn't flatten the real line.
   const ahead = Math.min(eta?.daysLeft ?? 0, Math.max(14, x(last.date)));
   const next = milestones(rows, pace).find(m => !m.reachedOn);
-  const recent = rows.filter(r => r.delta !== null).slice(-14);
-  const best = Math.max(1, ...recent.map(r => r.delta ?? 0));
-  const lap = laps(rows);
   const logged30 = rows.filter(r => daysBetween(r.date, today) < 30).length;
 
   return (
@@ -203,17 +203,8 @@ export function AnalyticsScreen() {
         ) : null}
       </Card>
       <Card>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 }}>
-          <H>Daily gains</H>
-          <LapKey />
-        </View>
-        {recent.reverse().map(r => (
-          <View key={r.date} accessible accessibilityLabel={`${fmtDateShort(r.date)}, ${fmtSigned(r.delta ?? 0)}, ${LAP_NAMES[lap.get(r.date)!]}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Muted style={{ width: 54 * fontScale }}>{fmtDateShort(r.date)}</Muted>
-            <View style={{ flex: 1 }}><Bar height={10} color={lapColor(lap, r.date, t.muted)} pct={((r.delta ?? 0) / best) * 100} /></View>
-            <View style={{ width: 76 * fontScale, alignItems: 'flex-end' }}><Num size={20}>{fmtSigned(r.delta ?? 0)}</Num></View>
-          </View>
-        ))}
+        <H>Daily gains</H>
+        <DailyGains rows={rows} today={today} />
       </Card>
     </Screen>
   );
@@ -319,37 +310,151 @@ export function LeaderboardScreen() {
   );
 }
 
-const loadProfile = async (uid: string) => must(await supabase.from('profiles').select('handle, display_name, is_public').eq('id', uid).single()) as { handle: string | null; display_name: string; is_public: boolean };
+const loadProfile = async (uid: string) => must(await supabase.from('profiles').select('handle, display_name, avatar_url, is_public').eq('id', uid).single()) as { handle: string | null; display_name: string; avatar_url: string | null; is_public: boolean };
+
+type Racing = { user_id: string; handle: string; avatar_url: string | null; total: number };
+/** Creators still racing, closest to 500K first. Same rule as the Ranks tab. */
+const loadBoard = async (today: string): Promise<Racing[]> =>
+  (must(await supabase.from('leaderboard').select('user_id, handle, avatar_url, total, last_logged_on').order('total', { ascending: false }).limit(500)) ?? [])
+    .map(r => ({ ...r, total: Number(r.total) }))
+    .filter(r => r.total < GOAL && isActive(r.last_logged_on, today));
 
 export function ShareScreen() {
-  const t = useTheme();
   const navigation = useNavigation<any>();
-  const { data, stale } = useLoad('share', async uid => ({ profile: await loadProfile(uid), rows: await loadRows(uid) }));
-  const [noCard, setNoCard] = useState(false);
+  const today = localToday();
+  const { uid, data, stale, reload } = useLoad('share', async id => {
+    const [profile, rows, board] = await Promise.all([loadProfile(id), loadRows(id), loadBoard(today)]);
+    return { profile, rows, board };
+  });
+  // `cache:` keys are forgotten on sign-out, so the next account never sees this one's date.
+  const targetKey = `cache:${uid}:target`;
+  const [saved, setSaved] = useState<string>();
+  const [milestone, setMilestone] = useState<number>();
+  useEffect(() => {
+    AsyncStorage.getItem(targetKey).then(v => setSaved(v ?? undefined)).catch(() => undefined);
+  }, [targetKey]);
+
   const last = data?.rows.at(-1);
   const handle = data?.profile.handle;
   if (!data || !last || !handle || !data.profile.is_public) {
     return (
-      <Screen>
+      <Screen onRefresh={reload}>
         <Offline stale={stale} />
         <Card>
-          <H>{!data ? 'Loading your card' : last ? 'Your profile is private' : 'Log a day first'}</H>
-          <Muted>{!data ? 'One moment.' : last ? 'Cards link to your public page, so sharing needs a public profile.' : 'Your card is made from your latest total.'}</Muted>
+          <H>{!data ? 'Loading your cards' : last ? 'Your profile is private' : 'Log a day first'}</H>
+          <Muted>{!data ? 'One moment.' : last ? 'Cards link to your public page, so sharing needs a public profile.' : 'Your cards are made from your latest total.'}</Muted>
           {data && last ? <Btn kind="outline" label="Open Profile" onPress={() => navigation.navigate('Profile')} /> : null}
         </Card>
       </Screen>
     );
   }
-  const url = `${API_URL}/u/${handle}`;
-  const text = `${fmt(last.total)} of 500,000 impressions on X. ${fmtPct((last.total / GOAL) * 100)} of the way there.`;
+
+  const { rows, board, profile } = data;
+  const place = board.findIndex(r => r.user_id === uid);
+  const share: ShareData = {
+    handle,
+    rows,
+    latest: last,
+    streak: streak(rows, today),
+    rank: place < 0 ? null : { rank: place + 1, of: board.length },
+    eta: forecast(last.total, paceOver(rows, 7), last.date),
+    today,
+    avatarUrl: profile.avatar_url,
+    racers: nearestRacers(board, uid).map(r => ({ handle: r.handle, avatarUrl: r.avatar_url })),
+    racing: board.length,
+  };
+  const target = pickTarget(saved, last.date, today);
+  const passed = reachedMilestones(rows);
+  const pickDate = (day: string) => {
+    setSaved(day);
+    AsyncStorage.setItem(targetKey, day).catch(() => undefined);
+  };
+
   return (
-    <Screen>
+    <Screen onRefresh={reload}>
       <Offline stale={stale} />
-      {noCard ? null : <Image onError={() => setNoCard(true)} accessibilityLabel={`Your progress card: ${text}`} source={{ uri: `${url}/card?v=${last.date}-${last.total}` }} style={{ width: '100%', aspectRatio: 1200 / 630, borderRadius: t.radius, borderWidth: 1, borderColor: t.line, backgroundColor: t.track }} resizeMode="cover" />}
-      <Txt>{text}</Txt>
-      <Btn label="Post on X" onPress={() => Linking.openURL(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`)} />
-      <Btn kind="outline" label="Share another way" onPress={() => Share.share({ message: `${text} ${url}` })} />
+      {SHARE_KINDS.map(kind => {
+        const card = buildShareCard(kind, share, { target, milestone });
+        return (
+          <ShareTile key={kind} card={card} data={share}>
+            {kind === 'target' && card.available ? <TargetDate value={target} min={addDays(today > last.date ? today : last.date, 1)} max={addDays(last.date, MAX_TARGET_YEARS * 365)} onPick={pickDate} /> : null}
+            {kind === 'milestone' && passed.length > 1 ? (
+              <Pick label="Milestone to share" options={[...passed].reverse().map(m => ({ value: String(m.target), label: fmtCompact(m.target) }))} isOn={v => Number(v) === (milestone ?? passed[passed.length - 1].target)} onPick={v => setMilestone(Number(v))} />
+            ) : null}
+          </ShareTile>
+        );
+      })}
     </Screen>
+  );
+}
+
+function TargetDate({ value, min, max, onPick }: { value: string; min: string; max: string; onPick: (day: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Btn kind="outline" label={open ? 'Keep this date' : `Change date: ${fmtDate(value)}`} onPress={() => setOpen(!open)} />
+      {open ? <MonthPicker value={value} min={min} max={max} onPick={d => { onPick(d); setOpen(false); }} /> : null}
+    </>
+  );
+}
+
+const SITE = API_URL.replace(/^https?:\/\//, '');
+
+/** One card, its Share button, and the post text to choose and edit once Share is pressed. */
+function ShareTile({ card, data, children }: { card: ShareCardData; data: ShareData; children?: React.ReactNode }) {
+  const t = useTheme();
+  const rich = buildRichCard(card, data, SITE);
+  const [open, setOpen] = useState(false);
+  if (!rich) {
+    return (
+      <Card>
+        <H>{card.name}</H>
+        <Muted>{`Locked: ${card.lock}`}</Muted>
+      </Card>
+    );
+  }
+  return (
+    <View style={{ borderWidth: 1, borderColor: t.line, borderRadius: t.radius + 4, overflow: 'hidden' }}>
+      <ShareCard p={rich} label={card.title} />
+      <View style={{ padding: 16, gap: 12, borderTopWidth: 1, borderTopColor: t.line }}>
+        {children}
+        {open ? (
+          <>
+            {/* Keyed by its link, so a new date or milestone brings fresh post text. */}
+            <PostBox key={card.sharePath} hooks={card.hooks} url={`${API_URL}${card.sharePath}`} />
+            <Btn kind="outline" label="Close" onPress={() => setOpen(false)} />
+          </>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <H>{card.name}</H>
+            <Btn kind="outline" label="Share" accessibilityLabel={`Share your ${card.name.toLowerCase()}`} onPress={() => setOpen(true)} />
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** The post text: three hooks to switch between, editable, then out to X. */
+function PostBox({ hooks, url }: { hooks: string[]; url: string }) {
+  const t = useTheme();
+  // Each hook keeps its own edits, so switching never loses what was typed.
+  const [drafts, setDrafts] = useState(hooks);
+  const [picked, setPicked] = useState(0);
+  const text = drafts[picked];
+  // X counts every link as 23 characters, plus the space before it.
+  const length = text.length + 24;
+  return (
+    <>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <H>Post text</H>
+        <Btn kind="outline" label={`Another hook  ${picked + 1}/${drafts.length}`} onPress={() => setPicked((picked + 1) % drafts.length)} />
+      </View>
+      <TextInput accessibilityLabel="Post text" multiline value={text} onChangeText={v => setDrafts(drafts.map((d, i) => (i === picked ? v : d)))} selectionColor={t.accent} cursorColor={t.accent} style={{ minHeight: 150, textAlignVertical: 'top', borderWidth: 1, borderColor: t.line, borderRadius: t.radius, padding: 14, color: t.text, fontFamily: t.body, fontSize: 16, lineHeight: 23 }} />
+      <Muted style={{ fontSize: 13 }}>{length > 280 ? `${length - 280} characters too long for X` : `${length}/280 with the link`}</Muted>
+      <Btn label="Post on X" disabled={length > 280 || !text.trim()} onPress={() => Linking.openURL(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`)} />
+      <Btn kind="outline" label="Share another way" onPress={() => Share.share({ message: `${text}\n${url}` })} />
+    </>
   );
 }
 

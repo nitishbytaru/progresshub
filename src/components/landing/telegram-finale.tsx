@@ -6,15 +6,28 @@ import { Check } from "lucide-react";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-/** The finish: the rings expand once as the 500K number lands. */
+const SQUARE = 14;
+/** Two rows of chequered flag across the page. */
+const Chequers = () => (
+  <svg aria-hidden className="absolute inset-x-0 top-0 w-full" height={SQUARE * 2}>
+    <pattern id="finish-chequers" width={SQUARE * 2} height={SQUARE * 2} patternUnits="userSpaceOnUse">
+      <path d={`M0 0h${SQUARE * 2}v${SQUARE * 2}H0z`} fill="var(--foreground)" />
+      <path d={`M0 0h${SQUARE}v${SQUARE}H0zM${SQUARE} ${SQUARE}h${SQUARE}v${SQUARE}H${SQUARE}z`} fill="var(--background)" />
+    </pattern>
+    <rect width="100%" height="100%" fill="url(#finish-chequers)" />
+  </svg>
+);
+
+/** The finish: a chequered line, then solid purple. The rings expand once as the 500K number lands. */
 export function FinishMark() {
   return (
-    <div className="relative flex justify-center py-6">
+    <div className="relative flex justify-center overflow-hidden bg-lap-best pt-20 pb-14 sm:pt-24 sm:pb-16">
+      <Chequers />
       {[0, 0.18, 0.36].map((delay) => (
         <motion.span
           key={delay}
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-1/2 size-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-primary"
+          className="pointer-events-none absolute top-1/2 left-1/2 size-40 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background"
           initial={{ opacity: 0, scale: 0.4 }}
           whileInView={{ opacity: [0, 0.8, 0], scale: [0.4, 3.4] }}
           viewport={{ once: true, margin: "0px 0px -25% 0px" }}
@@ -23,7 +36,7 @@ export function FinishMark() {
       ))}
       <motion.p
         data-reveal
-        className="relative font-mono text-7xl font-semibold tracking-[-0.04em] text-primary tabular-nums sm:text-8xl"
+        className="relative font-race text-8xl leading-none font-extrabold text-background tabular-nums sm:text-[10rem]"
         initial={{ opacity: 0, scale: 0.7 }}
         whileInView={{ opacity: 1, scale: 1 }}
         viewport={{ once: true, margin: "0px 0px -25% 0px" }}
@@ -78,7 +91,7 @@ export function PhoneChat() {
         <Bot>
           Save <b>28,400</b> for today?
           <span className="mt-1.5 block text-muted-foreground">
-            That&apos;s <b className="text-foreground">+1,200</b> since yesterday.
+            That&apos;s <b className="text-lap-faster">+1,200</b> since yesterday.
           </span>
           <span className="mt-2.5 grid grid-cols-2 gap-1.5 text-xs font-semibold">
             <span className="rounded-lg bg-foreground py-1.5 text-center text-background">Save</span>
@@ -88,10 +101,10 @@ export function PhoneChat() {
 
         <Bot>
           <span className="flex items-center gap-1.5 font-semibold">
-            <Check className="size-3.5 text-primary" strokeWidth={3} aria-hidden /> Logged <span className="font-mono tabular-nums">28,400</span>
+            <Check className="size-3.5 text-lap-faster" strokeWidth={3} aria-hidden /> Logged <span className="font-mono tabular-nums">28,400</span>
           </span>
           <span className="mt-1.5 block font-mono text-xs text-muted-foreground">
-            <span aria-hidden className="mr-2 inline-block h-1.5 w-20 overflow-hidden rounded-full bg-surface-highest align-middle"><span className="block h-full w-[5.7%] bg-primary" /></span>5.7% of 500K
+            <span aria-hidden className="mr-2 inline-block h-1.5 w-20 overflow-hidden rounded-full bg-surface-highest align-middle"><span className="block h-full w-[5.7%] bg-lap-slower" /></span>5.7% of 500K
           </span>
         </Bot>
       </motion.div>

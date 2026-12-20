@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import { cache } from "react";
 import { SUPABASE_KEY, SUPABASE_URL } from "./supabase/env";
-import { activeCutoff, forecast, GOAL, paceOver, streak, withDeltas, type Entry } from "./progress";
+import { activeCutoff, forecast, GOAL, nearestRacers, paceOver, streak, withDeltas, type Entry } from "./progress";
 
 /** Cookie-less client: reads only what the database already exposes to everyone (public profiles). */
 const anon = () =>
@@ -67,14 +67,7 @@ export const getRacers = cache(async (userId: string, limit = 8) => {
     .order("total", { ascending: false })
     .limit(500);
   const board = (data ?? []) as { user_id: string; handle: string; avatar_url: string | null; total: number }[];
-  const me = board.findIndex((r) => r.user_id === userId);
-  const racers = board
-    .map((r, i) => ({ r, i, gap: me < 0 ? i : Math.abs(i - me) }))
-    .filter(({ r }) => r.user_id !== userId)
-    .sort((x, y) => x.gap - y.gap)
-    .slice(0, limit)
-    .sort((x, y) => x.i - y.i)
-    .map(({ r }) => ({ handle: r.handle, avatarUrl: r.avatar_url }));
+  const racers = nearestRacers(board, userId, limit).map((r) => ({ handle: r.handle, avatarUrl: r.avatar_url }));
   return { racers, racing: board.length };
 });
 

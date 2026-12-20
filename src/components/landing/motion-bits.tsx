@@ -38,7 +38,7 @@ export function Reveal({ children, delay = 0, className }: { children: ReactNode
   );
 }
 
-type ShotProps = { name: "progress" | "leaderboard"; alt: string; priority?: boolean; cropClass?: string };
+type ShotProps = { name: "progress" | "analytics" | "leaderboard"; alt: string; priority?: boolean; cropClass?: string };
 
 /** A real app screenshot in a flat browser frame; the phone capture replaces it on small screens. */
 export function ScreenFrame({ name, alt, priority, cropClass }: ShotProps) {
@@ -51,9 +51,9 @@ export function ScreenFrame({ name, alt, priority, cropClass }: ShotProps) {
         <BrandMark className="ml-3 size-4" />
         <span className="ml-0.5 font-mono text-xs text-subtle">progresshub</span>
       </div>
-      <Image src={`/landing/race-${name}-mobile.png`} alt={alt} width={780} height={1688} priority={priority} sizes="100vw" className="block h-auto w-full md:hidden" />
+      <Image src={`/landing/raceday-${name}-mobile.png`} alt={alt} width={780} height={1688} priority={priority} sizes="100vw" className="block h-auto w-full md:hidden" />
       <div className={cn("hidden overflow-hidden md:block", cropClass)}>
-        <Image src={`/landing/race-${name}.png`} alt={alt} width={2880} height={1800} priority={priority} sizes="(min-width: 1280px) 1100px, 90vw" className="block h-auto w-full" />
+        <Image src={`/landing/raceday-${name}.png`} alt={alt} width={2880} height={1800} priority={priority} sizes="(min-width: 1280px) 1100px, 90vw" className="block h-auto w-full" />
       </div>
     </figure>
   );
@@ -138,12 +138,12 @@ export function TypedLog() {
       <div className="flex items-center justify-between gap-3" aria-hidden>
         <span className="font-mono text-3xl font-semibold tracking-[-0.03em] tabular-nums">
           {TYPED.slice(0, typed)}
-          {!done && <span className="ml-0.5 inline-block h-7 w-0.5 translate-y-1 animate-pulse bg-primary" />}
+          {!done && <span className="ml-0.5 inline-block h-7 w-0.5 translate-y-1 animate-pulse bg-lap-slower" />}
         </span>
         <motion.span
           animate={{ opacity: done ? 1 : 0, scale: done ? 1 : 0.8 }}
           transition={{ duration: 0.35, ease: EASE }}
-          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground"
+          className="rounded-lg bg-lap-faster px-3 py-1.5 text-sm font-semibold text-background"
         >
           Saved
         </motion.span>
