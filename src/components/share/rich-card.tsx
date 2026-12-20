@@ -2,23 +2,19 @@
  * The 1200×630 share card: one bright number, everything else quiet. Plain flexbox + inline styles so the exact same markup renders
  * as the static PNG X shows (next/og) and as the animated card in the app. With `animated`, the
  * pieces get `rc-*` classes (keyframes in globals.css) that build the card up and loop, like a GIF.
- * Race Day: black canvas, a chequered finish line at the end of the bar. Only a day's gain takes a timing colour.
+ * Race Day: black canvas, a chequered finish line at the end of the bar. Each card has its own colour on the hero and visual (lib/rich-card.ts).
  */
 import type { CSSProperties, ReactNode } from "react";
 import type { RichCardProps } from "@/lib/rich-card";
 
 const C = {
   black: "#000000",
-  white: "#ffffff",
   text: "#ffffffbf",
   subtle: "#ffffff8c",
   line: "#ffffff1f",
   fill: "#ffffffb3",
   track: "#2b2b2b",
 } as const;
-
-/** The timing colours (DESIGN.md), spelled out because next/og can't read CSS variables. */
-const LAP = { best: "#bd72ff", faster: "#2fd06b", slower: "#ffd23c" } as const;
 
 export type RichFonts = { sans: string; mono: string; race: string };
 export const OG_FONTS: RichFonts = { sans: "Saira", mono: "Saira Semi Condensed", race: "Saira Condensed" };
@@ -67,7 +63,7 @@ function Avatar({ src, name, size }: { src: string | null; name: string; size: n
   );
 }
 
-function Visual({ v, f, animated, accent }: { v: RichCardProps["visual"]; f: RichFonts; animated: boolean; accent?: string }) {
+function Visual({ v, f, animated, accent }: { v: RichCardProps["visual"]; f: RichFonts; animated: boolean; accent: string }) {
   if (!v) return null;
   const label = { fontFamily: f.mono, fontSize: 25, color: C.subtle };
 
@@ -83,7 +79,7 @@ function Visual({ v, f, animated, accent }: { v: RichCardProps["visual"]; f: Ric
               flex: 1,
               height: 26,
               borderRadius: 6,
-              background: d.logged ? C.fill : C.track,
+              background: d.logged ? accent : C.track,
               ...(animated && d.logged ? { animationDelay: `${700 + i * 70}ms` } : {}),
             }}
           />
@@ -111,7 +107,7 @@ function Visual({ v, f, animated, accent }: { v: RichCardProps["visual"]; f: Ric
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {bar(v.pct, C.fill, 650)}
+          {bar(v.pct, accent, 650)}
           <Finish />
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", ...label }}>
@@ -126,7 +122,7 @@ function Visual({ v, f, animated, accent }: { v: RichCardProps["visual"]; f: Ric
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {[
-        { ...v.a, color: accent ?? C.fill },
+        { ...v.a, color: accent },
         { ...v.b, color: "#ffffff66" },
       ].map((row, i) => (
         <div key={row.label} style={{ display: "flex", alignItems: "center", gap: 18, ...label }}>
@@ -143,7 +139,6 @@ function Visual({ v, f, animated, accent }: { v: RichCardProps["visual"]; f: Ric
 
 export function RichCard({ p, fonts = OG_FONTS, animated = false }: { p: RichCardProps; fonts?: RichFonts; animated?: boolean }) {
   const f = fonts;
-  const accent = p.tone && LAP[p.tone];
   const cls = (name: string) => (animated ? name : undefined);
   const delay = (ms: number): CSSProperties => (animated ? { animationDelay: `${ms}ms` } : {});
 
@@ -177,14 +172,14 @@ export function RichCard({ p, fonts = OG_FONTS, animated = false }: { p: RichCar
       <Box style={{ alignItems: "flex-end", gap: 24, marginBottom: 14 }}>
         <span
           className={cls("rc-hero")}
-          style={{ fontFamily: f.race, fontSize: 180, fontWeight: 800, lineHeight: 0.8, color: accent ?? C.white, ...delay(150) }}
+          style={{ fontFamily: f.race, fontSize: 180, fontWeight: 800, lineHeight: 0.8, color: p.accent, ...delay(150) }}
         >
           {p.hero}
         </span>
         <span style={{ fontSize: 30, fontWeight: 500, lineHeight: 1.2, maxWidth: 420 }}>{p.heroUnit}</span>
       </Box>
 
-      <Visual v={p.visual} f={f} animated={animated} accent={accent} />
+      <Visual v={p.visual} f={f} animated={animated} accent={p.accent} />
 
       {/* One quiet row of numbers */}
       <Box style={{ justifyContent: "space-between" }}>
