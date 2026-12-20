@@ -9,6 +9,7 @@ const NAME: Record<App, string> = { x: "X", fit: "FIT" };
 
 type Props = {
   on: App;
+  /** On X, the way into Fit. On Fit, the X site: the switch opens its app, not the landing page at its main address. */
   href: string;
   className?: string;
   /** Type for the app's word: each app has its own display face. */
@@ -27,7 +28,7 @@ export function AppSwitch({ on, href, className, wordClassName, children }: Prop
   return (
     <CrossLink
       to={to}
-      href={href}
+      href={on === "fit" ? `${href.replace(/\/$/, "")}/analytics` : href}
       aria-label={`progresshub ${NAME[on]}. ${label}`}
       title={label}
       data-tour="switch"

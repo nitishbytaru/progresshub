@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Circuit } from "@/components/progress/circuit";
 import { BrandMark } from "@/components/shell/brand";
+import { useSignedIn } from "@/lib/use-signed-in";
 
 const LIVE = { x: "https://x.progresshub.space", fit: "https://fit.progresshub.space" };
 
@@ -39,7 +40,9 @@ export default function HubPage() {
       setTo({ x: `http://x.localhost:${port}`, fit: `http://fit.localhost:${port}` });
     }
   }, []);
-  const { x, fit } = to;
+  const { fit } = to;
+  // Signed in, the X door opens the app; its main address is the landing page.
+  const x = `${to.x}${useSignedIn() ? "/analytics" : "/"}`;
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-2">

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { appHome } from "@/lib/hosts";
 import { requestOrigin } from "@/lib/origin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -8,7 +9,8 @@ export async function GET(request: NextRequest) {
   const origin = requestOrigin(request);
   // `next` comes from the auth_next cookie (set before leaving), or a legacy ?next= param.
   const rawNext = searchParams.get("next") ?? decodeURIComponent(request.cookies.get("auth_next")?.value ?? "/");
-  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
+  const home = appHome(new URL(origin).host);
+  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") && rawNext !== "/" ? rawNext : home;
 
   const code = searchParams.get("code");
   let error: string | null = searchParams.get("error_description");

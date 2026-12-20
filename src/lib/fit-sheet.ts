@@ -5,7 +5,7 @@ import { KG_PER_LB, fromKg, type Muscle, type Unit } from "./fit-units";
 /** One set. `kg` is the exact stored weight while its text is untouched, so units never drift. */
 export type Row = { id: string; reps: string; weight: string; kg?: number; done: boolean };
 export type Block = { key: string; rows: Row[] };
-export type Draft = { at: number; weight: string; weightTouched: boolean; unit: Unit; gym: boolean | null; muscles: Muscle[]; blocks: Block[] | null; removed: string[] };
+export type Draft = { at: number; weight: string; weightTouched: boolean; weighed?: boolean; unit: Unit; gym: boolean | null; muscles: Muscle[]; blocks: Block[] | null; removed: string[] };
 
 /** "20", "22.5": no trailing zero, as lifters write it. */
 export const numText = (kg: number, unit: Unit) => String(Math.round(fromKg(kg, unit) * 10) / 10);

@@ -11,6 +11,30 @@ Track your X impressions toward 500K, and your training, weight and food. One ac
 
 Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on Vercel. `src/proxy.ts` sends each address to its product and checks sign-in.
 
+## What changed last (December 2026)
+
+**X impressions**
+- The landing page is at the main address for everyone. Signed in, it shows "My race" and no log in or sign up; the app itself opens on `/analytics`. `/welcome` redirects to `/`.
+- Race Day redesign of the landing page, analytics, leaderboard, profile, public creator pages, tutorial and the progress share card.
+- Daily progress is a window opened from a button on every page, not a page of its own.
+
+**Fit**
+- Pure black background, a redesigned Me page, and logging in a window opened from a button on every page.
+- Logging is four steps with Dumbo: Gym, Weight (a moving scale), Muscles, Sets. Last time's numbers are filled in, a past workout can be repeated, and the bars along the top show what has been entered.
+- Abs and Arms added, with new exercises. The weight trend card is gone from Home.
+
+**Both**
+- The logo switches between the two products, with an animated crossing.
+
+## To do
+
+- [ ] Check the live site after the December 2026 release: sign in, sign out, the Back button after signing in, logging a workout, and the menus on a phone. The full test run was skipped for that release; Safari, Firefox and real phones were not tested.
+- [ ] Fit logging: "Say it or paste it". Paste or speak a workout, AI fills in the sets, and the user reviews them before saving.
+- [ ] Bring the website changes to the Android app, then release it. List in [`mobile/RELEASE.md`](mobile/RELEASE.md).
+- [ ] Fix the lint error in `src/app/(hub)/hub/page.tsx` (state set inside an effect) and the React hydration warning (#418) on Fit pages when reduced motion is on.
+
+Ideas, not decided: the other five X share cards in the Race Day look, a Fit landing page for signed-in visitors, saving the 500K deadline to the account instead of the browser, and brighter outlines in Fit.
+
 ## Run the website
 
 Put your Supabase project's values in `.env.local`:

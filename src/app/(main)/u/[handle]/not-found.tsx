@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StartLink } from "@/components/shell/home-link";
 import { statusAction } from "@/components/shell/status-screen";
 import { PublicHeader } from "./public-header";
 
@@ -18,9 +19,7 @@ export default function CreatorNotFound() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/login" className={statusAction.primary}>
-            Track your own
-          </Link>
+          <StartLink className={statusAction.primary} />
           <Link href="/leaderboard" className={statusAction.secondary}>
             Browse creators
           </Link>

@@ -100,6 +100,7 @@ export function ExercisePicker({
               maxLength={60}
               autoComplete="off"
               enterKeyHint="search"
+              onFocus={(e) => e.currentTarget.select()}
               placeholder="Search exercises"
               onChange={(e) => {
                 setQ(e.target.value);

@@ -9,7 +9,7 @@ import { GoogleLogo } from "@/components/auth/google-logo";
 /** Google is the only way in: every creator is a real, verified Google account. */
 export function AuthForm() {
   const params = useSearchParams();
-  const next = params.get("next") ?? "/";
+  const next = params.get("next") ?? "/analytics";
   const linkError = params.get("error");
   const justDeleted = params.get("deleted") === "1";
   const [pending, setPending] = useState(false);

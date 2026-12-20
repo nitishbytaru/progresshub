@@ -22,7 +22,7 @@ Supabase Row Level Security stays the permission check. The app uses the anon ke
 
 Google sign-in uses Google's account picker inside the app and hands its token to Supabase; no browser opens. Google Cloud needs an Android OAuth client for each signing key (package name + SHA-1). Session storage is the device, not the `.progresshub.space` cookie.
 
-Each section keeps the design it already has. Impressions stay Midnight Lime (black, white, lime). Fit stays Bumper Plates (rubber, chalk, plate colours for muscles only). The chooser is the only screen that shows both.
+Each section keeps the design it already has. Impressions use Race Day (`DESIGN.md`: plain black, white, timing colours for gains). Fit uses Bumper Plates (`FIT-DESIGN.md`: pure black, chalk, plate colours for muscles). The chooser is the only screen that shows both.
 
 ## What is in the first version
 

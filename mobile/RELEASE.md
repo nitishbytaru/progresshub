@@ -18,13 +18,17 @@
   - [x] Animated crossing between X and Fit (`src/crossing.tsx`)
   - [x] Fit choosers redesigned as gym kit: plates, loaded bar, photo cards, steppers (`src/fit-choosers.tsx`)
   - [x] Save messages beside their button, large text, sideways phones
+  - [ ] Bring over the website's December 2026 changes:
+    - [ ] Fit: pure black, logging in four steps with Dumbo and the moving scale, Repeat, the set table, Abs and Arms, no weight trend card on Home, the new Me page
+    - [ ] X: daily progress as a window from a button, the analytics, leaderboard and profile redesigns, the tutorial, the new progress share card
+    - [ ] Check links to the X site: its main address is the landing page now, and the app is at `/analytics`
 - [ ] Merge the `android-app` branch into `main`. That deploys the website.
 - [ ] Back up the upload key somewhere off the laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it.
 - [ ] Remove `progresshub://auth` from Supabase → Authentication → Redirect URLs if it was added. The app no longer uses it.
 - [ ] Check on a phone: TalkBack, offline use, and the coffee button on the website's Connect page
 - [ ] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
-- [ ] Redraw `store/feature-1024x500.png`: its X half still shows the old lime look. `store/screenshots/` 2-4 do too.
+- [ ] After the app changes, ask before redoing the banner and screenshots. Redraw `store/feature-1024x500.png`: its X half still shows the old lime look. `store/screenshots/` 2-4 do too.
 - [ ] Retake `store/screenshots/` if any screen changed: install a `SAMPLE_DATA=1` build, then put the real build back. Play allows at most a 2:1 shape.
 - [ ] Build again (see Build). The existing `.aab` is from before the changes.
 

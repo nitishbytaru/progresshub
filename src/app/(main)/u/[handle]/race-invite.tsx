@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { CarIcon } from "@/components/progress/race-icons";
+import { StartLink } from "@/components/shell/home-link";
 import { fmtCompact } from "@/lib/format";
 import { GOAL } from "@/lib/progress";
 
@@ -29,13 +29,11 @@ export function RaceInvite({ handle, total, finished = false }: { handle: string
           </h2>
           <p className="mt-3 text-sm text-muted-foreground">Log your X impressions daily. Free.</p>
         </div>
-        <Link
-          href="/login"
+        <StartLink
           className="group inline-flex h-14 shrink-0 items-center justify-center gap-2.5 rounded-lg bg-primary px-7 text-base font-bold text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-pressed"
         >
-          Track your own
           <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" strokeWidth={2.5} aria-hidden />
-        </Link>
+        </StartLink>
       </div>
 
       <div role="img" aria-label={finished ? `@${handle} reached 500K. You start at 0.` : `@${handle} is at ${fmtCompact(total)} of 500K. You start at 0.`} className="grid gap-1">

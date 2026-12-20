@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { hostKind, productOrigins } from "@/lib/hosts";
 import { COOKIE_OPTIONS, SUPABASE_KEY, SUPABASE_URL, hasSupabaseEnv } from "@/lib/supabase/env";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/welcome"];
+const PUBLIC_PATHS = ["/login", "/auth"];
 const isPublic = (path: string) => PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
 /**
@@ -110,14 +110,17 @@ export async function proxy(request: NextRequest) {
   // Creator pages, their share cards and robots.txt are public to everyone (and to X's crawler).
   // So are the privacy and account-deletion pages the Play Store listing links to.
   if (path.startsWith("/u/") || ["/robots.txt", "/privacy", "/delete-account"].includes(path)) return response;
-  if (!claims && path === "/") {
-    // Signed-out visitors get the landing page at the main address, with the URL unchanged.
+  if (path === "/") {
+    // The landing page, for everyone, with the URL unchanged. Both versions are static and picked here, so nothing
+    // swaps after loading: signed in, "My race" takes the place of log in and sign up.
     const url = request.nextUrl.clone();
-    url.pathname = "/welcome";
+    url.pathname = claims ? "/welcome/racer" : "/welcome";
     const res = NextResponse.rewrite(url);
     response.cookies.getAll().forEach((c) => res.cookies.set(c));
     return res;
   }
+  // Where the landing page's files live, not an address of its own.
+  if (path === "/welcome" || path.startsWith("/welcome/")) return redirectTo("/");
   if (!claims) return isPublic(path) ? response : redirectTo("/login", true);
   const onboarded = Boolean(claims.user_metadata?.handle);
   // Logging is a dialog over any page now. Old links to the Daily progress page (Telegram reminders) open it.
@@ -131,8 +134,7 @@ export async function proxy(request: NextRequest) {
   }
   // Connect is part of Profile now. Old links (the bots' messages) open it.
   if (onboarded && path === "/connect") return redirectTo("/profile");
-  // Signed-in home is Analytics.
-  if (path === "/welcome" || (onboarded && path === "/")) return redirectTo(onboarded ? "/analytics" : "/onboarding");
+  // Signed in, there is nothing to log in to. Home is Analytics.
   if (path === "/login") return redirectTo(onboarded ? "/analytics" : "/onboarding");
   if (!onboarded && path !== "/onboarding" && !path.startsWith("/auth")) return redirectTo("/onboarding");
   if (onboarded && path === "/onboarding") return redirectTo("/analytics");

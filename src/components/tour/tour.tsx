@@ -67,7 +67,7 @@ export function Tour({ offerFor }: { offerFor: string | null }) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [offering, setOffering] = useState(false);
   // Where the creator was when they said yes; the tour returns them there.
-  const returnTo = useRef("/");
+  const returnTo = useRef("/analytics");
   const [step, setStep] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });

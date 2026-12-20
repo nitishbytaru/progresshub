@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Flag, Trash2 } from "lucide-react";
 import { PageSkeleton } from "@/components/progress/page-skeleton";
 import { DeleteAccountDialog } from "@/components/shell/delete-account-dialog";
 import { ReplayTourButton } from "@/components/tour/replay-tour-button";
@@ -71,9 +72,17 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:gap-6">
           <ProfileForms handle={profile.handle ?? ""} />
           <SignInMethods logins={logins} linkError={linkError} />
-          <section aria-label="Tutorial" className="panel-dark rounded-2xl">
+          <section aria-label="Tutorial and landing page" className="panel-dark rounded-2xl">
             <PanelHead title="Tutorial">
               <ReplayTourButton />
+            </PanelHead>
+            <PanelHead title="Landing page">
+              <Link
+                href="/"
+                className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <Flag className="size-4" aria-hidden /> Visit
+              </Link>
             </PanelHead>
           </section>
         </div>
