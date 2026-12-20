@@ -13,9 +13,6 @@ type Props = {
   votes: number;
 };
 
-/** Hidden for now. Set to true to bring the button back. */
-const SHOW_BUY_ME_A_COFFEE = false as boolean;
-
 const outline ="h-10 border-border bg-transparent text-foreground hover:bg-hover dark:border-border dark:bg-transparent dark:hover:bg-hover";
 
 /** Stands in for the WhatsApp bot's connect card until the bot opens to the public. */
@@ -90,12 +87,16 @@ export function WhatsAppVoteCard({ voted: votedBefore, votes }: Props) {
           </Dialog>
         </div>
 
-        {SHOW_BUY_ME_A_COFFEE && (
-          <Button type="button" variant="outline" className={`${outline} w-full gap-2 px-4 text-sm font-semibold sm:w-auto`}>
-            <Coffee className="size-4" aria-hidden />
-            Buy me a coffee
-          </Button>
-        )}
+        {/* Website only: Google Play doesn't let the Android app link to outside payments. */}
+        <Button
+          nativeButton={false}
+          render={<a href="https://buymeacoffee.com/thenitishjourney" target="_blank" rel="noopener noreferrer" />}
+          variant="outline"
+          className={`${outline} w-full gap-2 px-4 text-sm font-semibold sm:w-auto`}
+        >
+          <Coffee className="size-4" aria-hidden />
+          Buy me a coffee
+        </Button>
       </div>
 
       {problem && (
