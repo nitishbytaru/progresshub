@@ -84,7 +84,7 @@ export function shareLinks(c: Creator, kind: ShareKind, opts?: Parameters<typeof
   const card = buildShareCard(kind, c, opts);
   if (!card.available) return null;
   const url = `${siteOrigin()}${card.sharePath}`;
-  return { url, intent: `https://x.com/intent/post?text=${encodeURIComponent(card.postText)}&url=${encodeURIComponent(url)}` };
+  return { url, intent: `https://x.com/intent/post?text=${encodeURIComponent(card.hooks[0])}&url=${encodeURIComponent(url)}` };
 }
 
 /** Text plus whether it's a real answer that can carry a share button. */

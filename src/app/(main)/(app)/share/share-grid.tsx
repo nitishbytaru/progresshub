@@ -108,7 +108,7 @@ function Tile({ card: c, origin, children }: { card: ShareCard; origin: string; 
             // Fresh post text when the picked milestone changes.
             key={c.sharePath}
             trigger={
-              <Button className="h-9 shrink-0 gap-1.5 bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed" />
+              <Button variant="outline" className="h-9 shrink-0 gap-1.5 border-border bg-transparent px-3.5 text-sm font-semibold text-foreground hover:bg-hover" />
             }
             triggerLabel={
               <>
@@ -117,7 +117,7 @@ function Tile({ card: c, origin, children }: { card: ShareCard; origin: string; 
             }
             title={`Share your ${c.name.toLowerCase()}`}
             description="Your link shows this card when you post it on X."
-            defaultText={c.postText}
+            hooks={c.hooks}
             shareUrl={`${origin}${c.sharePath}`}
             imagePath={c.imagePath}
             imageAlt={c.title}

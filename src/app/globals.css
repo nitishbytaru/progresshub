@@ -393,24 +393,18 @@
   8%, 92% { opacity: 1; transform: scale(1); }
   100% { opacity: 0.15; transform: scale(1); }
 }
-@keyframes rc-glow {
-  0% { box-shadow: 0 0 0 0 #ffffff59; }
-  70%, 100% { box-shadow: 0 0 0 18px #ffffff00; }
-}
 .rc-rise { animation: rc-rise 7s cubic-bezier(0.16, 1, 0.3, 1) infinite both; }
 .rc-hero { animation: rc-hero 7s cubic-bezier(0.16, 1, 0.3, 1) infinite both; transform-origin: left bottom; }
 .rc-pop { animation: rc-pop 7s cubic-bezier(0.16, 1, 0.3, 1) infinite both; }
 .rc-bar { animation: rc-bar 7s cubic-bezier(0.45, 0, 0.15, 1) infinite both; transform-origin: left center; }
 .rc-day { animation: rc-day 7s ease-out infinite both; }
-.rc-glow { animation: rc-glow 1.8s ease-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .rc-rise,
   .rc-hero,
   .rc-pop,
   .rc-bar,
-  .rc-day,
-  .rc-glow {
+  .rc-day {
     animation: none;
   }
 }

@@ -224,7 +224,7 @@ export function createBot(token = process.env.TELEGRAM_BOT_TOKEN) {
     if (!c || !(kind in SHARE_LABELS)) return;
     const card = buildShareCard(kind, c);
     const { note, kb } = shareKeyboard(c, kind);
-    return ctx.reply(`${SHARE_LABELS[kind]} card ready.\n\n<i>${esc(card.postText)}</i>${note}`, { ...html, reply_markup: kb });
+    return ctx.reply(`${SHARE_LABELS[kind]} card ready.\n\n<i>${esc(card.hooks[0])}</i>${note}`, { ...html, reply_markup: kb });
   });
 
   bot.callbackQuery(/^save:(\d{4}-\d{2}-\d{2}):(\d+)$/, (ctx) => handleSave(ctx, ctx.link!, ctx.match[1], Number(ctx.match[2])));

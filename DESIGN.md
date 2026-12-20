@@ -178,7 +178,7 @@ The rule is `laps()` in `src/lib/progress.ts`, shared by website and app. Never 
 
 - **The circuit** (`src/lib/circuit.ts`; `Circuit` on web and Android): one closed lap is 500K. White road is covered, grey is left, the dot is today, the chequered line is the finish. One per screen, always beside the real number.
 - **The kerb:** a solid strip along the foot of a day in its timing colour.
-- **The chequered flag:** the crossing into X, and a thin strip on the share card. Nowhere else.
+- **The chequered flag:** the crossing into X, and the finish line closing the bar on the share card. Nowhere else.
 
 ## Components
 
@@ -187,4 +187,5 @@ The rule is `laps()` in `src/lib/progress.ts`, shared by website and app. Never 
 - **Panels:** solid black, hairline border, 12px radius. Never nested.
 - **App switch** (`mobile/src/product.tsx`, Android only): `X | Fit` segments in a hairline frame, 48dp touch targets. It sits top left on main screens, and top right where a back arrow has the left. The active segment is white in X; fit uses its own chalk (`FIT-DESIGN.md`).
 - **Crossing to X** (`mobile/src/crossing.tsx`, Android only): a chequered flag ripples up the screen in seven strips, black follows with `500K` and its filling line, then the flag leaves off the top, to the sound of a car going past (`mobile/store/sounds/make.py`; muted on silent and vibrate). About a second; skipped when the phone removes animations.
+- **Share cards** (`src/components/share/rich-card.tsx`): one bright number, then everything else at 55–75% white: a visual, one row of stats, a footer with the racers. No boxes inside the card and no number twice. The hero is white, or its timing colour when it is a day's gain. On the Share page the Share buttons are outlines; the white button is Post on X in the dialog. Post text lives in `src/lib/hooks.ts`.
 - **Result messages:** beside the control that caused them, never at the top of a long page.
