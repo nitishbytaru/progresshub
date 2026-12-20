@@ -1,4 +1,4 @@
-"""Makes the two switch sounds (no samples, so nothing to license). Run: python3 store/sounds/make.py
+"""Makes the two switch sounds: the car is synthesised, the plates are real gym recordings (gym/SOURCES.md, CC0). Run: python3 store/sounds/make.py
 Times follow src/crossing.tsx: plates land 110-340 ms, the FIT disc stamps at 340, the swap is at 440, the cover clears from 590."""
 import math, os, random, struct, wave
 
@@ -26,32 +26,15 @@ def add(mix, at, sound, gain=1.0):
             mix[k + i] += x * gain
 
 
-def clank(base, ring, seconds):
-    """Iron on iron: a click, then partials that don't line up, high ones dying first."""
-    parts = [(1, 1), (1.51, .7), (2.32, .6), (2.91, .45), (4.17, .35), (5.43, .25), (6.79, .18)]
-    n = int(seconds * SR)
-    phase = [random.random() * TAU for _ in parts]
-    noise = band(n, lambda t: 1500, lambda t: 7000)
-    return [
-        sum(g * math.sin(TAU * base * r * i / SR + p) * math.exp(-i / SR * ring * (0.6 + 0.5 * r)) for (r, g), p in zip(parts, phase)) * 0.4
-        + noise[i] * 2.2 * math.exp(-i / SR * 160)
-        for i in range(n)
-    ]
+def clip(name):
+    with wave.open(os.path.join(os.path.dirname(__file__), "gym", name + ".wav")) as w:
+        return [x / 32768 for x in struct.unpack(f"<{w.getnframes()}h", w.readframes(w.getnframes()))]
 
 
-def thud(seconds=0.3):
-    out, p = [], 0.0
-    for i in range(int(seconds * SR)):
-        t = i / SR
-        p += TAU * (52 + 95 * math.exp(-t * 32)) / SR
-        out.append(math.sin(p) * math.exp(-t * 13))
-    return out
-
-
-def save(name, mix):
+def save(name, mix, drive=3):
     # Soft limit, short fades, one shared loudness.
     top = max(abs(x) for x in mix)
-    mix = [math.tanh(1.6 * x / top) * 0.8 for x in mix]
+    mix = [math.tanh(drive * x / top) * 0.97 for x in mix]
     fade = int(0.12 * SR)
     for i in range(fade):
         mix[-1 - i] *= i / fade
@@ -63,17 +46,13 @@ def save(name, mix):
 
 
 def plates():
-    mix = [0.0] * int(1.25 * SR)
-    # Six plates from the collar out, heaviest (lowest) first, each a little quicker and lighter.
-    for i in range(6):
-        add(mix, 0.12 + i * 0.037, clank(330 * 1.13**i, 15, 0.35), 0.5 - i * 0.03)
-        add(mix, 0.12 + i * 0.037, thud(0.14), 0.3)
-    add(mix, 0.34, clank(246, 4.5, 0.9), 0.95)
-    add(mix, 0.34, thud(), 1.25)
-    # Sliding off the bar.
-    n = int(0.42 * SR)
-    add(mix, 0.6, [x * math.sin(math.pi * i / n) ** 2 for i, x in enumerate(band(n, lambda t: 900, lambda t: 2600 + 3500 * t))], 0.5)
-    save("to_fit.wav", mix)
+    mix = [0.0] * int(1.02 * SR)
+    # Plates go onto the bar as the coloured ones land, each a little harder.
+    for name, at, gain in (("plate-1", 0.12, 0.45), ("plate-2", 0.195, 0.55), ("plate-3", 0.27, 0.65)):
+        add(mix, at, clip(name), gain)
+    # The heavy drop, as the FIT plate stamps down. Cut before its second bounce, so it ends with the animation.
+    add(mix, 0.34, clip("drop")[: int(0.64 * SR)], 1.3)
+    save("to_fit.wav", mix, 2)
 
 
 def flyby():

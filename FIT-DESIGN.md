@@ -363,7 +363,7 @@ In the Android app, a choice is never a row of small chips. Each kind has its ow
 - **Meal, goal:** equal icon tiles. **kg/lb, sex:** a sliding chalk block. **Activity:** five rising bars with the hint below. **Gym days:** seven pegs on a steel rail. **Diet:** full-width rows with plate radios.
 
 ### Crossing to Fit (`mobile/src/crossing.tsx`, Android only)
-A steel bar shoots across, full-height slabs in the six plate colours slam on from both ends (heaviest at the collar), the screen clanks as a rubber `FIT` plate stamps down, then the plates slide off, each with its iron clank (`mobile/store/sounds/make.py`; muted on silent and vibrate). Like the app chooser, this is the plate set as a brand moment, not data. About a second; skipped when the phone removes animations.
+A steel bar shoots across, full-height slabs in the six plate colours slam on from both ends (heaviest at the collar), the screen clanks as a rubber `FIT` plate stamps down, then the plates slide off, with real gym plates going on and a heavy drop (`mobile/store/sounds/make.py`; muted on silent and vibrate). Like the app chooser, this is the plate set as a brand moment, not data. About a second; skipped when the phone removes animations.
 
 ### Navigation
 - **Style:** a pill-outlined tab group with 4px inset holding Home and Log (36px tabs, icon plus label, semibold). Active is a filled Chalk pill with Rubber text; inactive is Chalk Variant, Chalk on hover. The same treatment serves the kg | lb radio group at 28px.

@@ -1,6 +1,7 @@
 package space.progresshub.app
 
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.SoundPool
 import android.util.Log
 import com.facebook.react.BaseReactPackage
@@ -10,14 +11,15 @@ import com.facebook.react.module.model.ReactModuleInfo
 import com.facebook.react.module.model.ReactModuleInfoProvider
 import space.progresshub.specs.NativeSoundsSpec
 
-/** The two switch sounds. They count as interface sounds: music keeps playing, and silent or vibrate mutes them. */
+/** The two switch sounds. They follow the media volume, music keeps playing, and silent or vibrate mutes them. */
 class SoundsModule(context: ReactApplicationContext) : NativeSoundsSpec(context) {
+  private val audio = context.getSystemService(AudioManager::class.java)
   private val pool =
       SoundPool.Builder()
           .setMaxStreams(2)
           .setAudioAttributes(
               AudioAttributes.Builder()
-                  .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                  .setUsage(AudioAttributes.USAGE_GAME)
                   .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                   .build())
           .build()
@@ -26,7 +28,9 @@ class SoundsModule(context: ReactApplicationContext) : NativeSoundsSpec(context)
       mapOf("to_fit" to pool.load(context, R.raw.to_fit, 1), "to_x" to pool.load(context, R.raw.to_x, 1))
 
   override fun play(name: String) {
-    val stream = clips[name]?.let { pool.play(it, 0.6f, 0.6f, 1, 0, 1f) } ?: 0
+    // The media volume ignores silent and vibrate, so check them here.
+    if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+    val stream = clips[name]?.let { pool.play(it, 1f, 1f, 1, 0, 1f) } ?: 0
     if (stream == 0) Log.w("Sounds", "$name did not start")
   }
 
