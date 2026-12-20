@@ -87,7 +87,11 @@ export function BottomNav() {
 export function ClosingDetails({ className, children }: { className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
+  const from = useRef(pathname);
   useEffect(() => {
+    // Not on the first run: a tap can open the menu before React has started.
+    if (from.current === pathname) return;
+    from.current = pathname;
     ref.current?.removeAttribute("open");
   }, [pathname]);
   useEffect(() => {

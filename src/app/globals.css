@@ -170,7 +170,7 @@
   --deadline: #ff6f61; /* the day picked for 500K */
   --rank: #2ed3c6; /* your place */
 
-  /* User-approved (2026-12-20): the Buy me a coffee panel on Profile only. */
+  /* User-approved (2026-12-20): the Buy the developer a coffee panel on Profile only. */
   --coffee: #ffdd00;
 
   /* User-approved contrast highlight, for the tutorial only (src/components/tour). */
@@ -358,6 +358,19 @@
   8%, 92% { opacity: 1; transform: scale(1); }
   100% { opacity: 0.15; transform: scale(1); }
 }
+/* The progress card's lap: the covered road runs out from the start line, then today's dot lands. */
+@keyframes rc-lap {
+  0% { stroke-dashoffset: var(--from); }
+  17%, 92% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: var(--from); }
+}
+@keyframes rc-fade {
+  0%, 12% { opacity: 0; }
+  16%, 90% { opacity: 1; }
+  97%, 100% { opacity: 0; }
+}
+.rc-lap { animation: rc-lap 7s cubic-bezier(0.45, 0, 0.15, 1) infinite both; }
+.rc-fade { animation: rc-fade 7s ease-out infinite both; }
 .rc-rise { animation: rc-rise 7s cubic-bezier(0.16, 1, 0.3, 1) infinite both; }
 .rc-hero { animation: rc-hero 7s cubic-bezier(0.16, 1, 0.3, 1) infinite both; transform-origin: left bottom; }
 .rc-pop { animation: rc-pop 7s cubic-bezier(0.16, 1, 0.3, 1) infinite both; }
@@ -369,6 +382,8 @@
   .rc-hero,
   .rc-pop,
   .rc-bar,
+  .rc-lap,
+  .rc-fade,
   .rc-day {
     animation: none;
   }
@@ -474,7 +489,7 @@ main :is(.panel-dark, .card-in):nth-child(12 of .panel-dark, .card-in) { --card-
   }
 }
 
-/* Buy me a coffee (Profile): pointing at the panel lifts the cup and sets the steam moving. */
+/* Buy the developer a coffee (Profile): pointing at the panel lifts the cup and sets the steam moving. */
 .coffee-cup, .coffee-go { transition: translate 500ms var(--ease-out-expo), rotate 500ms var(--ease-out-expo); }
 .coffee-steam { stroke-dasharray: 60 14; }
 .coffee-card:is(:hover, :focus-visible) .coffee-cup { translate: 0 -14px; rotate: 4deg; }

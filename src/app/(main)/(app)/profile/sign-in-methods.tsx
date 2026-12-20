@@ -75,7 +75,7 @@ export function SignInMethods({ logins, linkError }: Props) {
 
       <ul className="empty:hidden divide-y divide-hairline border-t border-hairline">
         {google.map((g) => (
-          <li key={g.id} className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+          <li key={g.id} className="flex items-center gap-3 px-4 py-3 sm:px-6 sm:py-3.5">
             <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-hairline text-foreground">
               <GoogleLogo className="size-4" />
             </span>
@@ -88,7 +88,7 @@ export function SignInMethods({ logins, linkError }: Props) {
                 variant="ghost"
                 onClick={() => disconnect(g.id)}
                 disabled={busy !== null}
-                className="h-9 px-3 text-xs font-semibold text-muted-foreground hover:bg-hover hover:text-foreground"
+                className="h-10 px-3 text-xs max-sm:-mr-3 sm:h-9 font-semibold text-muted-foreground hover:bg-hover hover:text-foreground"
               >
                 {busy === g.id ? <Loader2 className="size-3.5 animate-spin" /> : "Disconnect"}
               </Button>
@@ -100,12 +100,12 @@ export function SignInMethods({ logins, linkError }: Props) {
 
       </ul>
 
-      <div className="flex flex-col gap-2 border-t border-hairline px-5 py-4 sm:px-6">
+      <div className="flex flex-col gap-2 border-t border-hairline px-4 py-3 sm:px-6 sm:py-4">
         <Button
           variant="outline"
           onClick={connectGoogle}
           disabled={busy !== null}
-          className="h-10 w-full gap-2 border-border bg-transparent text-sm font-semibold text-foreground hover:bg-hover sm:w-auto sm:self-start"
+          className="h-11 w-full gap-2 sm:h-10 border-border bg-transparent text-sm font-semibold text-foreground hover:bg-hover sm:w-auto sm:self-start"
         >
           {busy === "connect" ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
           {google.length ? (

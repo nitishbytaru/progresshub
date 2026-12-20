@@ -36,6 +36,8 @@
   --color-plate-shoulders: var(--plate-shoulders);
   --color-plate-biceps: var(--plate-biceps);
   --color-plate-triceps: var(--plate-triceps);
+  --color-plate-abs: var(--plate-abs);
+  --color-plate-arms: var(--plate-arms);
 
   /* Food groups (data only: the disc behind a food icon; rubber ink on top). */
   --color-food-grains: var(--food-grains);
@@ -116,6 +118,8 @@
   --plate-shoulders: #2f8f4e;
   --plate-biceps: #f2711c;
   --plate-triceps: #8b4fd8;
+  --plate-abs: #f06ba8;
+  --plate-arms: #22c1c9; /* the Arms shortcut (biceps + triceps), never a day or set of its own */
   /* Food groups (data, Food page only): muted kitchen tints, all ≥7:1 with rubber ink. */
   --food-grains: #e8c27a;
   --food-dals: #d9a05b;
@@ -141,7 +145,7 @@
   --viz-good: #4ade80;
   --viz-bad: #ff7a6b;
   --viz-goal: #ffc24b;
-  /* User-approved (2026-12-20): the Buy me a coffee panel on Me only. */
+  /* User-approved (2026-12-20): the Buy the developer a coffee panel on Me only. */
   --coffee: #ffdd00;
 }
 

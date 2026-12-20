@@ -16,7 +16,7 @@ function Cup() {
 }
 
 /**
- * Buy me a coffee, the one full-colour panel in Fit (user request, 2026-12-20): a dumbbell made of two
+ * Buy the developer a coffee, the one full-colour panel in Fit (user request, 2026-12-20): a dumbbell made of two
  * takeaway cups; pointing at it does a rep. Website only: Google Play doesn't let the Android app link
  * to outside payments.
  */
@@ -27,11 +27,12 @@ export function CoffeeCard() {
         href="https://buymeacoffee.com/thenitishjourney"
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Buy me a coffee (opens in a new tab)"
+        aria-label="Buy the developer a coffee (opens in a new tab)"
         className="coffee-card grid items-center gap-5 overflow-hidden rounded-3xl bg-coffee p-6 text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:p-10 md:grid-cols-2 md:gap-8 lg:px-14"
       >
-        <span className="font-display text-[4rem] leading-[0.82] font-extrabold tracking-[-0.01em] uppercase min-[380px]:text-[4.75rem] lg:text-[6rem]">
-          Buy me
+        <span className="font-display text-[3.25rem] leading-[0.84] font-extrabold tracking-[-0.01em] uppercase min-[380px]:text-[4.25rem] sm:text-[4.75rem] lg:text-[5.5rem]">
+          Buy the
+          <br />developer
           <br />a coffee
         </span>
         <svg viewBox="0 0 540 320" className="w-full overflow-visible md:row-span-2" aria-hidden>

@@ -30,6 +30,7 @@ export function AppSwitch({ on, href, className, wordClassName, children }: Prop
       href={href}
       aria-label={`progresshub ${NAME[on]}. ${label}`}
       title={label}
+      data-tour="switch"
       className={cn(
         "app-switch flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:gap-2.5",
         className,

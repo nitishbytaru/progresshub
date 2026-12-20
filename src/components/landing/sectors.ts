@@ -5,12 +5,13 @@ import { buildShareCard, SHARE_KINDS, type ShareData } from "@/lib/share-cards";
 
 /**
  * The landing page's colour idea: the road to 500K in three timed sectors, in the timing colours.
- * The circuit, the scroll line, its stops and the rank check all take their colour from here.
+ * The circuit, the lap tower, the headings' plates and the rank check all take their colour from here.
+ * `id` is the part of the page that sector covers.
  */
 export const SECTORS = [
-  { to: GOAL * 0.5, color: "#ffd23c" },
-  { to: GOAL * 0.75, color: "#2fd06b" },
-  { to: GOAL, color: "#bd72ff" },
+  { id: "log", name: "Log", range: "0 to 250K", to: GOAL * 0.5, color: "#ffd23c" },
+  { id: "race", name: "Race", range: "to 375K", to: GOAL * 0.75, color: "#2fd06b" },
+  { id: "post", name: "Post", range: "to 500K", to: GOAL, color: "#bd72ff" },
 ];
 export const sectorColor = (total: number) => (SECTORS.find((s) => total < s.to) ?? SECTORS[SECTORS.length - 1]).color;
 
@@ -38,6 +39,14 @@ const sample: ShareData = {
   racers: nearestRacers(board, "2").map((r) => ({ handle: r.handle, avatarUrl: null })),
   racing: board.length,
 };
+const pace = (days: number) => ({ perDay: paceOver(SAMPLE_ROWS, days), eta: forecast(latest.total, paceOver(SAMPLE_ROWS, days), latest.date) });
+export const SAMPLE_PACES = [
+  { label: "Last 7 days", ...pace(7) },
+  { label: "Last 28 days", ...pace(28) },
+];
+const NAMES = ["One", "Two", "", "Three", "Four", "Five"];
+export const SAMPLE_BOARD = board.map((b) => ({ name: b.user_id === "2" ? "You" : `Sample ${NAMES[Number(b.user_id)]}`, total: b.total, you: b.user_id === "2" }));
+
 /** Every share card, drawn from the sample account. */
 export const SAMPLE_CARDS = SHARE_KINDS.flatMap((kind) => {
   const card = buildShareCard(kind, sample, { target: "2027-01-15" });

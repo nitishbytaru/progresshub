@@ -4,7 +4,7 @@ import { CarIcon } from "@/components/progress/race-icons";
 /** A takeaway cup with a chequered sleeve. The steam moves on hover (.coffee-card in globals.css). */
 function Cup() {
   return (
-    <svg viewBox="0 0 200 270" className="coffee-cup h-full w-auto" aria-hidden>
+    <svg viewBox="18 0 164 270" className="coffee-cup h-auto w-full max-w-32 sm:h-[19.5rem] sm:w-auto sm:max-w-none" aria-hidden>
       <defs>
         <pattern id="coffee-chequer" width="24" height="24" patternUnits="userSpaceOnUse">
           <path d="M0 0h24v24H0z" fill="#fff" />
@@ -39,15 +39,16 @@ export function CoffeeCard() {
         href="https://buymeacoffee.com/thenitishjourney"
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Buy me a coffee (opens in a new tab)"
-        className="coffee-card relative flex min-h-80 overflow-hidden rounded-2xl bg-coffee p-5 text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground sm:items-center sm:p-10"
+        aria-label="Buy the developer a coffee (opens in a new tab)"
+        className="coffee-card relative flex items-end justify-between gap-4 overflow-hidden rounded-2xl bg-coffee p-4 text-black min-[380px]:p-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground sm:min-h-80 sm:p-10"
       >
-        <span className="relative z-10 flex flex-col items-start justify-between gap-6 sm:gap-9">
-          <span className="font-race text-[3.5rem] leading-[0.82] font-extrabold uppercase min-[380px]:text-[4rem] sm:text-[6rem]">
-            Buy me
+        <span className="flex shrink-0 flex-col items-start gap-4 sm:self-center sm:gap-9">
+          <span className="font-race text-[min(3.25rem,12.5vw)] leading-[0.86] font-extrabold uppercase sm:text-[5rem] sm:leading-[0.82] lg:text-[5.5rem]">
+            Buy the <br className="lg:hidden" />
+            developer
             <br />a coffee
           </span>
-          <span className="ml-1.5 flex h-12 -skew-x-12 items-center bg-black px-4 text-white min-[380px]:px-5 sm:h-14 sm:px-7">
+          <span className="ml-1 flex h-11 -skew-x-12 items-center bg-black px-4 text-white min-[380px]:px-5 sm:ml-1.5 sm:h-14 sm:px-7">
             <span className="flex skew-x-12 items-center gap-2.5 text-sm font-bold sm:text-base">
               <CarIcon className="hidden size-5 sm:block" />
               Fuel progresshub
@@ -55,7 +56,7 @@ export function CoffeeCard() {
             </span>
           </span>
         </span>
-        <span className="pointer-events-none absolute right-1 -bottom-5 h-34 min-[380px]:right-4 min-[380px]:-bottom-7 min-[380px]:h-48 sm:right-12 sm:-bottom-8 sm:h-[19.5rem] lg:right-24">
+        <span className="pointer-events-none -mb-7 flex min-w-0 flex-1 justify-end sm:-mb-18 sm:mr-2 lg:mr-14">
           <Cup />
         </span>
       </a>

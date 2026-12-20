@@ -106,8 +106,8 @@ export default function FitWelcomePage() {
           <section className="relative pb-28 lg:pb-40">
             <SleeveStop label="Lift" color="var(--plate-chest)" />
             <h2 className={heading}>Tag the muscles.</h2>
-            <Lede short="Each gym day hangs a plate.">Name what you trained. Chest, back, shoulders, arms, legs: each group keeps its own plate colour.</Lede>
-            <ul className="mt-10 grid max-w-xl grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-6" aria-label="Muscle groups, each with its plate colour">
+            <Lede short="Each gym day hangs a plate.">Name what you trained. Chest, back, shoulders, arms, legs, abs: each group keeps its own plate colour.</Lede>
+            <ul className="mt-10 grid max-w-xl grid-cols-4 gap-x-4 gap-y-6 sm:grid-cols-7" aria-label="Muscle groups, each with its plate colour">
               {MUSCLES.map((m) => (
                 <li key={m} className="flex flex-col items-center gap-2">
                   <span

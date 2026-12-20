@@ -87,6 +87,15 @@ export async function proxy(request: NextRequest) {
     if (isPublic(path) || path.startsWith("/api/")) return response;
     // Any other page while signed out: landing first, then back here after sign-in.
     if (!claims) return redirectTo("/", true);
+    // Logging is a window over any page now. Old links to the Log page (the bot's messages) open it.
+    if (path === "/log") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/";
+      url.search = `?log=${request.nextUrl.searchParams.get("d") ?? "today"}`;
+      const res = NextResponse.redirect(url);
+      response.cookies.getAll().forEach((c) => res.cookies.set(c));
+      return res;
+    }
     const url = request.nextUrl.clone();
     url.pathname = path === "/" ? "/fit" : `/fit${path}`;
     const res = NextResponse.rewrite(url);

@@ -48,14 +48,14 @@ function Field({
   const changed = value.trim().replace(/^@/, "").toLowerCase() !== initial.toLowerCase();
 
   return (
-    <form action={formAction} className="p-5 sm:p-6">
-      <label htmlFor={id} className="block font-race text-[1.75rem] leading-none font-extrabold text-foreground uppercase">
+    <form action={formAction} className="p-4 sm:p-6">
+      <label htmlFor={id} className="block font-race text-2xl leading-none sm:text-[1.75rem] font-extrabold text-foreground uppercase">
         {label}
       </label>
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <div className="mt-3 flex gap-2 max-[359px]:flex-col sm:mt-4">
         <div
           className={cn(
-            "flex h-12 min-w-0 shrink-0 items-center rounded-xl sm:flex-1 border bg-surface-high px-4 transition-colors focus-within:border-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary",
+            "flex h-12 min-w-0 items-center rounded-xl border max-[359px]:shrink-0 min-[360px]:flex-1 bg-surface-high px-4 transition-colors focus-within:border-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary",
             state?.error ? "border-foreground" : "border-hairline",
           )}
         >

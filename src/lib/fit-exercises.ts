@@ -1,4 +1,4 @@
-/** Exercise library for set logging, mapped to the six muscle groups. Client-safe. */
+/** Exercise library for set logging, mapped to the muscle groups. Client-safe. */
 import type { Muscle } from "./fit-units";
 
 export type Exercise = {
@@ -46,6 +46,14 @@ const ROWS: [string, string, Muscle, Exercise["kind"], boolean?][] = [
   ["leg-extension", "Leg extension", "legs", "isolation"], ["leg-curl", "Leg curl", "legs", "isolation"],
   ["calf-raise", "Calf raise", "legs", "isolation", true], ["hip-thrust", "Hip thrust", "legs", "compound"],
   ["goblet-squat", "Goblet squat", "legs", "compound", true], ["hack-squat", "Hack squat", "legs", "compound"],
+  // Added later: new rows go at the end, so every exercise keeps its colour.
+  ["crunch", "Crunch", "abs", "isolation", true], ["cable-crunch", "Cable crunch", "abs", "isolation"],
+  ["hanging-leg-raise", "Hanging leg raise", "abs", "isolation", true], ["lying-leg-raise", "Lying leg raise", "abs", "isolation", true],
+  ["russian-twist", "Russian twist", "abs", "isolation", true], ["ab-wheel", "Ab wheel rollout", "abs", "compound", true],
+  ["sit-up", "Sit-up", "abs", "isolation", true], ["bicycle-crunch", "Bicycle crunch", "abs", "isolation", true],
+  ["reverse-crunch", "Reverse crunch", "abs", "isolation", true], ["decline-crunch", "Decline crunch", "abs", "isolation", true],
+  ["ez-bar-curl", "EZ-bar curl (curved bar)", "biceps", "isolation"], ["reverse-lat-pulldown", "Reverse-grip lat pulldown", "back", "compound"],
+  ["machine-row", "Machine row (Hammer Strength)", "back", "compound"],
 ];
 
 /**

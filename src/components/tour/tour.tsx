@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/shell/brand";
 import { cn } from "@/lib/utils";
 import { finishTutorial } from "./tour-actions";
-import { AnalyticsDemo, ConnectDemo, LeaderboardDemo, LogDemo, ShareDemo } from "./tour-demos";
+import { ConnectDemo, DeadlineDemo, LeaderboardDemo, LogDemo, RoadDemo, ShareDemo, SwitchDemo } from "./tour-demos";
 
 export const TOUR_EVENT = "progresshub:tour";
 
@@ -19,11 +19,13 @@ const OFFER_AFTER_MS = 10_000;
 
 type Step = { href: string; /** What to point at, when it isn't the page's own tab. */ spot?: string; title: string; tags: string[]; meaning: string; Demo: () => React.ReactNode };
 const STEPS: Step[] = [
-  { href: "/analytics", spot: "log", title: "Log daily", tags: ["once a day"], meaning: "This button saves your X analytics total, once a day.", Demo: LogDemo },
-  { href: "/analytics", title: "Spot trends", tags: [], meaning: "Your impressions over time.", Demo: AnalyticsDemo },
+  { href: "/analytics", spot: "log", title: "Log daily", tags: ["once a day"], meaning: "This button saves your X analytics total, once a day. It shows a tick when today is logged.", Demo: LogDemo },
+  { href: "/analytics", title: "Watch your road", tags: ["to 500K"], meaning: "Analytics shows how far you are on the road to 500K, and your gain each day.", Demo: RoadDemo },
+  { href: "/analytics", title: "Beat a deadline", tags: ["in Analytics"], meaning: "Pick a day at the end of Analytics, and your pace races the pace that day needs.", Demo: DeadlineDemo },
   { href: "/leaderboard", title: "Climb ranks", tags: [], meaning: "Every creator racing to 500K.", Demo: LeaderboardDemo },
   { href: "/share", title: "Post on X", tags: [], meaning: "Pick a card and post it to X.", Demo: ShareDemo },
-  { href: "/profile", title: "Use Telegram", tags: [], meaning: "Link Telegram in your profile for reminders and logging.", Demo: ConnectDemo },
+  { href: "/share", spot: "switch", title: "Switch to Fit", tags: ["one login"], meaning: "Press the logo to go to the Fit app for your training and food. Press it there to come back.", Demo: SwitchDemo },
+  { href: "/profile", title: "Log by chat", tags: ["in Profile"], meaning: "Link Telegram in your profile for reminders and logging.", Demo: ConnectDemo },
 ];
 
 type Mode = "first" | "replay";
@@ -38,7 +40,7 @@ const readSeen = (key: string) => {
   }
 };
 
-/** The visible element a step points at: a nav tab (the top bar and the phone tab bar each have one), the account menu or the log button. */
+/** The visible element a step points at: a nav tab (the top bar and the phone tab bar each have one), the account menu, the log button or the logo that switches apps. */
 function findSpot(spot: string): Box | null {
   for (const el of document.querySelectorAll<HTMLElement>(`[data-tour="${spot}"]`)) {
     const r = el.getBoundingClientRect();
@@ -206,7 +208,7 @@ export function Tour({ offerFor }: { offerFor: string | null }) {
       <motion.div
         aria-hidden
         className="pointer-events-none absolute rounded-xl border-2 border-tour"
-        style={{ boxShadow: "0 0 0 200vmax rgb(11 11 12 / 0.8)" }}
+        style={{ boxShadow: "0 0 0 200vmax rgb(0 0 0 / 0.82)" }}
         initial={false}
         animate={box}
         transition={spring}
@@ -316,7 +318,7 @@ function TourOffer({ onYes, onSkip, reduced }: { onYes: () => void; onSkip: () =
         </span>
       </div>
       <p id="tour-offer-meaning" className="sr-only">
-        A short walkthrough of logging, analytics, the leaderboard, sharing and Telegram.
+        A short walkthrough of logging, analytics, deadlines, the leaderboard, sharing, the Fit app and Telegram.
       </p>
       <div className="mt-4 flex gap-2">
         <Button

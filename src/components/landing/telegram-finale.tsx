@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { CarIcon } from "@/components/progress/race-icons";
 import { BrandMark } from "@/components/shell/brand";
 import { motion, type Variants } from "motion/react";
 import { Check } from "lucide-react";
@@ -18,33 +20,33 @@ const Chequers = () => (
   </svg>
 );
 
-/** The finish: a chequered line, then solid purple. The rings expand once as the 500K number lands. */
-export function FinishMark() {
+/** The finish: a chequered line, then solid purple. A car crosses it once, and the way in is right there. */
+export function FinishMark({ children }: { children: ReactNode }) {
   return (
-    <div className="relative flex justify-center overflow-hidden bg-lap-best pt-20 pb-14 sm:pt-24 sm:pb-16">
+    <section aria-label="The finish line: 500K" className="relative overflow-hidden bg-lap-best pt-20 pb-16 text-background sm:pt-28 sm:pb-20">
       <Chequers />
-      {[0, 0.18, 0.36].map((delay) => (
-        <motion.span
-          key={delay}
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-1/2 size-40 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background"
-          initial={{ opacity: 0, scale: 0.4 }}
-          whileInView={{ opacity: [0, 0.8, 0], scale: [0.4, 3.4] }}
-          viewport={{ once: true, margin: "0px 0px -25% 0px" }}
-          transition={{ duration: 1.5, delay, ease: EASE }}
-        />
-      ))}
-      <motion.p
-        data-reveal
-        className="relative font-race text-8xl leading-none font-extrabold text-background tabular-nums sm:text-[10rem]"
-        initial={{ opacity: 0, scale: 0.7 }}
-        whileInView={{ opacity: 1, scale: 1 }}
-        viewport={{ once: true, margin: "0px 0px -25% 0px" }}
-        transition={{ type: "spring", stiffness: 180, damping: 14 }}
-      >
-        500K
-      </motion.p>
-    </div>
+      <div className="relative mx-auto flex max-w-[1320px] flex-col gap-10 px-5 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:px-12">
+        <motion.p
+          data-reveal
+          className="font-race text-[9rem] leading-[0.76] font-extrabold tracking-[-0.02em] tabular-nums min-[380px]:text-[11.25rem] sm:text-[18rem] lg:text-[24rem]"
+          initial={{ opacity: 0, x: -60 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true, margin: "0px 0px -20% 0px" }}
+          transition={{ duration: 0.9, ease: EASE }}
+        >
+          500K
+        </motion.p>
+        <div className="flex flex-col gap-5 lg:items-end lg:pb-2">
+          {/* The wrapper is what scrolls into view: the car itself starts off the page. */}
+          <motion.span aria-hidden className="block w-fit" initial="off" whileInView="home" viewport={{ once: true, margin: "0px 0px -10% 0px" }}>
+            <motion.span data-reveal className="block" variants={{ off: { x: "-100vw" }, home: { x: 0, transition: { duration: 1.4, delay: 0.15, ease: EASE } } }}>
+              <CarIcon className="size-24 sm:size-36" />
+            </motion.span>
+          </motion.span>
+          {children}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -54,7 +56,7 @@ const bubble: Variants = {
   show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.45, ease: EASE } },
 };
 
-const Bot = ({ children }: { children: React.ReactNode }) => (
+const Bot = ({ children }: { children: ReactNode }) => (
   <motion.div variants={bubble} data-reveal className="max-w-[88%] self-start rounded-2xl rounded-bl-sm border border-border px-3.5 py-2.5 text-sm leading-snug">
     {children}
   </motion.div>

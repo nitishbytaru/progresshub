@@ -14,7 +14,7 @@ type Props = {
   votes: number;
 };
 
-const outline ="h-10 border-border bg-transparent text-foreground hover:bg-hover dark:border-border dark:bg-transparent dark:hover:bg-hover";
+const outline = "h-11 sm:h-10 border-border bg-transparent text-foreground hover:bg-hover dark:border-border dark:bg-transparent dark:hover:bg-hover";
 
 /** Stands in for the WhatsApp bot's connect card until the bot opens to the public. */
 export function WhatsAppVoteCard({ voted: votedBefore, votes }: Props) {
@@ -38,21 +38,21 @@ export function WhatsAppVoteCard({ voted: votedBefore, votes }: Props) {
       </PanelHead>
 
       <div
-        className="flex items-center justify-between gap-4 px-5 py-5 sm:px-6"
+        className="flex items-center justify-between gap-4 px-4 py-2.5 sm:px-6 sm:py-5"
         aria-label={`${fmt(count)} ${count === 1 ? "vote" : "votes"} for WhatsApp so far${voted ? ", including yours" : ""}`}
         role="group"
       >
         <span className="text-sm font-semibold text-muted-foreground">Votes</span>
-        <span className="flex flex-col items-end gap-1">
-          <span className="font-race text-6xl leading-[0.85] font-extrabold text-foreground tabular-nums">{fmt(count)}</span>
+        <span className="flex items-baseline gap-2.5 max-sm:flex-row-reverse sm:flex-col sm:items-end sm:gap-1">
+          <span className="font-race text-4xl leading-none font-extrabold text-foreground tabular-nums sm:text-6xl sm:leading-[0.85]">{fmt(count)}</span>
           <span className="font-mono text-xs text-subtle">{voted ? "yours counted" : count === 0 ? "be the first" : "so far"}</span>
         </span>
       </div>
 
-      <div className="flex flex-wrap gap-2 px-5 py-4 sm:px-6">
+      <div className="flex flex-wrap gap-2 px-4 py-3 sm:px-6 sm:py-4">
         <div className="flex min-w-[min(100%,18rem)] flex-1 gap-2">
           {voted ? (
-            <Button disabled className="h-10 min-w-0 flex-1 gap-2 border border-primary/40 bg-transparent px-4 text-sm font-semibold text-primary disabled:opacity-100">
+            <Button disabled className="h-11 min-w-0 flex-1 gap-2 border border-primary/40 sm:h-10 bg-transparent px-4 text-sm font-semibold text-primary disabled:opacity-100">
               <Check className="size-4" strokeWidth={3} aria-hidden />
               Voted
             </Button>
@@ -60,7 +60,7 @@ export function WhatsAppVoteCard({ voted: votedBefore, votes }: Props) {
             <Button
               onClick={vote}
               disabled={pending}
-              className="h-auto min-h-10 min-w-0 flex-1 gap-2 border-primary bg-primary bg-clip-border px-4 py-2 whitespace-normal text-sm font-semibold text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed"
+              className="h-auto min-h-11 min-w-0 sm:min-h-10 flex-1 gap-2 border-primary bg-primary bg-clip-border px-4 py-2 whitespace-normal text-sm font-semibold text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed"
             >
               {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ThumbsUp className="size-4" aria-hidden />}
               Vote for WhatsApp
@@ -68,7 +68,7 @@ export function WhatsAppVoteCard({ voted: votedBefore, votes }: Props) {
           )}
 
           <Dialog>
-            <DialogTrigger render={<Button variant="outline" aria-label="About WhatsApp voting" className={`${outline} w-10 shrink-0 p-0`} />}>
+            <DialogTrigger render={<Button variant="outline" aria-label="About WhatsApp voting" className={`${outline} w-11 shrink-0 sm:w-10 p-0`} />}>
               <Info className="size-4" aria-hidden />
             </DialogTrigger>
             <DialogContent className="panel-dark gap-0 rounded-2xl p-6 ring-0 sm:max-w-[400px] [&>[data-slot=dialog-close]]:top-4 [&>[data-slot=dialog-close]]:right-4">
@@ -82,7 +82,7 @@ export function WhatsAppVoteCard({ voted: votedBefore, votes }: Props) {
       </div>
 
       {problem && (
-        <p role="alert" className="px-5 py-3 text-sm font-medium text-foreground sm:px-6">
+        <p role="alert" className="px-4 py-3 text-sm font-medium text-foreground sm:px-6">
           {problem}
         </p>
       )}

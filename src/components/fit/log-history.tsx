@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
-import { useRouter } from "next/navigation";
+import { type CSSProperties } from "react";
+import { useSearchParams } from "next/navigation";
 import { Tri, goalDir, type GoalDir } from "./tri";
 import { MotionConfig, motion } from "motion/react";
 import { Pencil, Plus } from "lucide-react";
 import { addDays, type FitLog } from "@/lib/fit-stats";
 import { PLATE, fmtWeight, fromKg, muscleLabel, type Muscle, type Unit } from "@/lib/fit-units";
-import { editDayInFlow } from "./log-flow";
+import { openLog } from "./log-launcher";
 
 const utc = (d: string) => new Date(`${d}T00:00:00Z`);
 const shortDate = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -38,10 +38,10 @@ function dayStreak(has: (d: string) => boolean, today: string) {
  * (sliced into the muscles trained, rubber on rest days) under a trace of the week's weigh-ins; empty
  * pegs wait to be logged. Tapping a day loads it into the flow to log or edit. The last seven weigh-ins follow.
  */
-export function LogHistory({ logs, today, week, unit, goal = null, mode = "edit" }: { logs: FitLog[]; today: string; week: string[]; unit: Unit; goal?: string | null; mode?: "edit" | "home" }) {
+export function LogHistory({ logs, today, week, unit, goal = null }: { logs: FitLog[]; today: string; week: string[]; unit: Unit; goal?: string | null }) {
   const dir = goalDir(goal);
-  const router = useRouter();
-  const [picked, setPicked] = useState<string | null>(null);
+  // The day open in the log window is the one marked here.
+  const picked = useSearchParams().get("log");
   const byDay = new Map(logs.map((l) => [l.day, l]));
   const weekLogs = week.flatMap((d) => byDay.get(d) ?? []);
   const logged = weekLogs.length;
@@ -63,15 +63,10 @@ export function LogHistory({ logs, today, week, unit, goal = null, mode = "edit"
     return l ? [{ i, d, x: ((i + 0.5) / 7) * 100, y: 74 - ((l.kg - lo) / span) * 58 }] : [];
   });
 
-  const pick = (d: string) => {
-    setPicked(d);
-    if (mode === "home") router.push(`/log?d=${d}`);
-    else editDayInFlow(d);
-  };
 
   return (
     <MotionConfig reducedMotion="user">
-      <section aria-label="This week" className={`card-in divide-y divide-outline-variant rounded-2xl border border-outline-variant bg-surface ${mode === "home" ? "md:col-span-12" : "md:sticky md:top-6"}`} style={{ ["--card-i" as string]: 1 }}>
+      <section aria-label="This week" className={`card-in divide-y divide-outline-variant rounded-2xl border border-outline-variant bg-surface md:col-span-12`} style={{ ["--card-i" as string]: 1 }}>
         <div className="flex flex-col gap-5 p-5 sm:p-6">
           <div className="flex items-baseline justify-between">
             <span className={rim}>This week</span>
@@ -148,7 +143,7 @@ export function LogHistory({ logs, today, week, unit, goal = null, mode = "edit"
                   <li key={d} className="flex justify-center">
                     <button
                       type="button"
-                      onClick={() => pick(d)}
+                      onClick={() => openLog(d)}
                       disabled={future}
                       aria-pressed={on}
                       aria-label={`${name}: ${future ? "coming up" : what}`}
@@ -196,7 +191,7 @@ export function LogHistory({ logs, today, week, unit, goal = null, mode = "edit"
           </div>
         </div>
 
-        {logs.length > 0 && <RecentLadder dir={dir} logs={logs.slice(0, 7)} older={logs[7]} today={today} unit={unit} picked={picked} onPick={pick} />}
+        {logs.length > 0 && <RecentLadder dir={dir} logs={logs.slice(0, 7)} older={logs[7]} today={today} unit={unit} picked={picked} onPick={openLog} />}
       </section>
     </MotionConfig>
   );

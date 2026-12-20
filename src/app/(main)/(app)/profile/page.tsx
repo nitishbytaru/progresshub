@@ -17,9 +17,9 @@ export const metadata: Metadata = { title: "Profile" };
 
 export default function ProfilePage({ searchParams }: PageProps<"/profile">) {
   return (
-    <div className="mx-auto flex w-full max-w-[1000px] flex-col gap-4 sm:gap-6 lg:gap-8">
+    <div className="mx-auto flex w-full max-w-[1000px] flex-col gap-3 sm:gap-6 lg:gap-8">
       <h1 className="sr-only">Profile</h1>
-      <Suspense fallback={<PageSkeleton blocks={["h-[200px]", "h-[290px]", "h-[300px]", "h-[88px]"]} />}>
+      <Suspense fallback={<PageSkeleton blocks={["h-[230px]", "h-[230px]", "h-[300px]", "h-[88px]"]} />}>
         <Profile searchParams={searchParams} />
       </Suspense>
     </div>
@@ -62,12 +62,13 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
 
       <CoffeeCard />
 
-      <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-2">
-        <div className="grid gap-4 sm:gap-6">
+      {/* minmax(0,1fr): a long email must shorten, not widen the page past the phone. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 sm:gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:gap-6">
           <TelegramLink />
           <WhatsAppVote />
         </div>
-        <div className="grid gap-4 sm:gap-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:gap-6">
           <ProfileForms handle={profile.handle ?? ""} />
           <SignInMethods logins={logins} linkError={linkError} />
           <section aria-label="Tutorial" className="panel-dark rounded-2xl">
@@ -80,7 +81,7 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
 
       <section
         aria-label="Delete account"
-        className="card-in flex items-center justify-between gap-4 rounded-2xl border border-danger/40 bg-danger-soft p-5 sm:p-6"
+        className="card-in flex items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-danger/40 bg-danger-soft p-4 max-sm:flex-col max-sm:items-stretch sm:p-6"
       >
         <p className="text-sm text-foreground">Erase your account and all your data.</p>
         <DeleteAccountDialog
@@ -89,7 +90,7 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
           trigger={
             <button
               type="button"
-              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-danger px-4 text-sm font-semibold text-white transition-colors hover:bg-danger-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-danger px-4 text-sm font-semibold text-white transition-colors hover:bg-danger-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
             />
           }
           triggerLabel={

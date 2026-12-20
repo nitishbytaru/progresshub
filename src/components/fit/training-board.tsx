@@ -1,7 +1,7 @@
 "use client";
 
+import { OpenLogButton } from "@/components/fit/log-launcher";
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
 import { Plus } from "lucide-react";
 import { InView } from "@/components/progress/in-view";
 import type { FitStats } from "@/lib/fit-stats";
@@ -68,12 +68,11 @@ export function TrainingBoard({
           ) : (
             <div className="relative">
               <Barbell days={[]} unit={unit} />
-              <Link
-                href="/log"
+              <OpenLogButton
                 className="absolute inset-0 m-auto inline-flex h-11 w-fit items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
               >
                 <Plus className="size-4" aria-hidden /> Load the first plate
-              </Link>
+              </OpenLogButton>
             </div>
           )}
         </div>
@@ -127,7 +126,8 @@ export function TrainingBoard({
             Tag muscles when you log a gym day to see your split.
           </p>
         ) : (
-          <ul className="@container grid grid-cols-3 gap-1">
+          <div className="@container">
+          <ul className="grid grid-cols-3 gap-1 @min-[310px]:grid-cols-4">
             {MUSCLES.map((m) => {
               const stat = s.muscles.find((x) => x.muscle === m)!;
               const on = highlight === m;
@@ -138,7 +138,7 @@ export function TrainingBoard({
                     aria-pressed={on}
                     onClick={() => setHighlight(on ? null : m)}
                     aria-label={`${muscleLabel(m)}: ${stat.count30} sessions in 30 days, ${stat.daysAgo === null ? "never trained" : `last ${stat.daysAgo} days ago`}${due.has(m) ? ", due (longest since trained)" : ""}. Tap to highlight.`}
-                    className={`group flex w-full flex-col items-start gap-2 rounded-xl p-2 text-left transition-opacity ${
+                    className={`group flex w-full flex-col items-start gap-2 rounded-xl p-1.5 text-left transition-opacity ${
                       highlight && !on ? "opacity-45" : ""
                     }`}
                   >
@@ -159,12 +159,12 @@ export function TrainingBoard({
                         {stat.count30}
                       </span>
                       {due.has(m) && (
-                        <span className="absolute -top-1.5 left-8 rounded-full bg-primary px-2 py-0.5 text-[0.6875rem] font-bold text-primary-foreground @min-[300px]:static @min-[300px]:bg-primary-soft @min-[300px]:text-ink">
+                        <span className="absolute -top-1.5 left-8 rounded-full bg-primary px-2 py-0.5 text-[0.6875rem] font-bold text-primary-foreground @min-[420px]:static @min-[420px]:bg-primary-soft @min-[420px]:text-ink">
                           due
                         </span>
                       )}
                     </span>
-                    <span className="text-sm font-semibold">
+                    <span className="text-[13px] font-semibold">
                       {muscleLabel(m)}
                     </span>
                     <span className="-mt-1.5 text-xs text-ink-subtle">
@@ -179,6 +179,7 @@ export function TrainingBoard({
               );
             })}
           </ul>
+          </div>
         )}
       </InView>
     </>

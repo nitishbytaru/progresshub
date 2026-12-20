@@ -3,6 +3,7 @@ import { ArrowUpRight, Flame } from "lucide-react";
 import { CarIcon } from "@/components/progress/race-icons";
 import { Avatar } from "@/components/shell/brand";
 import { fmt, fmtCompact, fmtDate, fmtPct } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 type Props = {
   name: string;
@@ -21,6 +22,8 @@ type Props = {
 
 /** Who you are, as a driver's licence: photo, name, place, and your car on the straight to 500K. */
 export function RaceLicence({ name, handle, photo, publicHref, since, place, total, pct, logs, streak }: Props) {
+  // Phones: long names get smaller type, so no word breaks.
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
   const stats = [
     { label: "Logs", value: fmt(logs) },
     { label: "Streak", value: `${fmt(streak)}d`, flame: streak > 0 },
@@ -28,13 +31,13 @@ export function RaceLicence({ name, handle, photo, publicHref, since, place, tot
   ];
   return (
     <section aria-label="Your account" className="panel-dark overflow-hidden rounded-2xl">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-5 p-5 sm:gap-x-9 sm:p-8">
-        <span className="ml-2 block size-20 shrink-0 -skew-x-12 overflow-hidden sm:ml-3 sm:size-32">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-4 p-4 min-[380px]:gap-x-6 sm:flex sm:flex-wrap sm:gap-x-9 sm:gap-y-5 sm:p-8">
+        <span className="ml-2 block size-18 shrink-0 min-[380px]:size-20 -skew-x-12 overflow-hidden sm:ml-3 sm:size-32">
           <Avatar name={name} src={photo} className="size-full scale-x-125 skew-x-12 rounded-none font-race text-4xl font-extrabold sm:text-6xl" />
         </span>
-        <div className="min-w-0 flex-1 basis-44">
-          <p className="line-clamp-2 font-race text-[2.5rem] leading-[0.9] font-extrabold break-words uppercase sm:text-7xl sm:leading-[0.88]">{name}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-sm">
+        <div className="min-w-0 sm:flex-1 sm:basis-44">
+          <p className={cn(longest > 13 ? "text-[min(1.5rem,6vw)]" : longest > 8 ? "text-[min(1.875rem,7.5vw)]" : "text-[min(2.5rem,10.5vw)]", "line-clamp-2 font-race leading-[0.9] font-extrabold break-words uppercase sm:text-7xl sm:leading-[0.88]")}>{name}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-sm sm:mt-2">
             {handle &&
               (publicHref ? (
                 <Link
@@ -49,21 +52,25 @@ export function RaceLicence({ name, handle, photo, publicHref, since, place, tot
               ) : (
                 <span className="truncate">@{handle}</span>
               ))}
-            <span className="text-xs text-subtle">since {fmtDate(since)}</span>
+            <span className={cn("text-xs text-subtle", place && "max-sm:hidden")}>since {fmtDate(since)}</span>
           </div>
         </div>
+        {/* Phones: the place and the join date share the row under the name. */}
         {place && (
-          <p className="mx-2 flex h-12 -skew-x-12 items-center bg-rank px-5 max-sm:w-full max-sm:justify-center text-background sm:h-20 sm:px-7" aria-label={`Place ${place.position} of ${place.of} on the leaderboard`}>
-            <span className="flex skew-x-12 items-baseline gap-1.5" aria-hidden>
-              <span className="font-race text-4xl leading-none font-extrabold tabular-nums sm:text-6xl">P{place.position}</span>
-              <span className="text-xs font-bold">of {place.of}</span>
-            </span>
-          </p>
+          <div className="col-span-2 flex items-center justify-between gap-4 sm:contents">
+            <p className="mx-1 flex h-10 w-fit -skew-x-12 items-center bg-rank px-4 text-background sm:mx-2 sm:h-20 sm:px-7" aria-label={`Place ${place.position} of ${place.of} on the leaderboard`}>
+              <span className="flex skew-x-12 items-baseline gap-1.5" aria-hidden>
+                <span className="font-race text-3xl leading-none font-extrabold tabular-nums sm:text-6xl">P{place.position}</span>
+                <span className="text-xs font-bold">of {place.of}</span>
+              </span>
+            </p>
+            <span className="text-right font-mono text-xs text-subtle sm:hidden">since {fmtDate(since)}</span>
+          </div>
         )}
       </div>
 
       {/* The straight to 500K, with the same car and chequered line as the deadline lanes. */}
-      <div className="relative h-11 overflow-hidden bg-surface-highest sm:h-14" role="img" aria-label={`${fmtCompact(total)} of 500K`}>
+      <div className="relative h-10 overflow-hidden bg-surface-highest sm:h-14" role="img" aria-label={`${fmtCompact(total)} of 500K`}>
         <div className="absolute inset-y-0 left-0 min-w-11 bg-distance" style={{ width: `calc((100% - 1.5rem) * ${pct / 100})` }}>
           <CarIcon className="absolute top-1/2 right-2 size-7 -translate-y-1/2 text-background sm:size-8" />
         </div>
@@ -72,9 +79,9 @@ export function RaceLicence({ name, handle, photo, publicHref, since, place, tot
 
       <dl className="grid grid-cols-3 divide-x divide-hairline">
         {stats.map((s) => (
-          <div key={s.label} className="flex flex-col gap-1.5 px-3 py-4 min-[380px]:px-5 sm:px-8 sm:py-5">
+          <div key={s.label} className="flex flex-col gap-1.5 px-4 py-3 sm:px-8 sm:py-5">
             <dt className="text-xs text-muted-foreground">{s.label}</dt>
-            <dd className="flex items-center gap-1.5 font-race text-2xl leading-none min-[380px]:text-3xl font-extrabold text-foreground tabular-nums sm:text-5xl">
+            <dd className="flex items-center gap-1.5 font-race text-[min(1.875rem,7.5vw)] leading-none font-extrabold text-foreground tabular-nums sm:text-5xl">
               {s.value}
               {s.flame && <Flame className="size-5 shrink-0 text-days sm:size-6" aria-hidden />}
             </dd>

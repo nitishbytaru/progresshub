@@ -37,7 +37,7 @@ export function LifterPlate({ name, handle, photo, logs, today, unit, profile }:
           <circle cx={C} cy={C} r="198" fill="var(--panel-high)" />
           <circle cx={C} cy={C} r="194" fill="none" stroke="var(--outline)" strokeWidth="2" />
           <circle cx={C} cy={C} r="142" fill="none" stroke="#000" strokeWidth="4" />
-          <text className="font-display" fill="var(--chalk)" fontSize={Math.min(38, (560 / Math.max(name.length, 1) - 2) / 0.64)} fontWeight="800" letterSpacing="2" textAnchor="middle">
+          <text className="font-display" fill="var(--chalk)" fontSize={Math.min(38, (400 / Math.max(name.length, 1) - 2) / 0.5)} fontWeight="800" letterSpacing="2" textAnchor="middle">
             <textPath href="#lifter-name" startOffset="50%">{name.toUpperCase()}</textPath>
           </text>
           {handle && (

@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 import { Apple, ChartNoAxesColumn, Dumbbell } from "lucide-react";
 
 /** On fit.progresshub.space "/x" is rewritten to /fit/x, so match both spellings. */
-export const isAt = (path: string, href: string) => {
+const isAt = (path: string, href: string) => {
   const p = path.replace(/^\/fit(?=\/|$)/, "") || "/";
   return href === "/" ? p === "/" : p === href || p.startsWith(`${href}/`);
 };
 
-/** Logging isn't a tab: it is the plate in the corner of every page (log-plate.tsx). */
+/** Logging isn't a tab: it is the plate in the corner of every page (log-launcher.tsx). */
 export const FIT_TABS = [
   { href: "/", label: "Home", icon: ChartNoAxesColumn },
   { href: "/food", label: "Food", icon: Apple },

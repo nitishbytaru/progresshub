@@ -12,7 +12,7 @@ import { fmtWeight, type Unit } from "@/lib/fit-units";
  * to your heaviest set today; bodyweight sets are slim steel-edged plates. New plates slide on from
  * the end of the sleeve, overshoot and clank, and the bar gives one shake.
  */
-export function SessionBar({ sets, byKey, unit }: { sets: WorkoutSet[]; byKey: Map<string, Exercise>; unit: Unit }) {
+export function SessionBar({ sets, byKey, unit, compact = false }: { sets: WorkoutSet[]; byKey: Map<string, Exercise>; unit: Unit; compact?: boolean }) {
   const reduce = useReducedMotion();
   const shake = useAnimationControls();
   // Plates already on the bar at first paint don't animate; later ones clank on.
@@ -65,8 +65,8 @@ export function SessionBar({ sets, byKey, unit }: { sets: WorkoutSet[]; byKey: M
     <motion.div
       animate={shake}
       role="img"
-      aria-label={sets.length ? `Today's bar: ${sets.length} set${sets.length === 1 ? "" : "s"} loaded` : "Today's bar is empty"}
-      className="relative flex h-28 items-center rounded-2xl bg-background px-3 sm:h-32"
+      aria-label={sets.length ? `Bar: ${sets.length} set${sets.length === 1 ? "" : "s"} loaded` : "The bar is empty"}
+      className={`relative flex items-center bg-background ${compact ? "h-14" : "h-28 rounded-2xl px-3 sm:h-32"}`}
     >
       {sleeve(-1)}
       {/* Collars and the knurled shaft. */}

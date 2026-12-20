@@ -334,7 +334,7 @@ async function confirm(ctx: Context, link: FitLink, id: string) {
       return edit(ctx, NO_WEIGHT(p.day, today), MENU());
     }
     await dropPending(link.user_id, id);
-    return edit(ctx, r.ok ? gymSaved(p.day, today, p.gym, p.muscles) : `⚠️ ${esc(r.error)}`, openFit("/log"));
+    return edit(ctx, r.ok ? gymSaved(p.day, today, p.gym, p.muscles) : `⚠️ ${esc(r.error)}`, openFit("/?log=today"));
   }
   const r = await saveFood(link.user_id, p.day, p.meal!, p.items);
   await dropPending(link.user_id, id);
