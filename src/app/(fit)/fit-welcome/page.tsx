@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { ArrowRight, Dumbbell, Scale, UtensilsCrossed } from "lucide-react";
 import { Barbell, type BarDay } from "@/components/fit/barbell";
-import { FitGlyph } from "@/components/fit/fit-glyph";
+import { BrandMark } from "@/components/shell/brand";
 import { LoadRail, SleeveStop } from "@/components/fit/load-rail";
 import { WeighType } from "@/components/fit/weigh-type";
 import { MUSCLES, PLATE, muscleLabel } from "@/lib/fit-units";
@@ -51,7 +51,7 @@ export default function FitWelcomePage() {
       <header className="sticky top-0 z-30 border-b border-outline-variant bg-background">
         <nav aria-label="Main" className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-3 px-5 sm:px-8 lg:px-12">
           <span className="flex items-center gap-2 text-primary">
-            <FitGlyph className="size-6" />
+            <BrandMark className="size-7" />
             <span className="flex items-baseline gap-1 text-[15px] font-bold tracking-[-0.015em] text-ink sm:text-base">
               progresshub <span className="font-display text-xl tracking-[0.04em] uppercase">fit</span>
             </span>
@@ -187,7 +187,7 @@ export default function FitWelcomePage() {
 
       <footer className="border-t border-outline-variant px-5 py-6">
         <p className="flex items-center justify-center gap-2 text-xs font-semibold text-ink-subtle">
-          <FitGlyph className="size-5" /> progresshub fit
+          <BrandMark className="size-5" /> progresshub fit
         </p>
       </footer>
     </div>

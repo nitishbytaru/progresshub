@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Circuit } from "@/components/progress/circuit";
 import { BrandMark } from "@/components/shell/brand";
-import { FitGlyph } from "@/components/fit/fit-glyph";
 
 const LIVE = { x: "https://x.progresshub.space", fit: "https://fit.progresshub.space" };
 
@@ -83,7 +82,7 @@ export default function HubPage() {
       >
         <span className="mx-auto flex w-full max-w-lg flex-1 flex-col">
         <span className="flex items-center gap-2.5 text-chalk">
-          <FitGlyph className="size-7" />
+          <BrandMark className="size-8" />
           <span className="flex items-baseline gap-1.5 text-lg font-bold tracking-[-0.02em]">
             progresshub <span className="font-display text-2xl tracking-[0.04em] uppercase">fit</span>
           </span>
