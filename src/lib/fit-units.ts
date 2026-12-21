@@ -29,11 +29,14 @@ export function parseWeight(raw: string, unit: Unit): { kg: number } | { error: 
 }
 
 /** Muscle groups a gym day can be tagged with (matches the weight_logs.muscles check constraint). */
-export const MUSCLES = ["chest", "back", "shoulders", "biceps", "triceps", "legs", "abs"] as const;
+export const MUSCLES = ["chest", "back", "shoulders", "biceps", "triceps", "arms", "legs", "abs"] as const;
 export type Muscle = (typeof MUSCLES)[number];
-/** "Arms" is a shortcut for two groups, never a group of its own: sets and days still save biceps or triceps. */
-export const ARMS: Muscle[] = ["biceps", "triceps"];
-export const ARMS_FILL = "var(--plate-arms)";
+/** Arms is a group of its own; these two are the groups it shares exercises and recovery with. */
+const ARM_PARTS: Muscle[] = ["biceps", "triceps"];
+/** The groups whose exercises fit these picks: Arms also brings in biceps and triceps. */
+export const withArmParts = (ms: Muscle[]): Muscle[] => (ms.includes("arms") ? [...new Set([...ms, ...ARM_PARTS])] : ms);
+/** Whether training `m` works the same muscles as any of `ms` (arms overlaps biceps and triceps). */
+export const overlaps = (ms: Muscle[], m: Muscle) => ms.includes(m) || (m === "arms" ? ms.some((x) => ARM_PARTS.includes(x)) : ARM_PARTS.includes(m) && ms.includes("arms"));
 export const isMuscle = (v: unknown): v is Muscle => MUSCLES.includes(v as Muscle);
 export const muscleLabel = (m: Muscle) => m.charAt(0).toUpperCase() + m.slice(1);
 
@@ -45,5 +48,6 @@ export const PLATE: Record<Muscle, { fill: string; ink: string }> = {
   shoulders: { fill: "var(--plate-shoulders)", ink: "#141414" },
   biceps: { fill: "var(--plate-biceps)", ink: "#141414" },
   triceps: { fill: "var(--plate-triceps)", ink: "#ffffff" },
+  arms: { fill: "var(--plate-arms)", ink: "#141414" },
   abs: { fill: "var(--plate-abs)", ink: "#141414" },
 };

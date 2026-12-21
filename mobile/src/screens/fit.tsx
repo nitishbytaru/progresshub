@@ -10,7 +10,7 @@ import { EXERCISES, EXERCISE_BY_KEY } from '../../../src/lib/fit-exercises';
 import { MEALS, formatQty, mealLabel, searchFoods, servingStep, type CoreMeal, type Diet, type Food, type Meal } from '../../../src/lib/fit-foods';
 import { GOAL_LABEL, sum, targets, type Activity, type FitProfile, type Goal, type Sex } from '../../../src/lib/fit-nutrition';
 import { analyze, daysBetween, weekStart, type FitLog } from '../../../src/lib/fit-stats';
-import { KG_PER_LB, MUSCLES, fmtWeight, fromKg, isUnit, muscleLabel, parseWeight, type Muscle, type Unit } from '../../../src/lib/fit-units';
+import { KG_PER_LB, MUSCLES, fmtWeight, fromKg, isUnit, muscleLabel, parseWeight, withArmParts, type Muscle, type Unit } from '../../../src/lib/fit-units';
 import { FIT_CLEAR_CONFIRM_WORD } from '../../../src/lib/validation';
 import { askCoach } from '../api';
 import { OFFLINE, localToday, must, report, signOut, useLoad } from '../data';
@@ -156,7 +156,7 @@ function Sets({ day, unit }: { day: string; unit: Unit }) {
   const [busy, setBusy] = useState(false);
   const own = (data?.own ?? []).map(e => ({ key: `c:${e.id}`, name: e.name, muscle: e.muscle }));
   const nameOf = (key: string) => EXERCISE_BY_KEY.get(key)?.name ?? own.find(e => e.key === key)?.name ?? key;
-  const choices = [...own, ...EXERCISES].filter(e => e.muscle === muscle);
+  const choices = [...own, ...EXERCISES].filter(e => withArmParts([muscle]).includes(e.muscle));
 
   async function add() {
     if (!exercise) return setNote({ text: 'Pick an exercise.' });
@@ -168,7 +168,7 @@ function Sets({ day, unit }: { day: string; unit: Unit }) {
     const last = Math.max(0, ...(data?.sets ?? []).filter(s => s.exercise_key === exercise).map(s => s.set_no));
     if (last >= 30) return setNote({ text: "That's the most sets of one exercise in a day." });
     setBusy(true);
-    const { error } = await supabase.from('workout_sets').insert({ user_id: uid, day, exercise_key: exercise, muscle, set_no: last + 1, reps: r, weight_kg: kg });
+    const { error } = await supabase.from('workout_sets').insert({ user_id: uid, day, exercise_key: exercise, muscle: choices.find(e => e.key === exercise)?.muscle ?? muscle, set_no: last + 1, reps: r, weight_kg: kg });
     setBusy(false);
     if (error) return setNote({ text: `Set not saved. ${OFFLINE}` });
     setNote(null);

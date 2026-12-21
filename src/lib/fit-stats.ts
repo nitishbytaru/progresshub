@@ -22,6 +22,8 @@ export type FitStats = {
   /** Latest minus the weight ~30 days earlier (or the oldest log in that window). */
   change30: number | null;
   change30From: string | null;
+  /** This week's latest weigh-in minus the last one before Monday (or the week's first). */
+  changeWeek: number | null;
   /** Lowest / highest over the trend window. */
   low: { day: string; kg: number } | null;
   high: { day: string; kg: number } | null;
@@ -52,6 +54,12 @@ export function analyze(logs: FitLog[], today: string, gymBefore = 0): FitStats 
   const base30 = [...asc].reverse().find((l) => l.day <= cut30) ?? asc.find((l) => l.day > cut30) ?? null;
   const change30 = latest && base30 && base30 !== latest ? latest.kg - base30.kg : null;
 
+  const mon = weekStart(today);
+  const weekLogs = asc.filter((l) => l.day >= mon && l.day <= today);
+  const lastWeigh = weekLogs.at(-1);
+  const baseWeek = asc.filter((l) => l.day < mon).at(-1) ?? weekLogs[0];
+  const changeWeek = lastWeigh && baseWeek !== lastWeigh ? lastWeigh.kg - baseWeek.kg : null;
+
   const window = asc.filter((l) => l.day > addDays(today, -90));
   const trend = window.map((l) => ({
     day: l.day,
@@ -65,7 +73,6 @@ export function analyze(logs: FitLog[], today: string, gymBefore = 0): FitStats 
 
   const gymSet = new Set(asc.filter((l) => l.gym).map((l) => l.day));
   const byDay = new Map(asc.map((l) => [l.day, l]));
-  const mon = weekStart(today);
   const gymWeek = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(mon, i);
     return { day, gym: day > today ? null : gymSet.has(day), muscles: byDay.get(day)?.muscles ?? [], kg: byDay.get(day)?.kg ?? null };
@@ -105,6 +112,7 @@ export function analyze(logs: FitLog[], today: string, gymBefore = 0): FitStats 
     latest,
     change30,
     change30From: base30?.day ?? null,
+    changeWeek,
     low: low && { day: low.day, kg: low.kg },
     high: high && { day: high.day, kg: high.kg },
     trend,

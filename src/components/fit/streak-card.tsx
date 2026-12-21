@@ -70,7 +70,7 @@ function Flame({ lit, big }: { lit: boolean; big: boolean }) {
 
 /**
  * Gym streak (weeks in a row with a gym day) as a live flame, plus gym days this month (a day strip)
- * and this year (twelve month bars). Label + number rows, visuals instead of sentences.
+ * and this year (twelve month bars), then days logged in a row (chalk, because fire means gym). Label + number rows, visuals instead of sentences.
  */
 export function StreakCard({ s, today }: { s: StreakStats; today: string }) {
   const ref = useRef<HTMLElement>(null);
@@ -83,7 +83,7 @@ export function StreakCard({ s, today }: { s: StreakStats; today: string }) {
   return (
     <section
       ref={ref}
-      aria-label={`Gym streak: ${s.weekStreak} ${s.weekStreak === 1 ? "week" : "weeks"} in a row${s.thisWeek || !lit ? "" : ", train this week to keep it"}. Best ${s.bestWeekStreak} weeks. ${s.month} gym days this month, ${s.year} this year.`}
+      aria-label={`Gym streak: ${s.weekStreak} ${s.weekStreak === 1 ? "week" : "weeks"} in a row${s.thisWeek || !lit ? "" : ", train this week to keep it"}. Best ${s.bestWeekStreak} weeks. ${s.month} gym days this month, ${s.year} this year. ${s.dayStreak} ${s.dayStreak === 1 ? "day" : "days"} logged in a row.`}
       className="card-in flex flex-col gap-4 overflow-hidden rounded-2xl border border-outline-variant bg-surface p-4 sm:p-5 md:col-span-7 lg:p-6"
       style={{ "--card-i": 2 } as CSSProperties}
     >
@@ -137,7 +137,7 @@ export function StreakCard({ s, today }: { s: StreakStats; today: string }) {
               ))}
             </div>
           </div>
-          <div className="flex flex-1 flex-col justify-center gap-2 pt-3">
+          <div className="flex flex-1 flex-col justify-center gap-2 py-3">
             <div className="flex items-baseline justify-between">
               <dt className="text-sm font-semibold text-ink-variant">This year</dt>
               <dd className="font-display text-3xl leading-none font-bold">
@@ -161,6 +161,20 @@ export function StreakCard({ s, today }: { s: StreakStats; today: string }) {
                   </div>
                   <span className={`font-mono text-[9px] ${m === s.monthIndex ? "text-ink" : "text-ink-subtle"}`}>{MONTH_LETTERS[m]}</span>
                 </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-1 flex-col justify-center gap-2 pt-3">
+            <div className="flex items-baseline justify-between">
+              <dt className="text-sm font-semibold text-ink-variant">Logged in a row</dt>
+              <dd className="font-display text-3xl leading-none font-bold">
+                <Count value={s.dayStreak} go={inView} />
+                <span className="ml-1 text-base text-ink-subtle">{s.dayStreak === 1 ? "day" : "days"}</span>
+              </dd>
+            </div>
+            <div aria-hidden className="flex gap-[3px]">
+              {s.last14.map((d) => (
+                <span key={d.day} className={`h-3 flex-1 rounded-[3px] ${d.logged ? "bg-ink-variant" : "bg-track"} ${d.day === today ? "ring-1 ring-ink ring-offset-1 ring-offset-surface" : ""}`} />
               ))}
             </div>
           </div>

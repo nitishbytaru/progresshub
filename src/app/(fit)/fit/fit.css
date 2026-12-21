@@ -119,7 +119,7 @@
   --plate-biceps: #f2711c;
   --plate-triceps: #8b4fd8;
   --plate-abs: #f06ba8;
-  --plate-arms: #22c1c9; /* the Arms shortcut (biceps + triceps), never a day or set of its own */
+  --plate-arms: #22c1c9;
   /* Food groups (data, Food page only): muted kitchen tints, all ≥7:1 with rubber ink. */
   --food-grains: #e8c27a;
   --food-dals: #d9a05b;

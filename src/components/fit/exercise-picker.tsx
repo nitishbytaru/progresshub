@@ -6,11 +6,10 @@ import { addCustomExercise } from "@/app/(fit)/fit/log/set-actions";
 import type { DaySheet } from "@/app/(fit)/fit/log/sheet-actions";
 import { EXERCISES, EXERCISE_INK, customKey, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
 import { numText } from "@/lib/fit-sheet";
-import { ARMS, ARMS_FILL, MUSCLES, PLATE, muscleLabel, type Muscle, type Unit } from "@/lib/fit-units";
+import { MUSCLES, PLATE, muscleLabel, withArmParts, type Muscle, type Unit } from "@/lib/fit-units";
 import { ExercisePic } from "./exercise-pic";
 
-type Filter = Muscle | "arms" | "all" | "picked";
-const FILTERS = MUSCLES.flatMap((m): Filter[] => (m === "triceps" ? [m, "arms"] : [m]));
+type Filter = Muscle | "all" | "picked";
 /** Letters and digits only, so "pull down", "pull-down" and "pulldown" are the same search. */
 const flat = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -50,7 +49,7 @@ export function ExercisePicker({
   const all = useMemo(() => [...EXERCISES, ...toExercises(custom)], [custom]);
   const list = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).map(flat).filter(Boolean);
-    const inFilter = (e: Exercise) => filter === "all" || (filter === "picked" ? picked.includes(e.muscle) : filter === "arms" ? ARMS.includes(e.muscle) : e.muscle === filter);
+    const inFilter = (e: Exercise) => filter === "all" || withArmParts(filter === "picked" ? picked : [filter]).includes(e.muscle);
     const hit = all.filter((e) => (words.length ? words.every((w) => flat(e.name).includes(w)) : inFilter(e)));
     // What you did most recently is most likely what you did today.
     return hit.sort((a, b) => (last[b.key]?.day ?? "").localeCompare(last[a.key]?.day ?? ""));
@@ -114,7 +113,7 @@ export function ExercisePicker({
         <div role="radiogroup" aria-label="Muscle" className="flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:flex-wrap sm:px-6">
           {picked.length > 0 && chip("picked", "Today's")}
           {chip("all", "All")}
-          {FILTERS.map((f) => chip(f, f === "arms" ? "Arms" : muscleLabel(f as Muscle), f === "arms" ? ARMS_FILL : PLATE[f as Muscle].fill))}
+          {MUSCLES.map((m) => chip(m, muscleLabel(m), PLATE[m].fill))}
         </div>
       </div>
 

@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Tri, goalDir, type GoalDir } from "./tri";
 import { MotionConfig, motion } from "motion/react";
 import { Pencil, Plus } from "lucide-react";
-import { addDays, type FitLog } from "@/lib/fit-stats";
+import type { FitLog } from "@/lib/fit-stats";
 import { PLATE, fmtWeight, fromKg, muscleLabel, type Muscle, type Unit } from "@/lib/fit-units";
 import { openLog } from "./log-launcher";
 
@@ -22,17 +22,6 @@ function plateFill(l: FitLog): string {
   return `conic-gradient(${l.muscles.map((m: Muscle, i) => `${PLATE[m].fill} ${(i / n) * 100}% ${((i + 1) / n) * 100}%`).join(", ")})`;
 }
 
-/** Consecutive logged days ending today (or yesterday, if today isn't logged yet). */
-function dayStreak(has: (d: string) => boolean, today: string) {
-  let d = has(today) ? today : addDays(today, -1);
-  let n = 0;
-  while (has(d)) {
-    n++;
-    d = addDays(d, -1);
-  }
-  return n;
-}
-
 /**
  * Beside the inline log flow: the week as a plate rack. Each logged day hangs a bumper plate on its peg
  * (sliced into the muscles trained, rubber on rest days) under a trace of the week's weigh-ins; empty
@@ -45,14 +34,7 @@ export function LogHistory({ logs, today, week, unit, goal = null }: { logs: Fit
   const byDay = new Map(logs.map((l) => [l.day, l]));
   const weekLogs = week.flatMap((d) => byDay.get(d) ?? []);
   const logged = weekLogs.length;
-  const gym = weekLogs.filter((l) => l.gym).length;
-  const streak = dayStreak((d) => byDay.has(d), today);
-
-  // Change this week: latest weigh-in vs the last one before Monday (or the week's first).
-  const before = logs.find((l) => l.day < week[0]);
-  const base = before ?? weekLogs[0];
   const last = weekLogs.at(-1);
-  const change = base && last && last !== base ? Math.round((fromKg(last.kg, unit) - fromKg(base.kg, unit)) * 10) / 10 : null;
 
   // The trace: weigh-ins placed in their day column, scaled to the week's own range.
   const kgs = weekLogs.map((l) => l.kg);
@@ -62,7 +44,6 @@ export function LogHistory({ logs, today, week, unit, goal = null }: { logs: Fit
     const l = byDay.get(d);
     return l ? [{ i, d, x: ((i + 0.5) / 7) * 100, y: 74 - ((l.kg - lo) / span) * 58 }] : [];
   });
-
 
   return (
     <MotionConfig reducedMotion="user">
@@ -75,23 +56,6 @@ export function LogHistory({ logs, today, week, unit, goal = null }: { logs: Fit
               <span className="text-xl text-ink-subtle">/7</span>
             </span>
           </div>
-
-          {/* Label + number: three quick reads instead of sentences. */}
-          <dl className="grid grid-cols-3 divide-x divide-outline-variant rounded-xl border border-outline-variant">
-            <Stat label="Gym" value={String(gym)} tag="days" />
-            <Stat
-              label="Change"
-              value={change === null ? "–" : change === 0 ? "0.0" : (
-                <>
-                  <Tri d={change} dir={dir} />
-                  {Math.abs(change).toFixed(1)}
-                </>
-              )}
-              tag={unit}
-              title={change === null ? "Not enough weigh-ins yet" : `${change > 0 ? "Up" : change < 0 ? "Down" : "No change"} ${Math.abs(change).toFixed(1)} ${unit} this week`}
-            />
-            <Stat label="Streak" value={String(streak)} tag={streak === 1 ? "day" : "days"} title={`${streak} days logged in a row`} />
-          </dl>
 
           {/* The rack: weigh-in trace above, one peg per day, plates hanging on the logged ones. */}
           <div className="relative">
@@ -194,18 +158,6 @@ export function LogHistory({ logs, today, week, unit, goal = null }: { logs: Fit
         {logs.length > 0 && <RecentLadder dir={dir} logs={logs.slice(0, 7)} older={logs[7]} today={today} unit={unit} picked={picked} onPick={openLog} />}
       </section>
     </MotionConfig>
-  );
-}
-
-function Stat({ label, value, tag, title }: { label: string; value: React.ReactNode; tag: string; title?: string }) {
-  return (
-    <div className="flex flex-col gap-1 px-3 py-2.5 max-[359px]:px-2" title={title}>
-      <dt className="text-[0.6875rem] font-bold tracking-[0.12em] text-ink-subtle uppercase">{label}</dt>
-      <dd className="flex items-baseline gap-1">
-        <span className="font-display text-2xl leading-none font-bold tabular-nums">{value}</span>
-        <span className="text-[0.6875rem] font-semibold text-ink-subtle">{tag}</span>
-      </dd>
-    </div>
   );
 }
 

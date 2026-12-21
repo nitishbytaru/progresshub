@@ -6,7 +6,7 @@
  * and completed days are locked whenever the rest of the week is re-planned.
  */
 import { addDays, daysBetween, weekStart, type FitLog } from "./fit-stats";
-import { MUSCLES, isMuscle, muscleLabel, type Muscle } from "./fit-units";
+import { MUSCLES, isMuscle, muscleLabel, overlaps, type Muscle } from "./fit-units";
 
 export type CoachDay = { day: string; muscles: Muscle[]; rest: boolean; note: string };
 export type WeekPlanRow = { week_start: string; days: CoachDay[]; generated_at: string };
@@ -80,7 +80,7 @@ export const openDays = (merged: MergedDay[]) => merged.filter((d) => d.status =
 export function lastTrained(logs: FitLog[], today: string, extra: CoachDay[] = []) {
   const out = {} as Record<Muscle, number>;
   for (const m of MUSCLES) {
-    const days = [...logs.filter((l) => l.gym && l.muscles.includes(m)).map((l) => l.day), ...extra.filter((d) => d.muscles.includes(m)).map((d) => d.day)];
+    const days = [...logs.filter((l) => l.gym && overlaps(l.muscles, m)).map((l) => l.day), ...extra.filter((d) => overlaps(d.muscles, m)).map((d) => d.day)];
     const last = days.filter((d) => d <= today).sort().at(-1);
     out[m] = last ? daysBetween(last, today) : 60;
   }
@@ -132,7 +132,7 @@ export function fallbackPlan(input: { today: string; merged: MergedDay[]; logs: 
       continue;
     }
     const prev = plan.at(-1)?.muscles ?? [];
-    const best = GROUPS.filter((g) => !g.some((m) => prev.includes(m))).sort((a, b) => Math.min(...b.map((m) => since[m])) - Math.min(...a.map((m) => since[m])))[0] ?? ["legs"];
+    const best = GROUPS.filter((g) => !g.some((m) => overlaps(prev, m))).sort((a, b) => Math.min(...b.map((m) => since[m])) - Math.min(...a.map((m) => since[m])))[0] ?? ["legs"];
     plan.push({ day, muscles: order(best), rest: false, note: "Most rested" });
     for (const m of MUSCLES) since[m] += 1;
     best.forEach((m) => (since[m] = 0));
@@ -178,8 +178,8 @@ export function validatePlan(raw: unknown, input: { today: string; merged: Merge
       if (gymLeft <= 0) d = { day, muscles: [], rest: true, note: "Rest & recover" };
       else {
         const prev = plan.at(-1)?.muscles ?? [];
-        const ms = d.muscles.filter((m) => !prev.includes(m));
-        d = ms.length ? { ...d, muscles: ms } : (backup.find((b) => b.day === day && !b.rest && !b.muscles.some((m) => prev.includes(m))) ?? { day, muscles: [], rest: true, note: "Rest & recover" });
+        const ms = d.muscles.filter((m) => !overlaps(prev, m));
+        d = ms.length ? { ...d, muscles: ms } : (backup.find((b) => b.day === day && !b.rest && !b.muscles.some((m) => overlaps(prev, m))) ?? { day, muscles: [], rest: true, note: "Rest & recover" });
         if (!d.rest) gymLeft--;
       }
     }

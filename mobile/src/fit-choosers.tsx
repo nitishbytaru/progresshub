@@ -25,6 +25,7 @@ export const PLATE: Record<Muscle, { fill: string; ink: string }> = {
   shoulders: { fill: '#2f8f4e', ink: '#141414' },
   biceps: { fill: '#f2711c', ink: '#141414' },
   triceps: { fill: '#8b4fd8', ink: '#ffffff' },
+  arms: { fill: '#22c1c9', ink: '#141414' },
   legs: { fill: '#f2c230', ink: '#141414' },
   abs: { fill: '#f06ba8', ink: '#141414' },
 };
@@ -155,9 +156,9 @@ export function MuscleRow({ value, onPick }: { value: Muscle; onPick: (m: Muscle
   return (
     <View style={{ gap: 10 }}>
       <Rim label="Muscle" value={muscleLabel(value)} />
-      <Group label="Muscle for the set" style={{ flexDirection: 'row' }}>
+      <Group label="Muscle for the set" style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {MUSCLES.map(m => (
-          <Tap key={m} on={m === value} label={muscleLabel(m)} onPress={() => onPick(m)} style={{ flex: 1, height: 52 }}>
+          <Tap key={m} on={m === value} label={muscleLabel(m)} onPress={() => onPick(m)} style={{ flexBasis: '25%', height: 52 }}>
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><PlateFace color={PLATE[m].fill} on={m === value} size={44} /></View>
           </Tap>
         ))}

@@ -105,7 +105,7 @@ export async function saveDay(input: DayInput): Promise<DayResult> {
 
   const explain = (code: string | undefined, text: string): DayResult => {
     if (missing(code)) return { error: "Logging isn't set up on the server yet." };
-    if (code === "23514" && picked.has("abs")) return { error: "Abs can't be saved yet: the server still needs its update. Untick abs to save the rest." };
+    if (code === "23514" && picked.has("arms")) return { error: "Arms can't be saved yet: the server still needs its update. Untick arms to save the rest." };
     return { error: text };
   };
 

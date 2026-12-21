@@ -31,29 +31,45 @@ export function EmptyHome() {
   );
 }
 
-/** Today's weight, stamped big, with the 30-day change. */
+/** Today's weight, stamped big, with how it moved this week and over 30 days. */
 export function WeightBlock({ s, unit, goal = null }: { s: FitStats; unit: Unit; goal?: string | null }) {
   const latest = s.latest!;
-  const change = s.change30 === null ? null : fromKg(s.change30, unit);
+  const dir = goalDir(goal);
+  const moves = [
+    { label: "This week", kg: s.changeWeek, since: "since last week" },
+    { label: "30 days", kg: s.change30, since: s.change30From ? `since ${fmtDay(s.change30From)}` : "" },
+  ];
   return (
     <section aria-label="Body weight" className="card-in flex flex-col items-center pt-2 pb-1 text-center" style={{ "--card-i": 1 } as CSSProperties}>
       <p className="font-display text-[5.5rem] leading-[0.85] font-bold tracking-[-0.02em] sm:text-[6rem]">
         {fmtWeight(latest.kg, unit)}
         <span className="ml-1 text-[1.75rem] tracking-normal text-ink-subtle sm:text-4xl">{unit}</span>
       </p>
-      <p className="mt-2 text-sm text-ink-variant">
-        {fmtDay(latest.day)}
-        {change !== null && (
-          <>
-            {" · "}
-            <span className="font-semibold text-ink" aria-label={`${change > 0 ? "up" : change < 0 ? "down" : "no change"} ${Math.abs(change).toFixed(1)} ${unit} since ${s.change30From}`}>
-              <Tri d={change} dir={goalDir(goal)} />
-              {Math.abs(change).toFixed(1)} {unit}
-            </span>{" "}
-            since {fmtDay(s.change30From!)}
-          </>
-        )}
-      </p>
+      <p className="mt-2 text-sm text-ink-variant">{fmtDay(latest.day)}</p>
+      <dl className="mt-4 grid w-full max-w-xs grid-cols-2 divide-x divide-outline-variant">
+        {moves.map(({ label, kg, since }) => {
+          const d = kg === null ? null : Math.round(fromKg(kg, unit) * 10) / 10;
+          const says = d === null ? "not enough weigh-ins yet" : `${d > 0 ? "up" : d < 0 ? "down" : "no change,"} ${Math.abs(d).toFixed(1)} ${unit} ${since}`;
+          return (
+            <div key={label} className="flex flex-col items-center gap-1.5 px-3" title={says}>
+              <dt className="text-sm font-semibold text-ink-variant">{label}</dt>
+              <dd className="font-display text-2xl leading-none font-bold tabular-nums">
+                <span className="sr-only">{says}</span>
+                <span aria-hidden>
+                  {d === null ? (
+                    "–"
+                  ) : (
+                    <>
+                      <Tri d={d} dir={dir} /> {Math.abs(d).toFixed(1)}
+                      <span className="ml-1 text-base text-ink-subtle">{unit}</span>
+                    </>
+                  )}
+                </span>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
     </section>
   );
 }
