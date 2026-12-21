@@ -1,4 +1,4 @@
-/* Doorway between the two products. Each half keeps that product's own colours. */
+/* Doorway between the two products: one week, read from both sides. Each side keeps that product's own colours. */
 @import "tailwindcss";
 
 @theme inline {
@@ -6,17 +6,24 @@
   --font-display: var(--font-barlow);
   --font-race: var(--font-race-face);
   --color-night: #000000;
-  --color-rubber: #000000;
   --color-chalk: #f4f4f2;
   --color-chalk-dim: #a3a39e;
-  --color-seam: #2a2a2c;
+  --color-steel: #9aa3ad;
+  --color-lap-best: #bd72ff;
+  --color-lap-faster: #2fd06b;
+  --color-lap-slower: #ffd23c;
 }
 
-/* The circuit (components/progress/circuit.tsx) reads the main app's colour names. */
+/* Fit's plate colours, by the names `PLATE` in lib/fit-units.ts uses. Same values as fit.css. */
 :root {
-  --background: #000000;
-  --foreground: #ffffff;
-  --surface-highest: #2b2b2b;
+  --plate-chest: #d7262e;
+  --plate-back: #1e5bc6;
+  --plate-legs: #f2c230;
+  --plate-shoulders: #2f8f4e;
+  --plate-biceps: #f2711c;
+  --plate-triceps: #8b4fd8;
+  --plate-arms: #22c1c9;
+  --plate-abs: #f06ba8;
 }
 
 html {
@@ -40,22 +47,71 @@ body {
   color: #000000;
 }
 
+/* Both sides and the days share these heights, so every row lines up across the spine. */
+.hub-board {
+  --row: 2.25rem;
+  --total: 4.625rem;
+}
+@media (min-width: 64rem) {
+  .hub-board {
+    --row: 3.25rem;
+    --total: 5rem;
+  }
+}
+.hub-row {
+  height: var(--row);
+}
+.hub-total {
+  min-height: var(--total);
+}
+.hub-days {
+  top: var(--total);
+}
+.hub-plate {
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.25);
+}
+
+/* Pointing at one product lets the other step back. */
+.hub-door {
+  outline: none;
+  transition: opacity 0.25s ease-out;
+}
+.hub-door:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 6px;
+}
+.hub-board:has(.hub-door:hover) .hub-door:not(:hover) {
+  opacity: 0.4;
+}
+
+/* The week fills in a day at a time, out from the middle. */
 @media (prefers-reduced-motion: no-preference) {
-  .circuit-run {
-    animation: circuit-run 1.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  .hub-row {
+    --wait: calc(var(--i, 0) * 110ms + 150ms);
   }
-  .circuit-car {
-    animation: circuit-car 0.3s ease-out 0.9s both;
+  .hub-bar {
+    transform-origin: right;
+    animation: hub-grow 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--wait) both;
+  }
+  .hub-plate {
+    animation: hub-load 0.45s cubic-bezier(0.16, 1, 0.3, 1) var(--wait) both;
+  }
+  .hub-label {
+    animation: hub-show 0.3s ease-out calc(var(--wait) + 200ms) both;
   }
 }
-
-@keyframes circuit-run {
+@keyframes hub-grow {
   from {
-    stroke-dashoffset: var(--from);
+    transform: scaleX(0);
   }
 }
-
-@keyframes circuit-car {
+@keyframes hub-load {
+  from {
+    transform: translateX(6rem);
+    opacity: 0;
+  }
+}
+@keyframes hub-show {
   from {
     opacity: 0;
   }

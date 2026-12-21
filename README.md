@@ -31,7 +31,7 @@ Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on 
 - [ ] Check the live site after the December 2026 release: sign in, sign out, the Back button after signing in, logging a workout, and the menus on a phone. The full test run was skipped for that release; Safari, Firefox and real phones were not tested.
 - [ ] Fit logging: "Say it or paste it". Paste or speak a workout, AI fills in the sets, and the user reviews them before saving.
 - [ ] Release the Android app; the website changes are in it. List in [`mobile/RELEASE.md`](mobile/RELEASE.md).
-- [ ] Fix the lint error in `src/app/(hub)/hub/page.tsx` (state set inside an effect) and the React hydration warning (#418) on Fit pages when reduced motion is on.
+- [ ] Fix the React hydration warning (#418) on Fit pages when reduced motion is on.
 
 Ideas, not decided: the other five X share cards in the Race Day look, a Fit landing page for signed-in visitors, saving the 500K deadline to the account instead of the browser, and brighter outlines in Fit.
 
