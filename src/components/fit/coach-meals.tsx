@@ -9,6 +9,7 @@ import { MEALS, mealLabel, type CoreMeal } from "@/lib/fit-foods";
 import { Dumbo } from "./dumbo";
 import { fitBusy, fitError, fitToast } from "./fit-toast";
 import { PlateLoader } from "./plate-loader";
+import { SectionHead } from "./section-head";
 
 type Totals = { kcal: number; protein: number; carbs: number; fiber: number };
 
@@ -116,14 +117,13 @@ export function CoachMeals({
 
   return (
     <MotionConfig reducedMotion="user">
-      <section aria-label="Meal prep" className="card-in flex flex-col gap-5 rounded-3xl border border-outline-variant bg-surface p-4 sm:p-6" style={{ "--card-i": 2 } as CSSProperties}>
-        <div className="flex flex-col gap-1">
-          <h2 className="font-display text-3xl leading-none font-bold uppercase">Meal prep</h2>
-          <p className="text-sm text-ink-subtle">Tell me what&apos;s in your kitchen. I&apos;ll plan the meals you haven&apos;t eaten yet.</p>
-        </div>
+      <section aria-label="Meal prep" className="card-in flex flex-col gap-5" style={{ "--card-i": 2 } as CSSProperties}>
+        <SectionHead title="Meal prep">
+          <span className="text-ink">{remaining.length}</span> to plan
+        </SectionHead>
 
         {/* Today so far */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-outline-variant bg-background p-3 sm:p-4">
+        <div className="flex flex-col gap-3 border-y border-outline-variant py-4">
           <div className="grid grid-cols-2 gap-4">
             {bar("Calories", "var(--macro-kcal)", eaten.kcal, targets?.kcal, "")}
             {bar("Protein", "var(--macro-protein)", eaten.protein, targets?.protein, "g")}

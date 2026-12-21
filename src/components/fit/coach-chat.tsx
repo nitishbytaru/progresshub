@@ -12,6 +12,7 @@ import { PLATE } from "@/lib/fit-units";
 import { Dumbo } from "./dumbo";
 import { fitError, fitToast } from "./fit-toast";
 import { PlateLoader } from "./plate-loader";
+import { SectionHead } from "./section-head";
 import { Tri } from "./tri";
 
 const EASE = [0.2, 0.9, 0.25, 1] as const;
@@ -35,7 +36,7 @@ function ProposalView({ p }: { p: Proposal }) {
     <div className="flex flex-col gap-3">
       {p.week && (
         <div className="flex flex-col gap-1.5">
-          <p className="font-mono text-[11px] text-ink-subtle">training week</p>
+          <p className="text-xs text-ink-subtle">training week</p>
           {p.week.changed.map((day) => {
             const now = p.week!.days.find((d) => d.day === day)!;
             const was = p.week!.before.find((d) => d.day === day);
@@ -63,7 +64,7 @@ function ProposalView({ p }: { p: Proposal }) {
       )}
       {p.meals && (
         <div className="flex flex-col gap-2">
-          <p className="font-mono text-[11px] text-ink-subtle">meal prep</p>
+          <p className="text-xs text-ink-subtle">meal prep</p>
           {p.meals.changed.map((meal) => {
             const now = p.meals!.meals.find((m) => m.meal === meal)!;
             const was = p.meals!.before.find((m) => m.meal === meal);
@@ -74,7 +75,7 @@ function ProposalView({ p }: { p: Proposal }) {
                 <span className="text-xs font-bold tracking-wide text-ink-subtle uppercase">{mealLabel(meal)}</span>
                 {was && <span className="text-ink-subtle line-through decoration-1">{was.dish}</span>}
                 <span className="font-semibold">{now.dish}</span>
-                <span className="flex flex-wrap gap-1.5 font-mono text-[11px] text-ink-variant">
+                <span className="flex flex-wrap gap-1.5 text-xs text-ink-variant">
                   <span className="rounded-full border border-outline-variant px-2 py-0.5">
                     {Math.round(now.kcal)} kcal
                     {was && Math.abs(dk) >= 1 && (
@@ -170,18 +171,17 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
 
   return (
     <MotionConfig reducedMotion="user">
-      <section aria-label="Talk to Coach Dumbo" className="card-in flex flex-col gap-4 rounded-3xl border border-outline-variant bg-surface p-4 sm:p-6" style={{ "--card-i": 1 } as CSSProperties}>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-display text-3xl leading-none font-bold uppercase">Talk to Dumbo</h2>
-            <span className="font-mono text-[11px] text-ink-subtle">knows your week + meals · {left} left today</span>
-          </div>
-          {turns.length > 0 && (
-            <button type="button" onClick={clear} disabled={pending} className="h-10 rounded-full px-3 text-sm font-semibold text-ink-subtle transition-colors hover:bg-hover hover:text-ink disabled:opacity-40">
-              Clear
-            </button>
-          )}
-        </div>
+      <section aria-label="Talk to Coach Dumbo" className="card-in flex flex-col gap-4" style={{ "--card-i": 1 } as CSSProperties}>
+        <SectionHead title="Talk to Dumbo">
+          <span className="flex items-center gap-3">
+            {turns.length > 0 && (
+              <button type="button" onClick={clear} disabled={pending} className="-my-3 h-11 rounded-full px-3 font-sans text-sm font-semibold text-ink-subtle transition-colors hover:bg-hover hover:text-ink disabled:opacity-40">
+                Clear
+              </button>
+            )}
+            <span title="Messages left today">{left} left</span>
+          </span>
+        </SectionHead>
 
         <div ref={scroller} className="flex max-h-[460px] flex-col gap-3 overflow-y-auto pr-1" aria-live="polite">
           {turns.length === 0 && !waiting && (
@@ -247,7 +247,7 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
                           )}
                           {t.status === "applied" && (
                             <>
-                              <span className="inline-flex items-center gap-1 font-mono text-xs text-ink">
+                              <span className="inline-flex items-center gap-1 text-xs text-ink">
                                 <Check className="size-3.5" aria-hidden /> applied
                               </span>
                               <button
@@ -260,7 +260,7 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
                               </button>
                             </>
                           )}
-                          {(t.status === "discarded" || t.status === "undone") && <span className="font-mono text-xs text-ink-subtle">{t.status}</span>}
+                          {(t.status === "discarded" || t.status === "undone") && <span className="text-xs text-ink-subtle">{t.status}</span>}
                         </div>
                       </motion.div>
                     )}

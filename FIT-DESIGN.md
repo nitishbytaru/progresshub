@@ -239,15 +239,22 @@ components:
 
 Training is load. The fit app is a gym floor at night: pure black, a steel barbell across the top of Home, and coloured bumper plates sliding onto its sleeves, one plate per gym day, coloured by the muscle trained. Body weight is stamped beneath it in big condensed numerals, the way a plate is stamped with its kilos. It refuses the fitness category's white-card dashboard with a blue line chart.
 
-The composition is a single narrow column (640px) read top to bottom: the week as a bar, today's weight, the 30-day split as plate faces, the weeks as stacked plates, and the weigh-in tally. Ink is chalk: the only bright neutral, and also the action colour, like chalked hands on a black bar. Colour belongs to the plates, and the plates belong to the data.
+The composition is one column on phones and up to 1240px wide on desktop, read top to bottom: the week as one wide bar, the 30-day split as plate faces, the weight with its 30-day line, and one quiet row of streaks and totals. Ink is chalk: the only bright neutral, and also the action colour, like chalked hands on a black bar. Colour belongs to the plates, and the plates belong to the data.
 
 This system is a sister to progresshub's Race Day, not a theme of it. It ships its own root layout, its own stylesheet (`src/app/(fit)/fit/fit.css`, which never imports `globals.css`) and its own fonts. Shared shadcn primitives read the same semantic variable names, so they render as Bumper Plates here with no code changes.
+
+**The five rules every page follows** (user decision, 2026-12-21: one theme across the whole app):
+1. **Stamped titles.** A page opens with a two-tone uppercase Barlow title, second half in Chalk Subtle ("Load the bar", "Fuel the work", "Coach Dumbo"; Me uses your name). Every section opens with `SectionHead`'s 1.875rem stamped title, with its one number or control on the right.
+2. **Open floor.** Sections sit straight on the black, 56px apart (80px from 768px). A section is never boxed. A box holds one thing: something you tap or type in, one day, one meal, or a popup. **Home is the exception** (user decision, 2026-12-21: without borders its blocks looked merged): the week bar, Split, Weight and each streak stat sit in their own card, a 1px `outline` hairline on black, 16px radius, 16px padding (24px from 640px, 20px on the stats), 16px apart (24px from 640px). The page title stays outside the cards.
+3. **Everything is on a bar.** Progress is drawn with steel and plates: the week, the weeks in a row, the kilos to go, the macros. No flames, glows, emoji or gradients.
+4. **Colour is data.** Plate colours mean a muscle, macro and food colours mean food. Everything else is chalk and steel.
+5. **Two typefaces.** Barlow Condensed for titles and numbers, Archivo for everything else. Never a monospace.
 
 **Key Characteristics:**
 - Pure black everywhere (user decision, 2026-12-20): page, cards and popups. A hairline separates them, never a grey fill, texture or shadow.
 - Chalk is both ink and the single action colour; there is no accent hue.
 - Six IWF bumper-plate colours, one per muscle group, used only to encode muscle data.
-- Barlow Condensed stamped numerals over Archivo UI; uppercase tracked rim labels as section titles.
+- Barlow Condensed stamped titles and numerals over Archivo UI.
 - The barbell is the signature object; plates load with an overshoot (the clank).
 
 ## Colors
@@ -268,7 +275,7 @@ A near-monochrome rubber-and-chalk field (~90%) with six saturated plate colours
 - **Track** (`track`): unfilled bars, missed tally marks, empty day squares, scrollbar thumb.
 - **Hover Wash** (`hover`): hover fill on outline buttons, chips and list rows.
 - **Outline** (`outline`) and **Hairline** (`outline-variant`): control borders, and card borders, dividers and gridlines respectively.
-- **Bar Steel** (`steel`): the barbell shaft, collars and sleeves, the rim of an untagged gym-day plate, and the floor rule under the weekly stacks.
+- **Bar Steel** (`steel`): the barbell shaft, collars and sleeves, and an untagged gym-day plate.
 - **Chalk Variant / Chalk Subtle** (`chalk-variant`, `chalk-subtle`): secondary text and tertiary text (units, dates, tags).
 
 ### Exercise colours (data: a single exercise)
@@ -280,7 +287,7 @@ Twelve muted kitchen tints colour the disc behind a food icon, one per food grou
 ### Macro colours (data: the fuel plate)
 The Food page's fuel plate and its tiles use one colour per measure: calories chalk `#f4f4f2`, protein violet `#b3a6ff`, carbs amber `#ffcf6e`, fiber mint `#7fe0a8` (`--macro-*` in fit.css). The app tracks fiber, not fat: fat is still stored per entry but never shown; the fiber target is 14 g per 1,000 kcal, at least 25 g. Each ring is labelled in its own colour along the curve, and the matching tile repeats the colour as a dot and fill bar. Used nowhere else (user-approved, 2026-11-15).
 
-**Analytics colours** (user-approved, 2026-11-17): Home's charts are coloured, numbers stay chalk. Balance uses the plate colour of each group's lead muscle (push = chest red, pull = back blue, legs = legs yellow). Your week: bars in blue, brighter with more gym days, the best weekday green with a soft glow. Tokens `--viz-line`, `--viz-violet`, `--viz-good`, `--viz-bad`, `--viz-goal` in fit.css; used only on those Home charts and the Streak card (an animated 🔥 with an amber→coral glow and embers, 💤 at zero; this month as a day strip and this year as twelve month bars, gym days in the amber→coral fire gradient; then days logged in a row over a 14-day chalk strip, because fire means gym). Each number sits with its subject (user request, 2026-12-21): gym days over the bar, the weight change this week and over 30 days under the body weight, the logging streak in the Streak card; the week rack carries no stat strip. Home row: Streak (7 cols) left of the narrower Split (5 cols).
+**Change colours** (user-approved, 2026-11-17): the ▲/▼ beside a weight change is the only coloured mark on Home that isn't a plate. Green toward your goal, coral away from it, blue down and violet up with no goal (`--viz-good`, `--viz-bad`, `--viz-line`, `--viz-violet`, applied in `tri.tsx`). The number beside it stays chalk.
 
 ### Food icons
 Every built-in food has an icon (`Food.icon` in `src/lib/fit-foods.ts`, drawn by `FoodIcon` in `src/components/fit/food-icon.tsx`): a lucide line icon, or one of the custom Indian staples (roti, rice, dosa, idli, samosa, shaker, bread, paneer) drawn on the same 24px grid with a 2px round stroke, in Rubber ink on its group-coloured disc. Custom and AI foods borrow the icon of the closest built-in (`guessFood`); unknown foods get a steel disc with a fork and knife.
@@ -306,19 +313,19 @@ Every built-in food has an icon (`Food.icon` in `src/lib/fit-foods.ts`, drawn by
 - **Title Stamp** (`title-stamp`): uppercase empty-state and 404 titles (2.25rem and 1.875rem).
 - **Numerals** (`numeral-lg`, `numeral-md`, `numeral-sm`): stat values and split-tile counts, section counts ("3 / 7 loaded"). The trailing unit or denominator is set smaller in Chalk Subtle.
 - **Body** (`body`, `body-sm`): explanatory lines capped at 34ch; buttons, chips, tabs and row labels at 0.875rem semibold.
-- **Label Rim** (`label-rim`): uppercase, 0.14em tracking, Chalk Variant. These are the section titles themselves ("This week", "Split · 30 days"), like the lettering on a plate rim, and the "Trained" legend.
+- **Label Rim** (`label-rim`): uppercase, 0.14em tracking, Chalk Subtle. Field and group labels in forms and popups ("Birth year", "What you have").
 - **Caption / Micro** (`caption`, `micro`): stat labels, dates, day initials (M T W T F S S) and week tags.
 
 ### Named Rules
 **The Stamped Number Rule.** Every weight, count and streak is Barlow Condensed bold with tabular numerals; Archivo never sets a metric value.
 
-**The Rim Label Rule.** A section's title is a single uppercase tracked rim label on the left, with its headline number in condensed numerals on the right, sharing one baseline. No second heading line above or below it.
+**The Section Title Rule.** A section's title is `SectionHead` (`src/components/fit/section-head.tsx`): stamped title left, one headline number or control right. No second heading line. Rim labels name a field or a small group inside a section or popup, never a section.
 
 ## Layout
 
-One centred column, max 640px, with 16px side padding (24px from 640px) and 48px bottom padding. The header is 64px: the shared progresshub icon (`BrandMark`, the red point over two chevrons) and wordmark left, Home | Food | Coach tabs centre, Me and the app switch right (a racing tyre for X, a red plate for Fit; same drawing in both apps) (the wordmark hides below 640px).
+One centred column, max 640px on phones, 920px from 768px and 1240px from 1024px, with 16px side padding (24px from 640px) and 48px bottom padding. The header is 64px: the shared progresshub icon (`BrandMark`, the red point over two chevrons) and wordmark left, Home | Food | Coach tabs centre, Me and the app switch right (a racing tyre for X, a red plate for Fit; same drawing in both apps) (the wordmark hides below 640px).
 
-Home stacks its blocks with a 20px gap. Blocks alternate between open sections on the rubber (the bar, the weight, the weeks) and lifted panels (the split), so the page reads as floor and equipment rather than a card grid. Panels pad 16px, 20px from 640px. Stat rows are three equal cells between hairlines with vertical hairline dividers. Day strips are 7-column grids; weekly stacks an 8-column grid on a shared scale. The split grid is 4 columns (3 on the narrowest phones); the Log muscle step has eight tiles, one per group. In the exercise picker, Arms lists your own arms exercises plus the biceps and triceps ones; a set saves under its exercise's group.
+Home has one hero, two supporting blocks and one quiet row (user request, 2026-12-21: the earlier five equal sections felt clumsy). The page title is the week's count over two lines ("4 days / on the bar", "Load / the bar" at zero); the **week bar** is the hero, and **Dumbo stands on its card**, right of the title (`home-dumbo.tsx`; user request, 2026-12-21, for more character). He says one short line that never wraps, with the gym days left under it: what to train next, what was done today, or a rest day (asleep). Picking a muscle in Split makes him answer for it. His plates take that muscle's colour. **Split** and **Weight** follow, side by side from 1024px. Streaks and totals close the page, 2x2 on phones and four across from 1024px. Show each fact once: never repeat the week or add a list of weigh-ins. Day strips are 7-column grids; the split is 4 columns; the Log muscle step has eight tiles, one per group. In the exercise picker, Arms lists your own arms exercises plus the biceps and triceps ones; a set saves under its exercise's group.
 
 ## Elevation & Depth
 
@@ -373,14 +380,12 @@ A steel bar shoots across, full-height slabs in the six plate colours slam on fr
 
 ### Muscle Toggle and Plate Tile
 - **Muscle toggle** (`muscle-toggle`): 48px, 12px radius, Outline border with a small plate-coloured dot; when on, the whole toggle takes the plate fill and ink and the dot flips to the ink.
-- **Plate tile** (`plate-tile`): a 48px plate-coloured circle holding the 30-day count in condensed numerals, a 30% black inset rim, then the group name and "3d ago". Zero counts fade to 35%. Tapping one sets a shared highlight: that tile gets a 2px Chalk outline, the others fade to 45%, and every plate that did not train that group fades to 20% across the bar and the weekly stacks.
+- **Split plate** (`plate-tile`): a 64px plate-coloured circle (80px from 1024px) holding the 30-day count, a 4px inset rim of 30% black, then the group name and "3d ago", or a chalk "due" pill on the group that has waited longest. Zero is an empty ring in the group colour. Tapping one keeps the days that trained it lit on the week bar and dims the rest; "Show all" clears it.
 
 ### Barbell (signature)
-A steel bar across the full width: a 10px shaft (6px in the mini bar), an 18% knurled centre, end caps, inner collars, and two sleeves loaded symmetrically, one plate per gym day, collar-outward in day order. Each plate is a vertical stack of one band per muscle trained, in plate colours; a gym day with no muscles tagged is a steel-rimmed training plate. On Home each plate is a button that opens a Panel High popover with the day, its muscle chips and the weight. An empty bar is the empty state and the 404, with the next action set over it. The mini bar (56px plates) sits under the log form and updates live as muscles are picked.
+A steel bar across the full width: a 10px shaft (6px in the mini bar), an 18% knurled centre, end caps, inner collars, and two sleeves loaded symmetrically, one plate per gym day, collar-outward in day order. Each plate is a vertical stack of one band per muscle trained, in plate colours; a gym day with no muscles tagged is a solid steel plate. Home shows its week as the week bar instead; on the landing page each plate is a button that opens a Panel High popover with the day, its muscle chips and the weight. An empty bar is the empty state and the 404, with the next action set over it. The mini bar (56px plates) sits under the log form and updates live as muscles are picked.
 
 ### Weekly Stacks and Tally
-- **Weekly stacks:** eight columns of 15px plate faces on a 4px Steel floor rule, same scale every week, with the count above each column and "now" under the current week.
-- **Weigh-in tally:** 30 rounded strokes, 24px tall, Chalk Variant when logged and Track when missed, a gap after every seventh, today ringed in Chalk.
 
 ### Motion
 Colour-free motion is shared from `src/app/motion.css` (`card-in` section entrance staggered by `--card-i`, `chart-reveal`, `chart-grow`, `chart-pop`). Fit's own grammar is plate loading: `plate-load` slides each plate down its sleeve from the outside over 0.7s on `cubic-bezier(0.2, 0.9, 0.25, 1)`, overshoots 6% and settles (the clank), staggered 110ms in load order after a 0.25s delay; it replays on a successful save, alongside an 18ms vibration where supported. All of it is removed under reduced motion.
@@ -403,7 +408,9 @@ Top to bottom: **your plate** (`lifter-plate.tsx`: photo in the hub, name and ha
 - **Plate-tint rule:** Dumbo's plates take the colour of the muscle being talked about (the same IWF plate colours), steel otherwise. His face and effects stay in chalk/rubber; no other hues (tears, sweat, sparkles and blush are chalk).
 - **Mood follows the goal**, never the raw direction: weight moving toward the goal (from the profile, else the flow's `fit_goal` cookie, else Maintain shown selected) is happy/flex; away is sad with an encouraging line; ±0.1 kg is flat; >2 kg is shocked ("double-check that?"). Logic and copy live in `src/lib/fit-mascot.ts`.
 - **The log window** (`log-flow.tsx` the window and its date bar, `log-day.tsx` the day, `log-steps.tsx` the steps, `exercise-picker.tsx`; data rules in `src/lib/fit-sheet.ts`, saving in `log/sheet-actions.ts`): one day in four steps with Dumbo reacting to each answer (user decision, 2026-12-21, after trying a single sheet without him). The date bar is always on today unless it is changed. **Gym**: Gym or Rest as two big plates; picking one moves on by itself, and Rest leaves only the first two steps. **Weight**: the scale. A big number that can be typed, already filled in from the last weigh-in, over a ruler that rolls under a fixed needle on a spring (drag, buttons or arrow keys); "Weigh in" counts the number from last time to now, drops the change pill in and Dumbo gives his verdict, with chalk when it is toward the goal. **Muscles**: outline plates that fill and turn when ticked, then **Repeat** rows for the latest workout with those muscles, which jump straight to the sets. **Sets**: each exercise is a small table, Last · weight · reps · Done, divided by hairlines, never boxed. Rows arrive filled in from last time and unticked; typing in one ticks it, the tick is a plate in the exercise's colour, and "Tick all" covers a workout done as planned. Only ticked sets are saved, and the footer says how many are not. The step plates along the top can be tapped in any order, and a saved gym day opens on its sets. Dumbo is large above the questions and small beside the sets. Unsaved work stays on the device as a draft per day, so closing never asks. Removals can be undone for a few seconds.
-- **Day history** (`LogHistory`) on Home (the **week rack**: a rim-labelled `n/7` headline, then a steel rail with one peg per day; each logged day hangs a face-on bumper plate sliced into the muscles trained (steel when untagged, rubber with a steel ring on rest days) with its weight under it, empty past pegs are dashed `+` circles, future ones faint; a chalk weigh-in trace wipes in above the rail; plates roll on with `plate-roll` staggered by weekday, the picked day lifts off its peg with a gliding chalk ring; then **Recent** as a weigh-in ladder: per row a date block (big day number, weekday or TODAY), a mini plate placed left-to-right by weight on a dotted rule and linked to the next row by a chalk line so the rows read as a trend, a ▲/▼ change pill and the weight; rows slide in staggered, links wipe down, the picked row gets a gliding highlight; tapping a day opens it in the log window).
+- **Week bar** (`week-bar.tsx`): a full-width steel bar with a place for each day. A gym day is a tall plate, banded by muscle with each name stamped down its band in the plate's ink and a darker moulded rim (solid steel stamped "Gym" when untagged; names on a three-muscle plate only from 1024px); a rest day is a steel moon; today, until logged, is a dashed chalk plate with a plus; a missed day is a small dashed plus; days to come are bare bar. The weight sits under each day. Tapping a day opens it in the log window.
+- **Streak row** (`streak-card.tsx`): four small stats, each a label, a number and a 32px visual: gym weeks in a row (chalk plates on a sleeve, dashed while this week has no gym day), gym days this month, gym days this year by month, days logged in a row.
+- **Weight** (`weight-trend.tsx`): one big number over a steel line of the last 30 days, no grid or fill. Sliding along the line changes the number to that day's; the pencil, or a click on the line, opens that day. Under it: this week, 30 days, and what is left to the goal weight.
 - **Drop-in alerts** (muscle trained yesterday, twice/three times this week) show as one line with a plate-colour dot under the muscle plates; Dumbo winces (sore).
 - **Motion:** muscle plates turn once when ticked, set plates slide onto the session bar, and the week's bar loads with `plate-load` after saving. `MotionConfig reducedMotion="user"` turns movement off when motion is reduced.
 
@@ -413,7 +420,7 @@ Top to bottom: **your plate** (`lifter-plate.tsx`: photo in the hub, name and ha
 - **Do** encode every muscle group with its plate colour and its fixed ink from `PLATE` in `src/lib/fit-units.ts`; add new data views by reusing PlateFace rather than inventing a swatch.
 - **Do** use Chalk for every action and active state: filled Chalk pill with Rubber text for primary, Outline pill for secondary.
 - **Do** set every metric in Barlow Condensed bold with tabular numerals, the unit or denominator smaller in Chalk Subtle.
-- **Do** title sections with one uppercase rim label (0.75rem, 700, 0.14em) left and the headline number right on one baseline.
+- **Do** title every section with `SectionHead`: stamped title left, the headline number or control right.
 - **Do** separate surfaces with a hairline on black. Never bring the dark grey ground or the floor speckle back.
 - **Do** keep the barbell as the empty state and let plates clank on after a save; respect reduced motion.
 

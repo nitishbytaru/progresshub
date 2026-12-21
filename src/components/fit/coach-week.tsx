@@ -8,6 +8,7 @@ import type { MergedDay } from "@/lib/fit-coach-plan";
 import { PLATE, muscleLabel } from "@/lib/fit-units";
 import { fitBusy, fitError, fitToast } from "./fit-toast";
 import { PlateLoader } from "./plate-loader";
+import { SectionHead } from "./section-head";
 
 const utc = (d: string) => new Date(`${d}T00:00:00Z`);
 
@@ -51,23 +52,16 @@ export function CoachWeek({
 
   return (
     <MotionConfig reducedMotion="user">
-      <section aria-label="This week's training" className="card-in flex flex-col gap-5 rounded-3xl border border-outline-variant bg-surface p-4 sm:p-6" style={{ "--card-i": 1 } as CSSProperties}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-display text-3xl leading-none font-bold uppercase">Training week</h2>
-            <p className="text-sm text-ink-subtle">
-              <span className="font-display text-lg font-bold text-ink tabular-nums">
-                {completedGym}/{gymTarget}
-              </span>{" "}
-              sessions done · Sunday is your day off
-            </p>
-          </div>
+      <section aria-label="This week's training" className="card-in flex flex-col gap-5" style={{ "--card-i": 1 } as CSSProperties}>
+        <SectionHead title="Training week">
+          <span className="text-ink">{completedGym}</span>/{gymTarget} sessions
+        </SectionHead>
           <motion.button
             type="button"
             onClick={run}
             disabled={pending}
             whileTap={{ scale: 0.96 }}
-            className={`relative inline-flex h-12 items-center gap-2 rounded-full px-5 font-bold transition-colors disabled:opacity-60 ${
+            className={`relative inline-flex h-12 w-fit items-center gap-2 rounded-full px-5 font-bold transition-colors disabled:opacity-60 ${
               !hasPlan || needsUpdate ? "bg-primary text-primary-foreground hover:bg-primary-hover" : "border border-outline text-ink-variant hover:bg-hover hover:text-ink"
             }`}
           >
@@ -83,7 +77,6 @@ export function CoachWeek({
             {pending ? <PlateLoader size="sm" /> : hasPlan ? <RefreshCw className="size-4" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
             {pending ? "Planning…" : label}
           </motion.button>
-        </div>
 
         <ol className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-7">
           {days.map((d, i) => {
@@ -99,7 +92,7 @@ export function CoachWeek({
                 transition={{ type: "spring", stiffness: 260, damping: 22, delay: i * 0.07 }}
                 style={{ transformPerspective: 700 } as CSSProperties}
                 className={`relative flex min-h-36 flex-col gap-2 rounded-2xl border p-2.5 sm:min-h-44 ${
-                  isToday ? "border-ink bg-hover" : done ? "border-outline bg-background" : "border-outline-variant bg-background"
+                  isToday ? "border-ink bg-background" : done ? "border-outline bg-background" : "border-outline-variant bg-background"
                 } ${off || d.status === "missed" ? "opacity-60" : ""}`}
               >
                 <div className="flex items-start justify-between gap-1">

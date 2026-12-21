@@ -87,7 +87,7 @@ async function Coach() {
   }
 
   return (
-    <div className="flex flex-col gap-5 pt-6 pb-6 sm:pt-10 md:gap-6">
+    <div className="flex flex-col gap-14 pt-6 pb-6 sm:pt-10 md:gap-20">
       {/* Coach hero: Dumbo in his cap, saying what's next. */}
       <section aria-label="Your coach" className="card-in flex flex-col items-center gap-4 sm:flex-row sm:items-end sm:gap-6">
         <div className="relative shrink-0">

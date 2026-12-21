@@ -12,6 +12,7 @@ import { AddFoodDialog } from "./add-food-dialog";
 import { EditFoodDialog } from "./edit-food-dialog";
 import { FoodIcon, foodFor } from "./food-icon";
 import { FuelPlate } from "./fuel-plate";
+import { SectionHead } from "./section-head";
 import { fitBusy, fitError, fitToast, type FitToast } from "./fit-toast";
 
 const MEAL_ICON: Record<Meal, LucideIcon> = { breakfast: Sunrise, lunch: Sun, snack: Cookie, dinner: Moon, custom: UtensilsCrossed };
@@ -83,12 +84,13 @@ export function FoodDiary({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-start md:gap-6 lg:gap-10">
+      <div className="grid grid-cols-1 gap-14 md:grid-cols-12 md:items-start md:gap-8 lg:gap-14">
         {/* Fuel plate */}
         <section
           aria-label="Day totals"
-          className="card-in flex min-w-0 flex-col gap-5 rounded-2xl border border-outline-variant bg-surface p-4 sm:p-6 md:sticky md:top-6 md:col-span-5"
+          className="card-in flex min-w-0 flex-col gap-6 md:sticky md:top-6 md:col-span-5"
         >
+          <SectionHead title="Macros" />
           <FuelPlate totals={totals} targets={targets} />
           {!targets && (
             <p className="rounded-xl border border-dashed border-outline p-3 text-sm text-ink-variant">
@@ -101,7 +103,11 @@ export function FoodDiary({
         </section>
 
         {/* Meal timeline */}
-        <ol className="relative flex min-w-0 flex-col gap-3 md:col-span-7" aria-label="Meals">
+        <div className="flex min-w-0 flex-col gap-6 md:col-span-7">
+        <SectionHead title="Meals">
+          <span className="text-ink">{Math.round(totals.kcal)}</span> kcal
+        </SectionHead>
+        <ol className="relative flex min-w-0 flex-col gap-3" aria-label="Meals">
           {/* The sleeve the meals hang on. */}
           <span className="absolute top-6 bottom-6 left-[1.1875rem] w-[3px] rounded-full bg-steel/40" aria-hidden />
           {meals.map((meal, mi) => {
@@ -283,6 +289,7 @@ export function FoodDiary({
             </motion.li>
           )}
         </ol>
+        </div>
 
         <EditFoodDialog entry={editing} onClose={() => setEditing(null)} />
         <AddFoodDialog

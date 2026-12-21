@@ -11,13 +11,13 @@ const dayName = new Intl.DateTimeFormat("en", { weekday: "long", month: "short",
 
 /**
  * A bumper plate seen edge-on. One band per muscle trained that day (in the group's IWF colour);
- * a gym day with no muscles tagged is a black training plate with a steel rim.
+ * a gym day with no muscles tagged is a plain steel plate.
  */
 export function PlateFace({ muscles, dim = false, className = "" }: { muscles: Muscle[]; dim?: boolean; className?: string }) {
   return (
     <span
       className={`flex flex-col overflow-hidden rounded-[3px] transition-opacity duration-300 ${
-        muscles.length ? "" : "border border-steel/80 bg-steel/30"
+        muscles.length ? "" : "bg-steel"
       } ${dim ? "opacity-20" : ""} ${className}`}
       aria-hidden
     >

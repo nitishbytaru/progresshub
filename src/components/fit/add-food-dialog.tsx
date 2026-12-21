@@ -433,7 +433,7 @@ export function AddFoodDialog({
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <p className="font-mono text-xs text-ink-subtle">“{q.trim()}” isn&apos;t in the list</p>
+                      <p className="text-xs text-ink-subtle">“{q.trim()}” isn&apos;t in the list</p>
                       <button
                         type="button"
                         disabled={pending}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense, type CSSProperties } from "react";
+import { SectionHead } from "@/components/fit/section-head";
 import { NotReady } from "@/components/fit/setup-notice";
 import { getFitDataCounts, getProfile, getUnit, getWeights, trainerReady } from "@/lib/fit";
 import { createClient } from "@/lib/supabase/server";
@@ -18,10 +19,10 @@ const Bone = ({ h }: { h: string }) => <div className={`${h} animate-pulse round
 /** Your plate, the coffee panel, then settings; the account and clearing data come last. */
 export default function MePage() {
   return (
-    <div className="flex flex-col gap-12 md:gap-16">
+    <div className="flex flex-col gap-14 md:gap-20">
       <Suspense
         fallback={
-          <div className="flex flex-col gap-12 pt-8 md:gap-16">
+          <div className="flex flex-col gap-14 pt-8 md:gap-20">
             <Bone h="h-[400px]" />
             <Bone h="h-[340px]" />
             <Bone h="h-[520px]" />
@@ -30,16 +31,16 @@ export default function MePage() {
       >
         <Profile />
       </Suspense>
-      <div className="grid gap-12 lg:grid-cols-2 lg:items-start lg:gap-10">
-        <section aria-label="Account" className="card-in flex min-w-0 flex-col gap-4" style={{ "--card-i": 3 } as CSSProperties}>
-          <h2 className="font-display text-3xl leading-none font-bold uppercase">Account</h2>
+      <div className="grid gap-14 lg:grid-cols-2 lg:items-start lg:gap-16">
+        <section aria-label="Account" className="card-in flex min-w-0 flex-col gap-6" style={{ "--card-i": 3 } as CSSProperties}>
+          <SectionHead title="Account" />
           <Suspense fallback={<Bone h="h-[130px]" />}>
             <TelegramLink />
           </Suspense>
           <SignOutButton />
         </section>
-        <section aria-label="Danger zone" className="card-in flex min-w-0 flex-col gap-4" style={{ "--card-i": 4 } as CSSProperties}>
-          <h2 className="font-display text-3xl leading-none font-bold uppercase">Danger zone</h2>
+        <section aria-label="Danger zone" className="card-in flex min-w-0 flex-col gap-6" style={{ "--card-i": 4 } as CSSProperties}>
+          <SectionHead title="Danger zone" />
           <Suspense fallback={<Bone h="h-[170px]" />}>
             <ClearData />
           </Suspense>

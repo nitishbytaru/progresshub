@@ -161,12 +161,12 @@ export function FuelPlate({ totals, targets }: { totals: Totals; targets: Target
       </div>
 
       {/* Tiles: same colours as the rings, exact numbers. */}
-      <dl className="grid w-full min-w-0 grid-cols-2 gap-2">
+      <dl className="grid w-full min-w-0 grid-cols-2 gap-x-6 gap-y-5">
         {RINGS.map((g, i) => {
           const t = targets?.[g.k];
           const p = t ? Math.min(1, totals[g.k] / t) : 0;
           return (
-            <div key={g.k} className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-outline-variant bg-background px-3 py-2.5">
+            <div key={g.k} className="flex min-w-0 flex-col gap-1.5">
               <dt className="flex items-center gap-1.5 text-[0.6875rem] font-bold tracking-[0.1em] text-ink-subtle uppercase">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ background: g.color }} aria-hidden />
                 {g.tile}
