@@ -28,9 +28,23 @@ Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on 
 
 ## To do
 
+**Play Store release, in this order** (details in [`mobile/RELEASE.md`](mobile/RELEASE.md))
+
+- [ ] Put the new start page live: merge `android-app` into `main`. It is finished and builds, but progresshub.space still shows the old one.
+- [ ] Back up the upload key off this laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
+- [ ] Set up the support@progresshub.space mailbox, or pick another address. It can't receive mail now, and the live privacy page shows it.
+- [ ] Check the app on a phone with TalkBack on, and offline.
+- [ ] Play Console: create the app and upload `mobile/android/app/build/outputs/bundle/release/app-release.aab` to Internal testing.
+- [ ] Copy the SHA-1 from Play Console → App signing and add a second Android client in Google Cloud. Google sign-in fails in the Play version until then.
+- [ ] Test Google sign-in in the version installed from Play.
+- [ ] Make a Google test account with sample logs for Play's reviewers.
+- [ ] Fill in the store listing and App content forms. Text and pictures are in `mobile/store/`, form answers in `mobile/RELEASE.md`.
+- [ ] If the Play account is personal and newer than November 13, 2023: 12 testers for 14 days, then apply for production.
+
+**Website and app**
+
 - [ ] Check the live site after the December 2026 release: sign in, sign out, the Back button after signing in, logging a workout, and the menus on a phone. The full test run was skipped for that release; Safari, Firefox and real phones were not tested.
 - [ ] Fit logging: "Say it or paste it". Paste or speak a workout, AI fills in the sets, and the user reviews them before saving.
-- [ ] Release the Android app; the website changes are in it. List in [`mobile/RELEASE.md`](mobile/RELEASE.md).
 - [ ] Fix the React hydration warning (#418) on Fit pages when reduced motion is on.
 
 Ideas, not decided: the other five X share cards in the Race Day look, a Fit landing page for signed-in visitors, saving the 500K deadline to the account instead of the browser, and brighter outlines in Fit.
