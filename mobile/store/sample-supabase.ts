@@ -41,18 +41,23 @@ const foods = Array.from({ length: 20 }, (_, i) => addDays(today, -i)).flatMap((
   ...(i ? [food(day, 'dinner', null, 'Dal with roti', '1 plate', 1.5, 640 + (i % 3) * 90, 27, 92, 14)] : []),
 ]);
 
+const board = [
+  racer('f', 'sample_six', 'Sample Six', 512400, 4100, 88),
+  racer('a', 'sample_one', 'Sample One', 418200, 7900, 63),
+  racer('b', 'sample_two', 'Sample Two', 356900, 6100, 21),
+  racer('c', 'sample_three', 'Sample Three', 338400, 9300, 12),
+  racer(ME, 'sample_creator', 'Sample Creator', total, 5800, 42, 1),
+  racer('d', 'sample_four', 'Sample Four', 96100, 2400, 5),
+  racer('e', 'sample_five', 'Sample Five', 61800, 900, 0, 9),
+];
+// The others' pages: six weeks at their pace, up to the total on the board.
+const others = board.filter(r => r.user_id !== ME);
+const theirs: Row[] = others.flatMap(r => Array.from({ length: 42 }, (_, i) => ({ user_id: r.user_id, entry_date: addDays(r.last_logged_on, i - 41), total: r.total - (41 - i) * r.pace7 - (i % 3) * 200 * (i < 41 ? 1 : 0) })));
+
 const TABLES: Record<string, Row[]> = {
-  profiles: [{ id: ME, handle: 'sample_creator', display_name: 'Sample Creator', avatar_url: null, is_public: true }],
-  progress_entries: entries,
-  leaderboard: [
-    racer('f', 'sample_six', 'Sample Six', 512400, 4100, 88),
-    racer('a', 'sample_one', 'Sample One', 418200, 7900, 63),
-    racer('b', 'sample_two', 'Sample Two', 356900, 6100, 21),
-    racer('c', 'sample_three', 'Sample Three', 338400, 9300, 12),
-    racer(ME, 'sample_creator', 'Sample Creator', total, 5800, 42, 1),
-    racer('d', 'sample_four', 'Sample Four', 96100, 2400, 5),
-    racer('e', 'sample_five', 'Sample Five', 61800, 900, 0, 9),
-  ],
+  profiles: [{ id: ME, handle: 'sample_creator', display_name: 'Sample Creator', avatar_url: null, is_public: true }, ...others.map(r => ({ id: r.user_id, handle: r.handle, display_name: r.display_name, avatar_url: null, is_public: true }))],
+  progress_entries: [...entries, ...theirs],
+  leaderboard: board,
   weight_logs: weights,
   fit_profiles: [{ user_id: ME, sex: 'male', birth_year: 1998, height_cm: 176, activity: 'moderate', goal: 'lose', target_kg: 72, weekly_rate_kg: 0.5, diet: 'nonveg', gym_days_target: 5, water_target_ml: 3000 }],
   workout_sets: sets,

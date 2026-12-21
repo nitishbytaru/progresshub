@@ -31,17 +31,17 @@ const today = localToday();
 afterEach(() => act(async () => app.unmount()));
 
 test('X: the gain shows while typing, a lower total is refused, and saving stores the day', async () => {
-  const { data } = await supabase.from('progress_entries').select('*').order('entry_date', { ascending: false }).limit(1).maybeSingle();
+  const { data } = await supabase.from('progress_entries').select('*').eq('user_id', 'me').order('entry_date', { ascending: false }).limit(1).maybeSingle();
   await open('X');
   await press("Log today's impressions");
   await type(/^Total impressions/, String(data.total - 10));
   await press('Save log');
-  expect((await supabase.from('progress_entries').select('*').eq('entry_date', today)).data).toHaveLength(0);
+  expect((await supabase.from('progress_entries').select('*').eq('user_id', 'me').eq('entry_date', today)).data).toHaveLength(0);
   await type(/^Total impressions/, String(data.total + 9000));
   expect(app.root.findAll(n => n.props.accessibilityLabel === '+9,000').length).toBeGreaterThan(0);
   expect(says('Best day ever')).toBe(true);
   await press('Save log');
-  expect((await supabase.from('progress_entries').select('*').eq('entry_date', today).maybeSingle()).data.total).toBe(data.total + 9000);
+  expect((await supabase.from('progress_entries').select('*').eq('user_id', 'me').eq('entry_date', today).maybeSingle()).data.total).toBe(data.total + 9000);
   await press('Done');
   expect(app.root.findAll(n => /^Today is logged/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
 });

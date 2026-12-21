@@ -1,6 +1,6 @@
 # Releasing progresshub on Google Play
 
-**Status: paused on 2026-12-19.** A few app changes come first, then publishing. Nothing has been uploaded to Play yet. Work through the lists below in order.
+**Status on 2026-12-21: the app is checked; the `.aab` needs one more build for the leaderboard's rank badge.** Nothing has been uploaded to Play yet. Work through the lists below in order.
 
 ## Done
 
@@ -12,7 +12,7 @@
 
 ## 1. Before publishing
 
-- [ ] Make the planned app changes: _list them here_
+- [x] Make the planned app changes
   - [x] The website's "progresshub X / FIT" switch at the top left of every main screen; the app opens on the last one used
   - [x] Fixed a crash when Android recreates the app (text size change, or closed in the background)
   - [x] Animated crossing between X and Fit (`src/crossing.tsx`)
@@ -24,13 +24,13 @@
     - [x] Check links to the X site: its main address is the landing page now, and the app is at `/analytics`
 - [ ] Merge the `android-app` branch into `main`. That deploys the website.
 - [ ] Back up the upload key somewhere off the laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
-- [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it.
+- [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it, but the domain has no MX records (checked 2026-12-21), so mail sent there bounces.
 - [ ] Remove `progresshub://auth` from Supabase → Authentication → Redirect URLs if it was added. The app no longer uses it.
 - [ ] Check on a phone: TalkBack, offline use, and the coffee button on the website's Connect page
-- [ ] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
+- [x] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
 - [ ] After the app changes, ask before redoing the banner and screenshots. Redraw `store/feature-1024x500.png`: its X half still shows the old lime look. `store/screenshots/` 2-4 do too.
 - [ ] Retake `store/screenshots/` if any screen changed: install a `SAMPLE_DATA=1` build, then put the real build back. Play allows at most a 2:1 shape.
-- [ ] Build again (see Build). The existing `.aab` is from before the changes.
+- [ ] Build again (see Build): the leaderboard's rank badge changed after the last build. Last built 2026-12-21 12:11 from `933e426`: signed with the upload key, target SDK 36, 16 KB pages, no sample data. Build again if anything under `mobile/` or `src/lib` changes.
 
 ## 2. Publishing
 

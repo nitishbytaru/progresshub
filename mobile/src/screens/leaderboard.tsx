@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,12 +7,11 @@ import { fmt, fmtAgo, fmtPct, fmtSigned } from '../../../src/lib/format';
 import { GOAL, isActive } from '../../../src/lib/progress';
 import { Avatar } from '../avatar';
 import { localToday, must, report, useLoad } from '../data';
-import { API_URL } from '../env';
 import { Flag, Flame, Search } from '../icons';
 import { CarIcon, FinishIcon, StoppedIcon } from '../race-icons';
 import { supabase } from '../supabase';
-import { PODIUM, SUBJECT, race as t } from '../theme';
-import { Bar, Btn, IconBtn, Muted, Notice, Num, PlateSpace, usePull, type Note, useWide } from '../ui';
+import { DANGER, PODIUM, SUBJECT, race as t } from '../theme';
+import { Bar, Btn, Muted, Notice, Num, PlateSpace, usePull, type Note, useWide } from '../ui';
 import { Offline } from './x';
 
 type Racer = { user_id: string; handle: string; display_name: string; avatar_url: string | null; total: number; pace7: number; streak: number; last_logged_on: string };
@@ -125,12 +124,17 @@ export function LeaderboardScreen() {
         const name = r.display_name || r.handle;
         return (
           <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: t.line, backgroundColor: medal ? `${medal}1a` : you ? t.soft : 'transparent' }}>
-            <Pressable accessibilityRole="link" accessibilityLabel={`${r.rank}. ${name}${you ? ', you' : ''}, ${fmt(r.total)} impressions, ${fmtSigned(r.pace7)} a day, ${r.streak}-day streak. Open their page`} onPress={() => Linking.openURL(`${API_URL}/u/${r.handle}`)} android_ripple={{ color: t.soft }} style={{ flex: 1, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', gap: wide ? 28 : 8, paddingVertical: 14, paddingLeft: 12, paddingRight: you ? (wide ? 48 : 12) : 0 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${r.rank}. ${name}${you ? ', you' : ''}, ${fmt(r.total)} impressions, ${fmtSigned(r.pace7)} a day, ${r.streak}-day streak. Open their page`} onPress={() => navigation.navigate('Creator', { id: r.user_id, handle: r.handle, name, photo: r.avatar_url })} android_ripple={{ color: t.soft }} style={{ flex: 1, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', gap: wide ? 28 : 8, paddingVertical: 14, paddingHorizontal: 12 }}>
               <View style={{ flex: wide ? 1 : undefined, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ minWidth: 28, height: 28, paddingHorizontal: 5, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: badge ? 0 : 1, borderColor: t.line, backgroundColor: badge }}>
-                  <Text allowFontScaling={false} style={{ color: badge ? t.bg : t.text, fontFamily: t.bold, fontSize: 13, includeFontPadding: false }}>{r.rank}</Text>
+                <View style={{ marginRight: 4 }}>
+                  <Avatar src={r.avatar_url} name={name} size={44} theme={t} />
+                  {/* The black rim cuts the badge out of the photo. */}
+                  <View style={{ position: 'absolute', right: -7, bottom: -5, padding: 2, borderRadius: 13, backgroundColor: t.bg }}>
+                    <View style={{ minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: badge ? 0 : 1, borderColor: t.line, backgroundColor: badge ?? t.bg }}>
+                      <Text allowFontScaling={false} style={{ color: badge ? t.bg : t.text, fontFamily: t.bold, fontSize: 12, includeFontPadding: false }}>{r.rank}</Text>
+                    </View>
+                  </View>
                 </View>
-                <Avatar src={r.avatar_url} name={name} size={36} theme={t} />
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Text numberOfLines={1} style={{ flexShrink: 1, color: t.text, fontFamily: t.bold, fontSize: 15 }}>{name}</Text>
@@ -150,10 +154,16 @@ export function LeaderboardScreen() {
                 <Num size={24}>{fmt(r.total)}</Num>
                 <Muted style={{ fontSize: 13 }}>{`${fmtSigned(r.pace7)} a day, ${fmtPct(pct)}`}</Muted>
               </View>
-              <Bar pct={pct} color={you || r.total >= GOAL ? SUBJECT.distance : SUBJECT.distanceDim} />
+              {/* Every bar stops short of the flag's corner, yours too, so their lengths compare. */}
+              <View style={{ marginRight: 28 }}><Bar pct={pct} color={you || r.total >= GOAL ? SUBJECT.distance : SUBJECT.distanceDim} /></View>
               </View>
             </Pressable>
-            {you ? null : <IconBtn label={`Report or hide @${r.handle}`} onPress={() => flag(r)}><Flag size={16} color={t.muted} /></IconBtn>}
+            {you ? null : (
+              // A 48dp target in the corner; the padding puts the flag level with the bar.
+              <Pressable accessibilityRole="button" accessibilityLabel={`Report or hide @${r.handle}`} onPress={() => flag(r)} style={({ pressed }) => ({ position: 'absolute', right: 0, bottom: 0, width: 48, height: 48, paddingTop: 14, paddingLeft: 8, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
+                <Flag size={16} color={DANGER} />
+              </Pressable>
+            )}
           </View>
         );
       }}

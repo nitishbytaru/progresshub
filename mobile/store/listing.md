@@ -12,16 +12,16 @@ One account, two daily habits.
 
 THE RACE TO 500K
 Type in your total impressions from X analytics once a day. progresshub shows how far you are from 500,000, how fast you're moving, and an estimated finish date.
-• Log or correct any of the last 14 days
-• Pace over 7 or 28 days, with a projected date
+• Log or correct any day of the past year, and see the gain as you type
+• Pace over 7 or 28 days, with a projected date, and a deadline of your own to beat
 • Streak, daily gains and your next milestone
 • A public leaderboard where everyone has the same finish line
 • A progress card to post on X
 
 PROGRESSHUB FIT
-• Weigh-ins in kg or lb, with a 90-day trend
-• Gym days and muscle groups, seen as plates across your week
-• Sets, reps and weight for every exercise
+• Weigh-ins in kg or lb, with a 30-day trend
+• Gym days and muscle groups, loaded as plates on your week's barbell
+• Sets, reps and weight for every exercise, starting from last time's numbers
 • A food diary with a built-in list of everyday and Indian foods
 • Calorie and protein targets from your own details
 • A weekly plan, and Dumbo, an AI coach you can ask about it

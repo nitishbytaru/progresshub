@@ -16,6 +16,7 @@ import { ChooserScreen } from './src/screens/Chooser';
 import { SignInScreen } from './src/screens/SignIn';
 import { AnalyticsScreen } from './src/screens/analytics';
 import { CoachScreen } from './src/screens/coach';
+import { CreatorScreen } from './src/screens/creator';
 import { FitHomeScreen } from './src/screens/fit-home';
 import { LogDayScreen } from './src/screens/fit-log';
 import { AddFoodScreen, FoodScreen } from './src/screens/food';
@@ -201,6 +202,7 @@ function Root() {
         <>
           <Stack.Screen name="Main" component={Main} />
           <Stack.Screen name="Profile" component={ProfileScreen} options={accountOptions(race, product)} />
+          <Stack.Screen name="Creator" component={CreatorScreen} options={accountOptions(race, product)} />
           <Stack.Screen name="Me" component={FitMe} options={accountOptions(plates, product)} />
           <Stack.Screen name="LogTotal" component={LogTotalScreen} options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="LogDay" component={FitDay} options={{ animation: 'slide_from_bottom' }} />

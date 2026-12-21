@@ -15,11 +15,30 @@ import { Btn, Card, Field, H, Muted, Notice, Screen, type Note, Cols } from '../
 import { Offline, TelegramCard, loadBoard, loadProfile, loadRows } from './x';
 
 type Profile = Awaited<ReturnType<typeof loadProfile>>;
+/** Race names are large, so the longest word sets the size. */
+export const nameSize = (name: string) => {
+  const longest = Math.max(...name.split(/\s+/).map(w => w.length));
+  return longest > 13 ? 26 : longest > 8 ? 32 : 42;
+};
+export const SlantPhoto = ({ src, name, size }: { src: string | null; name: string; size: number }) => (
+  <View style={{ marginLeft: size / 10, width: size, height: size, overflow: 'hidden', transform: [{ skewX: '-12deg' }] }}>
+    <View style={{ transform: [{ skewX: '12deg' }, { scale: 1.25 }] }}><Avatar square src={src} name={name} size={size} theme={t} /></View>
+  </View>
+);
+export const PlacePlate = ({ position, of }: { position: number; of: number }) => (
+  <View accessible accessibilityLabel={`Place ${position} of ${of} on the leaderboard`} style={{ marginLeft: 6, height: 42, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: SUBJECT.rank, transform: [{ skewX: '-12deg' }] }}>
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, transform: [{ skewX: '12deg' }] }}>
+      <Text allowFontScaling={false} style={{ color: t.bg, fontFamily: t.num, fontSize: 30, includeFontPadding: false }}>{`P${position}`}</Text>
+      <Text allowFontScaling={false} style={{ color: t.bg, fontFamily: t.bold, fontSize: 13 }}>{`of ${of}`}</Text>
+    </View>
+  </View>
+);
+
 /** Who you are, as a driver's licence: photo, name, place, and your car on the straight to 500K. */
 function Licence({ p, rows, place, today }: { p: Profile; rows: DayRow[]; place: { position: number; of: number } | null; today: string }) {
   const [width, setWidth] = useState(0);
   const name = p.display_name || p.handle || 'You';
-  const longest = Math.max(...name.split(/\s+/).map(w => w.length));
+  const size = nameSize(name);
   const total = rows.at(-1)?.total ?? 0;
   const pct = Math.min(100, (total / GOAL) * 100);
   const days = streak(rows, today);
@@ -27,11 +46,9 @@ function Licence({ p, rows, place, today }: { p: Profile; rows: DayRow[]; place:
     <View style={{ borderWidth: 1, borderColor: t.line, borderRadius: 16, overflow: 'hidden' }}>
       <View style={{ padding: 16, gap: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 22 }}>
-          <View style={{ marginLeft: 8, width: 84, height: 84, overflow: 'hidden', transform: [{ skewX: '-12deg' }] }}>
-            <View style={{ transform: [{ skewX: '12deg' }, { scale: 1.25 }] }}><Avatar square src={p.avatar_url} name={name} size={84} theme={t} /></View>
-          </View>
+          <SlantPhoto src={p.avatar_url} name={name} size={84} />
           <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.1} style={{ color: t.text, fontFamily: t.display, fontSize: longest > 13 ? 26 : longest > 8 ? 32 : 42, lineHeight: longest > 13 ? 28 : longest > 8 ? 34 : 44, includeFontPadding: false, textTransform: 'uppercase' }}>{name}</Text>
+            <Text accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.1} style={{ color: t.text, fontFamily: t.display, fontSize: size, lineHeight: size + 2, includeFontPadding: false, textTransform: 'uppercase' }}>{name}</Text>
             {p.handle ? (
               <Pressable accessibilityRole="link" accessibilityLabel={`@${p.handle}${p.is_public ? '. Open your public page' : ', private'}`} disabled={!p.is_public} onPress={() => Linking.openURL(`${API_URL}/u/${p.handle}`)} style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Text numberOfLines={1} style={{ flexShrink: 1, color: t.text, fontFamily: t.body, fontSize: 15, textDecorationLine: p.is_public ? 'underline' : 'none' }}>{`@${p.handle}`}</Text>
@@ -41,14 +58,7 @@ function Licence({ p, rows, place, today }: { p: Profile; rows: DayRow[]; place:
           </View>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          {place ? (
-            <View accessible accessibilityLabel={`Place ${place.position} of ${place.of} on the leaderboard`} style={{ marginLeft: 6, height: 42, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: SUBJECT.rank, transform: [{ skewX: '-12deg' }] }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, transform: [{ skewX: '12deg' }] }}>
-                <Text allowFontScaling={false} style={{ color: t.bg, fontFamily: t.num, fontSize: 30, includeFontPadding: false }}>{`P${place.position}`}</Text>
-                <Text allowFontScaling={false} style={{ color: t.bg, fontFamily: t.bold, fontSize: 13 }}>{`of ${place.of}`}</Text>
-              </View>
-            </View>
-          ) : null}
+          {place ? <PlacePlate {...place} /> : null}
           {rows.length ? <Muted style={{ fontSize: 13 }}>{`since ${fmtDate(rows[0].date)}`}</Muted> : null}
         </View>
       </View>

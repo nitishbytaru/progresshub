@@ -365,7 +365,7 @@ Two families. Controls are pills: every button, chip, tab group, unit toggle and
 ### Android app (`mobile/src`)
 The Fit half of the app copies the website's pages: Home, Food and Coach as tabs, the photo at the top right for Me. No Buy the developer a coffee panel (Play Store rules).
 - **Shared parts** (`fit-kit.tsx`): plates, the loaded week barbell, exercise photos and the session bar. Dumbo is `dumbo.tsx`, the fuel plate `fuel-plate.tsx`.
-- **Log plate** (`log-plate.tsx`): floats bottom right on every tab and opens the log as a full screen that slides up, one day in the same four steps (`screens/fit-log.tsx`). What is typed is kept on the phone until it is saved.
+- **Log plate** (`log-plate.tsx`): floats bottom right on every tab, 58 wide with a plus and "Log", then 44 with only a tick once today is logged (user request, 2026-12-21), and opens the log as a full screen that slides up, one day in the same four steps (`screens/fit-log.tsx`). What is typed is kept on the phone until it is saved.
 - **Targets** are 48dp or taller, with a press dip that is removed under reduced motion.
 - **Goal:** icon tiles. **kg/lb, sex:** a sliding chalk block. **Activity:** five rising bars. **Gym days:** seven pegs on a steel rail. **Diet:** rows with plate radios (`fit-choosers.tsx`).
 

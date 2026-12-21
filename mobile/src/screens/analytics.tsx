@@ -162,7 +162,7 @@ function niceCeil(v: number) {
   return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(s => s * exp >= v)! * exp;
 }
 /** Logged totals as the blue line, each day's gain as a bar in its timing colour, and both paces dashed ahead. Slide along it to read a day. */
-function Trajectory({ rows, eta, pace, etaSlow, paceSlow }: { rows: DayRow[]; eta: Forecast; pace: number; etaSlow: Forecast; paceSlow: number }) {
+export function Trajectory({ rows, eta, pace, etaSlow, paceSlow }: { rows: DayRow[]; eta: Forecast; pace: number; etaSlow: Forecast; paceSlow: number }) {
   const [width, setWidth] = useState(0);
   const [pick, setPick] = useState<number | null>(null);
   // Beside Daily gains on a wide screen there is height to spare.
