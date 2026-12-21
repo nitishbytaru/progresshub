@@ -31,7 +31,7 @@ function FoodDisc({ food, size = 36 }: { food: Food | null; size?: number }) {
 
 type Row = { id: string; day: string; source: string; food_key: string | null; meal: Meal; name: string; serving_label: string; servings: number; kcal: number; protein: number; carbs: number; fat: number; fiber: number };
 const loadRange = async (uid: string, from: string, to: string): Promise<Row[]> =>
-  (must(await supabase.from('food_logs').select('id, day, source, food_key, meal, name, serving_label, servings, kcal, protein_g, carbs_g, fat_g, fiber_g').eq('user_id', uid).gte('day', from).lte('day', to).order('created_at')) ?? []).map(r => ({
+  (must(await supabase.from('food_logs').select('id, day, source, food_key, meal, name, serving_label, servings, kcal, protein_g, carbs_g, fat_g, fiber_g').eq('user_id', uid).gte('day', from).lte('day', to).order('created_at').order('id')) ?? []).map(r => ({
     id: r.id, day: r.day, source: r.source, food_key: r.food_key, meal: r.meal, name: r.name, serving_label: r.serving_label, servings: Number(r.servings), kcal: Number(r.kcal), protein: Number(r.protein_g), carbs: Number(r.carbs_g), fat: Number(r.fat_g), fiber: Number(r.fiber_g ?? 0),
   }));
 

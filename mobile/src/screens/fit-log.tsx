@@ -41,7 +41,7 @@ export function LogDayScreen() {
   const { uid, data, stale } = useLoad('log-base', async (id): Promise<Base> => {
     const [w, profile] = await Promise.all([loadWeights(id), loadFitProfile(id)]);
     return { ...w, goal: profile?.goal ?? null };
-  });
+  }, true);
   const first = addDays(today, -MAX_BACK);
   const name = day === today ? 'Today' : day === addDays(today, -1) ? 'Yesterday' : dayName(day);
   const go = (d: string) => { Keyboard.dismiss(); setPicking(false); setDay(d); };
@@ -618,7 +618,7 @@ function Saved({ day, today, logs, unit, done, onEdit, onClose }: { day: string;
         {done.gym ? <View pointerEvents="none" style={{ alignSelf: 'stretch' }}><WeekBarbell days={week} onDay={() => undefined} /></View> : null}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 8, padding: 16, paddingTop: 12, paddingBottom: 12 + insets.bottom, borderTopWidth: 1, borderColor: t.line }}>
-        <View style={{ flex: 1 }}><Btn kind="outline" label="Change something" onPress={onEdit} /></View>
+        <View style={{ flex: 1 }}><Btn kind="outline" label="Edit" onPress={onEdit} /></View>
         <View style={{ flex: 1 }}><Btn label="Done" onPress={onClose} /></View>
       </View>
     </View>

@@ -121,7 +121,7 @@ export function FitHomeScreen() {
               <View style={{ width: 132, alignItems: 'center' }}>
                 <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', marginBottom: 2 }}>
                   <Big size={20}>{say.line}</Big>
-                  {left === null ? null : <Muted lines={1} style={{ fontSize: 13 }}>{left > 0 ? `${left} to go this week` : 'Week target hit'}</Muted>}
+                  {left === null ? null : <Muted lines={2} style={{ fontSize: 13, textAlign: 'center' }}>{left > 0 ? `${left} to go this week` : 'Week target hit'}</Muted>}
                 </View>
                 {/* The drawing keeps empty floor under his plates; the negative margin stands him on the card. */}
                 <View style={{ marginBottom: -20 }}><Dumbo mood={say.mood} tint={say.muscle ? PLATE[say.muscle].fill : undefined} size={132} /></View>

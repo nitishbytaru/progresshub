@@ -64,7 +64,7 @@ const loadOwn = async (uid: string) => (must(await supabase.from('custom_exercis
 /** One day's sets, and what came before it. */
 export async function loadSheet(uid: string, day: string): Promise<DaySheet> {
   const [sets, history, own] = await Promise.all([
-    supabase.from('workout_sets').select(COLUMNS).eq('user_id', uid).eq('day', day).order('set_no'),
+    supabase.from('workout_sets').select(COLUMNS).eq('user_id', uid).eq('day', day).order('created_at').order('set_no').order('id'),
     loadHistory(uid, addDays(day, -MAX_BACK), addDays(day, -1)),
     loadOwn(uid),
   ]);

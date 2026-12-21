@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fmt, fmtAgo, fmtPct, fmtSigned } from '../../../src/lib/format';
-import { ACTIVE_DAYS, GOAL, isActive } from '../../../src/lib/progress';
+import { GOAL, isActive } from '../../../src/lib/progress';
 import { Avatar } from '../avatar';
 import { localToday, must, report, useLoad } from '../data';
 import { API_URL } from '../env';
@@ -21,7 +21,7 @@ const HIDDEN_KEY = 'hidden-creators';
 const GROUPS: { value: Group; label: string; Icon: typeof CarIcon; empty: string }[] = [
   { value: 'racing', label: 'racing', Icon: CarIcon, empty: 'No one is on the board yet. Log your first day and you will be.' },
   { value: 'finished', label: 'at 500K', Icon: FinishIcon, empty: 'No one has reached 500K yet.' },
-  { value: 'inactive', label: `${ACTIVE_DAYS}+ days off`, Icon: StoppedIcon, empty: 'Everyone is logging.' },
+  { value: 'inactive', label: 'inactive', Icon: StoppedIcon, empty: 'Everyone is logging.' },
 ];
 
 export function LeaderboardScreen() {

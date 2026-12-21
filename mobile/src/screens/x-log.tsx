@@ -19,7 +19,7 @@ import { loadRows } from './x';
 export function LogTotalScreen() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { uid, data, stale, reload } = useLoad('rows', loadRows);
+  const { uid, data, stale, reload } = useLoad('rows', loadRows, true);
   const close = () => navigation.goBack();
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>

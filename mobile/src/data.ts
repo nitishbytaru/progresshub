@@ -18,11 +18,15 @@ export function must<T>({ data, error }: { data: T; error: { message: string } |
   return data;
 }
 
+/** How long an answer may take before the saved copy shows. */
+const SLOW_MS = 800;
+
 /**
  * Loads a screen's data each time it's focused. The last good result is kept on the phone per account,
- * so with no signal the screen shows it, with `stale` set.
+ * so with no signal the screen shows it, with `stale` set. It also shows when an answer is slow: offline, the
+ * client retries for seven seconds before it fails. `fresh` waits instead, for forms that start from the data.
  */
-export function useLoad<T>(key: string, load: (uid: string) => Promise<T>) {
+export function useLoad<T>(key: string, load: (uid: string) => Promise<T>, fresh = false) {
   const uid = useUid();
   const [data, setData] = useState<T | null>(null);
   const [stale, setStale] = useState(false);
@@ -35,6 +39,11 @@ export function useLoad<T>(key: string, load: (uid: string) => Promise<T>) {
     const mine = ++run.current;
     const cacheKey = `cache:${uid}:${key}`;
     setLoading(true);
+    const showSaved = async () => {
+      const saved = await AsyncStorage.getItem(cacheKey).catch(() => null);
+      if (saved && mine === run.current) setData(current => current ?? (JSON.parse(saved) as T));
+    };
+    const slow = fresh ? undefined : setTimeout(showSaved, SLOW_MS);
     try {
       const next = await fn.current(uid);
       if (mine !== run.current) return;
@@ -42,14 +51,14 @@ export function useLoad<T>(key: string, load: (uid: string) => Promise<T>) {
       setStale(false);
       AsyncStorage.setItem(cacheKey, JSON.stringify(next)).catch(() => undefined);
     } catch {
-      const saved = await AsyncStorage.getItem(cacheKey).catch(() => null);
+      await showSaved();
       if (mine !== run.current) return;
-      if (saved) setData(current => current ?? (JSON.parse(saved) as T));
       setStale(true);
     } finally {
+      clearTimeout(slow);
       if (mine === run.current) setLoading(false);
     }
-  }, [uid, key]);
+  }, [uid, key, fresh]);
 
   useFocusEffect(
     useCallback(() => {

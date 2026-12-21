@@ -114,7 +114,8 @@ export async function getFoodRange(from: string, to: string): Promise<FoodEntry[
     .gte("day", from)
     .lte("day", to)
     .order("day")
-    .order("created_at");
+    .order("created_at")
+    .order("id");
   if (error) {
     if (missingTable(error)) return [];
     throw error;
@@ -179,7 +180,9 @@ export async function getSets(from: string, to: string): Promise<WorkoutSet[]> {
     .gte("day", from)
     .lte("day", to)
     .order("day")
-    .order("set_no");
+    .order("created_at")
+    .order("set_no")
+    .order("id");
   if (error) {
     if (missingTable(error)) return [];
     throw error;

@@ -99,3 +99,21 @@ test('every tab and account screen opens', async () => {
     if (product === 'X') await act(async () => app.unmount());
   }
 });
+
+test('with no answer from the server, a page shows its saved copy within a second', async () => {
+  await open('X');
+  await act(async () => app.unmount());
+  const from = supabase.from;
+  const hang: any = new Proxy({}, { get: (_, k) => (k === 'then' ? () => undefined : () => hang) });
+  supabase.from = () => hang;
+  try {
+    await act(async () => { app = ReactTestRenderer.create(<App />); });
+    await settle();
+    expect(says("When you'll reach 500K")).toBe(false);
+    await settle(900);
+    await settle(900);
+    expect(says("When you'll reach 500K")).toBe(true);
+  } finally {
+    supabase.from = from;
+  }
+});
