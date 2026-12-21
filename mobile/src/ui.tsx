@@ -11,18 +11,27 @@ import {
   View,
   type TextInputProps,
   type TextStyle,
-  type ViewStyle,
-} from 'react-native';
+  type ViewStyle, useWindowDimensions } from 'react-native';
 import { HeaderHeightContext } from '@react-navigation/elements';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path, Polyline } from 'react-native-svg';
-import { addDays } from '../../src/lib/progress';
-import { fmtDateShort } from '../../src/lib/format';
 import type { Lap } from '../../src/lib/progress';
 import { DANGER, LAP, useTheme } from './theme';
 
-/** Widest a column gets on tablets and sideways phones. */
-export const COLUMN = 640;
+/** Tablets, and phones on their side: room for two columns. Pages always fill the screen's width. */
+export const useWide = () => useWindowDimensions().width >= 700;
+
+/** Two groups of cards: under each other on a phone, side by side on a wide screen. Both are as tall as the taller one, unless `top`. */
+export function Cols({ children, gap = 16, top }: { children: ReactNode; gap?: number; top?: boolean }) {
+  const wide = useWide();
+  return (
+    <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide && top ? 'flex-start' : 'stretch', gap }}>
+      {React.Children.toArray(children).map((group, i) => <View key={i} style={[{ gap }, wide ? { flex: 1 } : null]}>{group}</View>)}
+    </View>
+  );
+}
+
+/** Extra room at the end of a page, so the floating log plate never covers its last row. */
+export const PlateSpace = React.createContext(0);
 
 /** Shows the refresh spinner only while the person is pulling, not each time a screen reloads on focus. */
 export function usePull(reload?: () => unknown) {
@@ -35,8 +44,9 @@ export function usePull(reload?: () => unknown) {
   return { refreshing, onRefresh };
 }
 
-export function Screen({ children, onRefresh: reload }: { children: ReactNode; onRefresh?: () => unknown }) {
+export function Screen({ children, onRefresh: reload, gap = 16 }: { children: ReactNode; onRefresh?: () => unknown; gap?: number }) {
   const t = useTheme();
+  const plate = useContext(PlateSpace);
   const { top, left, right } = useSafeAreaInsets();
   const { refreshing, onRefresh } = usePull(reload);
   const header = useContext(HeaderHeightContext) ?? top;
@@ -56,7 +66,7 @@ export function Screen({ children, onRefresh: reload }: { children: ReactNode; o
         ref={scroll}
         keyboardShouldPersistTaps="handled"
         refreshControl={reload ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.accent} colors={[t.accentInk]} progressBackgroundColor={t.accent} /> : undefined}>
-        <View ref={content} style={{ padding: 16, paddingLeft: 16 + left, paddingRight: 16 + right, paddingBottom: 40, gap: 16, width: '100%', maxWidth: COLUMN + left + right, alignSelf: 'center' }}>{children}</View>
+        <View ref={content} style={{ padding: 16, paddingLeft: 16 + left, paddingRight: 16 + right, paddingBottom: 40 + plate, gap }}>{children}</View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -64,7 +74,7 @@ export function Screen({ children, onRefresh: reload }: { children: ReactNode; o
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const t = useTheme();
-  return <View style={[{ borderWidth: 1, borderColor: t.line, borderRadius: t.radius + 4, backgroundColor: t.panel, padding: 16, gap: 12 }, style]}>{children}</View>;
+  return <View style={[{ flexGrow: 1, borderWidth: 1, borderColor: t.line, borderRadius: t.radius + 4, backgroundColor: t.panel, padding: 16, gap: 12 }, style]}>{children}</View>;
 }
 
 type TProps = { children: ReactNode; style?: TextStyle; lines?: number };
@@ -127,7 +137,7 @@ export function Btn({ label, accessibilityLabel, onPress, busy, disabled, kind =
       disabled={busy || disabled}
       android_ripple={{ color: 'rgba(127,127,127,0.35)' }}
       style={[
-        { minHeight: 50, borderRadius: t.radius, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, overflow: 'hidden', opacity: disabled ? 0.4 : 1 },
+        { minHeight: 50, borderRadius: t.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, overflow: 'hidden', opacity: disabled ? 0.4 : 1 },
         kind === 'outline' ? { borderWidth: 1, borderColor: t.line } : { backgroundColor: kind === 'danger' ? DANGER : t.accent },
       ]}>
       {busy ? <ActivityIndicator color={ink} /> : <Text style={{ color: ink, fontFamily: t.bold, fontSize: 16 }}>{label}</Text>}
@@ -163,22 +173,6 @@ export function Pick<T extends string>({ options, isOn, onPick, label, colors, m
           </Pressable>
         );
       })}
-    </View>
-  );
-}
-
-/** Label on the left, big number on the right, optional thin bar under it. */
-export function Stat({ label, value, pct, strong, color }: { label: string; value: string; pct?: number; strong?: boolean; color?: string }) {
-  const t = useTheme();
-  return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <Muted>{label}</Muted>
-        <View style={{ flexShrink: 1 }}>
-          <Num size={20} color={strong ? t.accent : t.text}>{value}</Num>
-        </View>
-      </View>
-      {pct === undefined ? null : <Bar pct={pct} color={color} />}
     </View>
   );
 }
@@ -222,54 +216,22 @@ export function LapKey() {
   );
 }
 
-/** The last `count` days, newest on the right. A kerb in its lap colour marks days that already have a log. */
-export function DayPicker({ today, day, onPick, logged, laps, count = 14 }: { today: string; day: string; onPick: (d: string) => void; logged: Set<string>; laps: Map<string, Lap>; count?: number }) {
-  const t = useTheme();
-  const ref = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+/** A plot you slide a finger along. Up and down still scrolls the page. `onX` gets the place in dp from the left. */
+export function Scrub({ onX, onWidth, height, label, value, onStep, children }: { onX: (x: number) => void; onWidth: (w: number) => void; height: number; label: string; value: string; onStep: (by: 1 | -1) => void; children: ReactNode }) {
   return (
-    <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => ref.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ gap: 8 }}>
-      {Array.from({ length: count }, (_, i) => addDays(today, i - count + 1)).map(d => {
-        const on = d === day;
-        const lap = laps.get(d);
-        const name = d === today ? 'Today' : fmtDateShort(d);
-        return (
-          <Pressable
-            key={d}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
-            accessibilityLabel={`${name}${logged.has(d) ? `, logged${lap ? `, ${LAP_NAMES[lap]}` : ''}` : ''}`}
-            onPress={() => onPick(d)}
-            style={{ minWidth: 68, minHeight: 64, paddingHorizontal: 12, paddingBottom: 7, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: t.radius, borderWidth: 1, borderColor: on ? t.accent : t.line, backgroundColor: on ? t.accent : 'transparent' }}>
-            <Text style={{ color: on ? t.accentInk : t.text, fontFamily: t.bold, fontSize: 14 }}>{name}</Text>
-            {logged.has(d) ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 7, backgroundColor: lap ? LAP[lap] : t.muted }} /> : null}
-          </Pressable>
-        );
-      })}
-    </ScrollView>
-  );
-}
-
-/** Line of values by day, with an optional dashed second line. Decorative: `label` carries the meaning. */
-export function LineChart({ points, dashed = [], label, height = 160, min, max }: { points: { x: number; y: number }[]; dashed?: { x: number; y: number }[]; label: string; height?: number; min?: number; max?: number }) {
-  const t = useTheme();
-  const [width, setWidth] = React.useState(0);
-  const all = [...points, ...dashed];
-  const xs = all.map(p => p.x);
-  const lo = min ?? Math.min(...all.map(p => p.y));
-  const hi = max ?? Math.max(...all.map(p => p.y));
-  const x0 = Math.min(...xs);
-  const px = (x: number) => 4 + ((x - x0) / Math.max(1, Math.max(...xs) - x0)) * (width - 8);
-  const py = (y: number) => 6 + (1 - (y - lo) / (hi - lo || 1)) * (height - 12);
-  const line = (ps: typeof points) => ps.map(p => `${px(p.x)},${py(p.y)}`).join(' ');
-  return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ height }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
-      {width > 0 && points.length > 1 ? (
-        <Svg width={width} height={height}>
-          <Path d={`M0 ${height - 1}H${width}M0 ${height / 2}H${width}M0 1H${width}`} stroke={t.line} strokeWidth={1} />
-          {dashed.length > 1 ? <Polyline points={line(dashed)} fill="none" stroke={t.muted} strokeWidth={2} strokeDasharray="5 6" /> : null}
-          <Polyline points={line(points)} fill="none" stroke={t.accent} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
-        </Svg>
-      ) : null}
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ text: value }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={e => onStep(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
+      onLayout={e => onWidth(e.nativeEvent.layout.width)}
+      onStartShouldSetResponder={() => true}
+      onResponderGrant={e => onX(e.nativeEvent.locationX)}
+      onResponderMove={e => onX(e.nativeEvent.locationX)}
+      style={{ height }}>
+      <View pointerEvents="none" style={{ height }}>{children}</View>
     </View>
   );
 }

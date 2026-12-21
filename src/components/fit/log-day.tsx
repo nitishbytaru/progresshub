@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { ArrowLeft, Check, Plus, Repeat2, X } from "lucide-react";
-import { saveDay, type DaySheet, type DoneSet, type Session } from "@/app/(fit)/fit/log/sheet-actions";
+import { saveDay } from "@/app/(fit)/fit/log/sheet-actions";
 import { EXERCISES, EXERCISE_INK, e1rm, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
 import { VERDICT_MOOD, alertLine, muscleAlert, say, weightVerdict, type FlowGoal, type Mood } from "@/lib/fit-mascot";
-import { buildBlocks, inUnit, newRow, numText, planRows, readDraft, repeatable, rowGap, rowKg, writeDraft, type Block, type Row } from "@/lib/fit-sheet";
+import { buildBlocks, inUnit, newRow, numText, planRows, readDraft, repeatable, rowGap, rowKg, writeDraft, type Block, type DaySheet, type DoneSet, type Row, type Session } from "@/lib/fit-sheet";
 import { addDays, weekStart, type FitLog } from "@/lib/fit-stats";
 import { MUSCLES, PLATE, UNIT_COOKIE, fmtWeight, fromKg, muscleLabel, parseWeight, unitRange, withArmParts, type Muscle, type Unit } from "@/lib/fit-units";
 import { Barbell } from "./barbell";

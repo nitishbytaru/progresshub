@@ -4,8 +4,10 @@ import { fmt, fmtCompact, fmtDateShort } from '../../src/lib/format';
 import { WEEKDAYS, gainWeeks, weekLabel } from '../../src/lib/gain-weeks';
 import { laps, type DayRow } from '../../src/lib/progress';
 import { ArrowDown, ArrowUp, Crown } from './icons';
+import { PitBoard } from './pit-board';
+import { CarIcon } from './race-icons';
 import { LAP, useTheme } from './theme';
-import { Bar, LAP_NAMES, LapKey, Muted, Num, Rule } from './ui';
+import { LAP_NAMES, LapKey, Muted, Num, Rule } from './ui';
 
 const BARS = 130;
 
@@ -37,18 +39,23 @@ export function DailyGains({ rows, today }: { rows: DayRow[]; today: string }) {
 
   return (
     <View style={{ gap: 16 }}>
-      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${weekLabel(week.start)}: +${fmt(week.total)}, ${fmt(week.perDay)} a day${says(week.change)}`} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-        <View style={{ flex: 1.5 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 24, rowGap: 14 }}>
+        <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${weekLabel(week.start)}: +${fmt(week.total)}`} style={{ gap: 8 }}>
           <Muted lines={1} style={{ fontSize: 13 }}>{weekLabel(week.start)}</Muted>
-          <Num size={40}>{`+${fmt(week.total)}`}</Num>
+          <PitBoard total={week.total} turn={week.start} />
         </View>
-        <View style={{ flex: 1, paddingBottom: 6 }}>
-          <Muted lines={1} style={{ fontSize: 13 }}>A day</Muted>
-          <Num size={22} color={t.muted}>{fmt(week.perDay)}</Num>
-        </View>
-        <View style={{ flex: 1, paddingBottom: 6 }}>
-          <Muted lines={1} style={{ fontSize: 13 }}>Change</Muted>
-          <Change pct={week.change} size={22} />
+        <View style={{ flex: 1, minWidth: 150 }}>
+          <Rule />
+          <View accessible style={{ minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <Muted style={{ fontSize: 13 }}>A day</Muted>
+            <Num size={20}>{fmt(week.perDay)}</Num>
+          </View>
+          <Rule />
+          <View accessible accessibilityLabel={`Against the week before${says(week.change) || ': nothing to compare'}`} style={{ minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <Muted style={{ fontSize: 13 }}>vs week before</Muted>
+            <Change pct={week.change} size={20} />
+          </View>
+          <Rule />
         </View>
       </View>
 
@@ -85,7 +92,7 @@ export function DailyGains({ rows, today }: { rows: DayRow[]; today: string }) {
       <LapKey />
       <Rule />
 
-      <View accessibilityRole="radiogroup" accessibilityLabel="Weeks" style={{ gap: 4 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Weeks">
         {list.map(w => {
           const on = w.start === week.start;
           return (
@@ -96,13 +103,17 @@ export function DailyGains({ rows, today }: { rows: DayRow[]; today: string }) {
               accessibilityLabel={`${weekLabel(w.start)}, +${fmt(w.total)}${says(w.change)}`}
               onPress={() => setPicked(w.start)}
               android_ripple={{ color: 'rgba(127,127,127,0.35)' }}
-              style={{ minHeight: 56, justifyContent: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: t.radius, borderWidth: 1, borderColor: on ? t.accent : 'transparent', overflow: 'hidden' }}>
+              style={{ minHeight: 56, justifyContent: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderColor: t.line }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                {on ? <CarIcon size={20} /> : null}
                 <View style={{ flex: 1 }}><Muted lines={1} style={on ? { color: t.text } : undefined}>{weekLabel(w.start)}</Muted></View>
                 <Num size={20} color={on ? t.text : t.muted}>{`+${fmtCompact(w.total)}`}</Num>
                 <View style={{ minWidth: 56, alignItems: 'flex-end' }}><Change pct={w.change} /></View>
               </View>
-              <Bar height={4} pct={(w.total / bestWeek) * 100} color={on ? t.accent : t.muted} />
+              {/* Built from its days, each in its timing colour. */}
+              <View style={{ height: on ? 14 : 8, flexDirection: 'row', gap: 1, borderRadius: 3, overflow: 'hidden', backgroundColor: t.track, opacity: on ? 1 : 0.55 }}>
+                {w.days.map(d => (lap.get(d) && gain(d) > 0 ? <View key={d} style={{ width: `${(gain(d) / bestWeek) * 97}%`, backgroundColor: LAP[lap.get(d)!] }} /> : null))}
+              </View>
             </Pressable>
           );
         })}

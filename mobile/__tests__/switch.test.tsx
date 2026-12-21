@@ -28,7 +28,9 @@ const cross = async (label: string, at = 0) => {
   for (let i = 0; crossing() && i < 80; i++) await settle();
   expect(crossing()).toBe(false);
 };
-const weight = () => app.root.findAllByType(TextInput).find(n => String(n.props.accessibilityLabel).startsWith('Body weight'))!;
+const TO_FIT = 'progresshub X. Switch to Fit';
+const TO_X = 'progresshub FIT. Switch to X';
+const message = () => app.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'Message Coach Dumbo')!;
 
 beforeEach(() => AsyncStorage.clear());
 afterEach(() => act(async () => app.unmount()));
@@ -38,26 +40,26 @@ test('the chooser shows once, then the app opens on the last one used', async ()
   await press('Open progresshub fit');
   expect(byLabel('Open progresshub fit')).toHaveLength(0);
   expect(await AsyncStorage.getItem('product')).toBe('Fit');
-  await cross('X impressions');
+  await cross(TO_X);
   expect(await AsyncStorage.getItem('product')).toBe('X');
   await act(async () => app.unmount());
   await open();
   expect(byLabel('Open progresshub fit')).toHaveLength(0);
-  expect(app.root.findAll(n => n.props.accessibilityLabel === 'Fitness' && n.props.accessibilityState?.checked === false).length).toBeGreaterThan(0);
+  expect(byLabel(TO_FIT).length).toBeGreaterThan(0);
 });
 
-test('switching away and back keeps a half-typed log', async () => {
+test('switching away and back keeps the open tab and a half-typed message', async () => {
   await AsyncStorage.setItem('product', 'Fit');
   await open();
-  const log = app.root.findAll(n => n.props.onPress && /^Log(,|$)/.test(String(n.props['aria-label'] ?? n.props.accessibilityLabel ?? '')));
-  await act(async () => { log[0].props.onPress({ preventDefault() {}, defaultPrevented: false }); });
+  const coach = app.root.findAll(n => n.props.onPress && /^Coach(,|$)/.test(String(n.props['aria-label'] ?? n.props.accessibilityLabel ?? '')));
+  await act(async () => { coach[0].props.onPress({ preventDefault() {}, defaultPrevented: false }); });
   await settle();
-  await act(async () => { weight().props.onChangeText('81.3'); });
-  await cross('X impressions');
+  await act(async () => { message().props.onChangeText('Why legs'); });
+  await cross(TO_X);
   expect(await AsyncStorage.getItem('product')).toBe('X');
-  await cross('Fitness');
+  await cross(TO_FIT);
   expect(await AsyncStorage.getItem('product')).toBe('Fit');
-  expect(weight().props.value).toBe('81.3');
+  expect(message().props.value).toBe('Why legs');
 });
 
 test('the switch works from the account screen', async () => {
@@ -67,18 +69,16 @@ test('the switch works from the account screen', async () => {
   const account = () => app.root.findAll(n => n.props.accessibilityLabel === 'Public profile').length;
   expect(account()).toBeGreaterThan(0);
   // The header of the screen on top comes last in the tree.
-  await cross('Fitness', byLabel('Fitness').length - 1);
+  await cross(TO_FIT, byLabel(TO_FIT).length - 1);
   expect(await AsyncStorage.getItem('product')).toBe('Fit');
   expect(account()).toBe(0);
 });
 
-test('a double tap crosses once, and tapping the open app plays nothing', async () => {
+test('a double tap crosses once', async () => {
   await AsyncStorage.setItem('product', 'X');
   await open();
-  await press('X impressions');
-  expect(crossing()).toBe(false);
   mockPlay.mockClear();
-  const fit = byLabel('Fitness')[0].props.onPress;
+  const fit = byLabel(TO_FIT)[0].props.onPress;
   await act(async () => { fit(); fit(); });
   for (let i = 0; crossing() && i < 80; i++) await settle();
   expect(crossing()).toBe(false);

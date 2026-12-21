@@ -3,9 +3,8 @@
 import { useMemo, useState, useTransition } from "react";
 import { ArrowLeft, Check, Plus, Search } from "lucide-react";
 import { addCustomExercise } from "@/app/(fit)/fit/log/set-actions";
-import type { DaySheet } from "@/app/(fit)/fit/log/sheet-actions";
 import { EXERCISES, EXERCISE_INK, customKey, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
-import { numText } from "@/lib/fit-sheet";
+import { numText, type DaySheet } from "@/lib/fit-sheet";
 import { MUSCLES, PLATE, muscleLabel, withArmParts, type Muscle, type Unit } from "@/lib/fit-units";
 import { ExercisePic } from "./exercise-pic";
 

@@ -362,14 +362,12 @@ Two families. Controls are pills: every button, chip, tab group, unit toggle and
 - **Focus:** the well's border turns Chalk on focus-within; elsewhere the global focus is a 2px Chalk outline offset 2px.
 - **Error / Disabled:** errors are a plain caption line under the submit in Chalk Variant, announced politely. While saving, the well dims to 70% with a 60% Chalk border.
 
-### Android choosers (`mobile/src/fit-choosers.tsx`)
-In the Android app, a choice is never a row of small chips. Each kind has its own control, all with 48dp or taller targets, a press dip and a spring overshoot (both removed under reduced motion). Chalk marks the chosen one; plate colours still only mean a muscle.
-- **Day:** 64x100 day tiles with a stamped date and the plates trained that day; unlogged days are dashed.
-- **Gym or rest:** two 136dp cards with an icon, a stamped title and a plate-shaped radio (steel rim, hub that drops in).
-- **Muscles:** plate faces that fill and turn when picked, loading a mirrored barbell above them. One muscle at a time uses the same plates in a row.
-- **Exercise:** bundled photo cards; the picked one moves between its start and end frames.
-- **Numbers:** a stepper well with a stamped number, minus and plus (hold to run). The number can be typed.
-- **Meal, goal:** equal icon tiles. **kg/lb, sex:** a sliding chalk block. **Activity:** five rising bars with the hint below. **Gym days:** seven pegs on a steel rail. **Diet:** full-width rows with plate radios.
+### Android app (`mobile/src`)
+The Fit half of the app copies the website's pages: Home, Food and Coach as tabs, the photo at the top right for Me. No Buy the developer a coffee panel (Play Store rules).
+- **Shared parts** (`fit-kit.tsx`): plates, the loaded week barbell, exercise photos and the session bar. Dumbo is `dumbo.tsx`, the fuel plate `fuel-plate.tsx`.
+- **Log plate** (`log-plate.tsx`): floats bottom right on every tab and opens the log as a full screen that slides up, one day in the same four steps (`screens/fit-log.tsx`). What is typed is kept on the phone until it is saved.
+- **Targets** are 48dp or taller, with a press dip that is removed under reduced motion.
+- **Goal:** icon tiles. **kg/lb, sex:** a sliding chalk block. **Activity:** five rising bars. **Gym days:** seven pegs on a steel rail. **Diet:** rows with plate radios (`fit-choosers.tsx`).
 
 ### Crossing to Fit (`mobile/src/crossing.tsx`, Android only)
 A steel bar shoots across, full-height slabs in the six plate colours slam on from both ends (heaviest at the collar), the screen clanks as a rubber `FIT` plate stamps down, then the plates slide off, with real gym plates going on and a heavy drop (`mobile/store/sounds/make.py`; muted on silent and vibrate). Like the app chooser, this is the plate set as a brand moment, not data. About a second; skipped when the phone removes animations.

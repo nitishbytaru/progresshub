@@ -13,15 +13,15 @@
 ## 1. Before publishing
 
 - [ ] Make the planned app changes: _list them here_
-  - [x] `X | Fit` switch at the top left of every main screen; the app opens on the last one used
+  - [x] The website's "progresshub X / FIT" switch at the top left of every main screen; the app opens on the last one used
   - [x] Fixed a crash when Android recreates the app (text size change, or closed in the background)
   - [x] Animated crossing between X and Fit (`src/crossing.tsx`)
   - [x] Fit choosers redesigned as gym kit: plates, loaded bar, photo cards, steppers (`src/fit-choosers.tsx`)
   - [x] Save messages beside their button, large text, sideways phones
-  - [ ] Bring over the website's December 2026 changes:
-    - [ ] Fit: pure black, logging in four steps with Dumbo and the moving scale, Repeat, the set table, Abs and Arms, no weight trend card on Home, the new Me page
-    - [ ] X: daily progress as a window from a button, the analytics, leaderboard and profile redesigns, the tutorial, the new progress share card
-    - [ ] Check links to the X site: its main address is the landing page now, and the app is at `/analytics`
+  - [x] Bring over the website's December 2026 changes:
+    - [x] Fit: pure black, logging in four steps with Dumbo and the moving scale, Repeat, the set table, Abs and Arms, no weight trend card on Home, the new Me page
+    - [x] X: daily progress as a window from a button, the analytics, leaderboard and profile redesigns, the tutorial, the new progress share card
+    - [x] Check links to the X site: its main address is the landing page now, and the app is at `/analytics`
 - [ ] Merge the `android-app` branch into `main`. That deploys the website.
 - [ ] Back up the upload key somewhere off the laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it.
@@ -47,7 +47,7 @@ The first Android client uses the upload key's SHA-1: `52:92:5E:BB:E3:19:8C:29:F
 ## Decided
 
 - No Buy Me a Coffee link in the app: Play restricts links to outside payments. It is on the website only.
-- Left on the website for version 1: meal prep, applying the coach's plan edits, custom exercises and foods, food for past days, logs older than 14 days, WhatsApp.
+- Left on the website for version 1: meal prep, applying the coach's plan edits, making custom exercises and foods, WhatsApp.
 
 ## Build
 

@@ -1,8 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Keyboard, Pressable, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Mark } from './brand';
 import { useCross } from './crossing';
-import type { Theme } from './theme';
+import { ArrowLeftRight } from './icons';
+import { plates, race, type Theme } from './theme';
 
 export type Product = 'X' | 'Fit';
 const KEY = 'product';
@@ -34,40 +36,41 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
   return <ProductContext.Provider value={value}>{children}</ProductContext.Provider>;
 }
 
-const OPTIONS: { value: Product; label: string; name: string }[] = [
-  { value: 'X', label: 'X', name: 'X impressions' },
-  { value: 'Fit', label: 'Fit', name: 'Fitness' },
-];
+const NAME: Record<Product, string> = { X: 'X', Fit: 'FIT' };
+/** Each app's name in its own display type, sized to stand on the same line. */
+const WORD = { X: { fontFamily: race.display, fontSize: 22 }, Fit: { fontFamily: plates.display, fontSize: 20, letterSpacing: 0.8 } };
 
-/** X | Fit, in the header. Takes its theme as a prop because stack headers render outside the ThemeProvider. */
-export function ProductSwitch({ on, theme: t, onPick }: { on: Product | null; theme: Theme; onPick: (p: Product) => void }) {
+/**
+ * The logo and name are the way to the other app, as in the website's header. While it is held, the last word is
+ * the app it opens. Takes its theme as a prop because stack headers render outside the ThemeProvider.
+ */
+export function ProductSwitch({ on, theme: t, page, onPick }: { on: Product; theme: Theme; /** The open page, in small type under the name. */ page?: string; onPick: (p: Product) => void }) {
   const cross = useCross();
+  const to: Product = on === 'X' ? 'Fit' : 'X';
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Switch app" style={{ flexDirection: 'row', marginHorizontal: 12 }}>
-      {/* The border is drawn 6dp inside the 48dp touch targets. */}
-      <View pointerEvents="none" style={{ position: 'absolute', top: 6, bottom: 6, left: 0, right: 0, borderWidth: 1, borderColor: t.line, borderRadius: t.radius }} />
-      {OPTIONS.map(o => {
-        const active = o.value === on;
-        return (
-          <Pressable
-            key={o.value}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: active }}
-            accessibilityLabel={o.name}
-            onPress={() => {
-              Keyboard.dismiss();
-              if (active) onPick(o.value);
-              else cross(o.value, () => onPick(o.value));
-            }}
-            style={{ minWidth: 48, height: 48, paddingVertical: 6 }}>
-            {({ pressed }) => (
-              <View style={{ flex: 1, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius, backgroundColor: active ? t.accent : pressed ? t.soft : 'transparent' }}>
-                <Text maxFontSizeMultiplier={1.3} style={{ color: active ? t.accentInk : t.text, fontFamily: t.bold, fontSize: 14 }}>{o.label}</Text>
-              </View>
-            )}
-          </Pressable>
-        );
-      })}
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`progresshub ${NAME[on]}. Switch to ${to}`}
+      onPress={() => {
+        Keyboard.dismiss();
+        cross(to, () => onPick(to));
+      }}
+      style={{ height: 48, marginHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      {({ pressed }) => (
+        <>
+          <Mark size={30} />
+          <View>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+              <Text allowFontScaling={false} style={{ color: t.text, fontFamily: t.bold, fontSize: 16, letterSpacing: -0.3 }}>progresshub</Text>
+              <Text allowFontScaling={false} style={{ color: t.text, includeFontPadding: false, ...WORD[pressed ? to : on] }}>{NAME[pressed ? to : on]}</Text>
+            </View>
+            {page ? <Text allowFontScaling={false} style={{ color: t.text, fontFamily: t.body, fontSize: 12, lineHeight: 14, includeFontPadding: false }}>{page}</Text> : null}
+          </View>
+          <View style={{ width: 28, height: 28, borderRadius: 6, borderWidth: 1, borderColor: pressed ? t.text : t.line, alignItems: 'center', justifyContent: 'center' }}>
+            <ArrowLeftRight size={14} color={t.text} strokeWidth={2.25} />
+          </View>
+        </>
+      )}
+    </Pressable>
   );
 }
