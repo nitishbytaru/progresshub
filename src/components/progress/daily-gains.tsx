@@ -7,6 +7,7 @@ import { gainWeeks, WEEKDAYS, weekLabel } from "@/lib/gain-weeks";
 import { laps, type DayRow } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { LAP, LapKey } from "./lap-key";
+import { PitBoard } from "./pit-board";
 import { CarIcon } from "./race-icons";
 
 /** Percent change on the week before, with an arrow. */
@@ -18,35 +19,6 @@ function Change({ pct }: { pct: number | null }) {
     <span className={cn("inline-flex items-center gap-0.5", pct > 0 ? "text-lap-faster" : "text-lap-slower")}>
       <Icon className="size-3.5" strokeWidth={3} role="img" aria-label={pct > 0 ? "up" : "down"} />
       {fmt(Math.abs(pct))}%
-    </span>
-  );
-}
-
-/** The week's total on a pit board: one flip card per digit. `turn` changes when the cards should flip. */
-function PitBoard({ total, turn }: { total: number; turn: string }) {
-  const text = total >= 1_000_000 ? fmtCompact(total) : fmt(total);
-  return (
-    <span className="pit-board flex items-end gap-[3px] font-race font-extrabold sm:gap-1">
-      <span className="sr-only">+{fmt(total)}</span>
-      <span aria-hidden className="mr-0.5 self-center text-3xl leading-none">
-        +
-      </span>
-      {[...text].map((ch, i) =>
-        /[,.]/.test(ch) ? (
-          <span key={i} aria-hidden className="text-3xl leading-none">
-            {ch}
-          </span>
-        ) : (
-          <span
-            key={`${turn}-${i}`}
-            aria-hidden
-            style={{ animationDelay: `${i * 45}ms` }}
-            className="flip-card relative grid h-12 w-8 place-items-center rounded-[5px] border border-border bg-background text-[2.5rem] leading-none after:absolute after:inset-x-0 after:top-1/2 after:h-px after:bg-background sm:h-15 sm:w-10 sm:text-5xl"
-          >
-            {ch}
-          </span>
-        ),
-      )}
     </span>
   );
 }
