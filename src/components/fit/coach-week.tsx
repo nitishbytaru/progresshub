@@ -2,19 +2,29 @@
 
 import { useTransition, type CSSProperties } from "react";
 import { MotionConfig, motion } from "motion/react";
-import { Check, Moon, RefreshCw, Sparkles } from "lucide-react";
+import { RefreshCw, Sparkles } from "lucide-react";
 import { generateWeekPlan } from "@/app/(fit)/fit/coach/actions";
-import type { MergedDay } from "@/lib/fit-coach-plan";
-import { PLATE, muscleLabel } from "@/lib/fit-units";
+import { musclesText, type MergedDay } from "@/lib/fit-coach-plan";
 import { fitBusy, fitError, fitToast } from "./fit-toast";
 import { PlateLoader } from "./plate-loader";
+import { SectionHead } from "./section-head";
+import { muscleLabel } from "@/lib/fit-units";
+import { WeekBarbell, type BarbellDay } from "./week-barbell";
 
-const utc = (d: string) => new Date(`${d}T00:00:00Z`);
+/** One day in words, for screen readers and the tooltip. */
+function says(d: MergedDay, hasPlan: boolean) {
+  const was = d.swapped && d.planned ? `, planned ${musclesText(d.planned.muscles)}` : "";
+  if (d.status === "done") return `${d.muscles.length ? musclesText(d.muscles) : "Gym"} done${was}`;
+  if (d.status === "rest-logged") return `rested${was}`;
+  if (d.status === "off") return "day off";
+  if (d.status === "missed") return d.planned && !d.planned.rest ? `${musclesText(d.planned.muscles)} not logged` : "not logged";
+  if (!hasPlan) return "not planned yet";
+  return `${d.rest ? "rest" : `${musclesText(d.muscles)} planned`}${d.note ? `, ${d.note}` : ""}`;
+}
 
 /**
- * This week's training as seven cards, Monday to Sunday. Completed days show what you actually
- * trained (with the original plan struck through when you swapped); the button generates the week,
- * or re-plans the remaining days around what's done when your logs differ from the plan.
+ * The training week on Home's barbell: a solid plate per session done, an outline for today's, and every session
+ * named under its day. A filled button only when there is something to plan or fix; otherwise a quiet re-plan icon.
  */
 export function CoachWeek({
   days,
@@ -35,7 +45,23 @@ export function CoachWeek({
   today: string;
 }) {
   const [pending, start] = useTransition();
-  const label = !hasPlan ? "Generate this week's training" : needsUpdate ? "Update the schedule" : "Re-plan remaining days";
+  const act = !hasPlan || needsUpdate;
+
+  const bar: BarbellDay[] = days.map((d) => {
+    const done = d.status === "done";
+    const session = !d.rest && d.muscles.length > 0;
+    const state: BarbellDay["state"] = done ? "done" : d.rest ? "rest" : d.status === "missed" ? (session ? "missed" : "open") : session ? "planned" : d.day > today ? "future" : "open";
+    const sub = d.rest ? null : (
+      <span className="flex flex-col text-center text-xs leading-tight sm:text-base sm:leading-tight">
+        {d.muscles.map((m) => (
+          <span key={m} className={done ? "" : "text-ink-variant"}>
+            {muscleLabel(m)}
+          </span>
+        ))}
+      </span>
+    );
+    return { day: d.day, muscles: d.muscles, state, isToday: d.day === today, sub, text: `${d.day === today ? "Today" : d.weekday}: ${says(d, hasPlan)}` };
+  });
 
   const run = () =>
     start(async () => {
@@ -51,109 +77,34 @@ export function CoachWeek({
 
   return (
     <MotionConfig reducedMotion="user">
-      <section aria-label="This week's training" className="card-in flex flex-col gap-5 rounded-3xl border border-outline-variant bg-surface p-4 sm:p-6" style={{ "--card-i": 1 } as CSSProperties}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-display text-3xl leading-none font-bold uppercase">Training week</h2>
-            <p className="text-sm text-ink-subtle">
-              <span className="font-display text-lg font-bold text-ink tabular-nums">
-                {completedGym}/{gymTarget}
-              </span>{" "}
-              sessions done · Sunday is your day off
-            </p>
-          </div>
+      <section aria-label="This week's training" className="card-in flex flex-col gap-8 rounded-2xl border border-outline p-4 sm:gap-10 sm:p-8" style={{ "--card-i": 1 } as CSSProperties}>
+        <SectionHead title="This week">
+          <span className="flex items-center gap-2">
+            <span>
+              <span className="text-ink">{completedGym}</span>/{gymTarget} done
+            </span>
+            {!act && (
+              <button type="button" onClick={run} disabled={pending} aria-label="Re-plan the remaining days" title="Re-plan the remaining days" className="-my-3 -mr-3 grid size-11 place-items-center rounded-full transition-colors hover:bg-hover hover:text-ink disabled:opacity-60">
+                {pending ? <PlateLoader size="sm" /> : <RefreshCw className="size-4" aria-hidden />}
+              </button>
+            )}
+          </span>
+        </SectionHead>
+
+        <WeekBarbell key={planKey} days={bar} />
+
+        {act && (
           <motion.button
             type="button"
             onClick={run}
             disabled={pending}
             whileTap={{ scale: 0.96 }}
-            className={`relative inline-flex h-12 items-center gap-2 rounded-full px-5 font-bold transition-colors disabled:opacity-60 ${
-              !hasPlan || needsUpdate ? "bg-primary text-primary-foreground hover:bg-primary-hover" : "border border-outline text-ink-variant hover:bg-hover hover:text-ink"
-            }`}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-bold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60 sm:w-fit"
           >
-            {needsUpdate && !pending && (
-              <motion.span
-                className="absolute inset-0 rounded-full border-2 border-ink"
-                initial={{ scale: 1, opacity: 0.7 }}
-                animate={{ scale: 1.18, opacity: 0 }}
-                transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 0.8 }}
-                aria-hidden
-              />
-            )}
             {pending ? <PlateLoader size="sm" /> : hasPlan ? <RefreshCw className="size-4" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
-            {pending ? "Planning…" : label}
+            {pending ? "Planning…" : hasPlan ? "Update my week" : "Plan my week"}
           </motion.button>
-        </div>
-
-        <ol className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-7">
-          {days.map((d, i) => {
-            const isToday = d.day === today;
-            const done = d.status === "done";
-            const off = d.status === "off";
-            const empty = !hasPlan && !done && d.status !== "rest-logged" && !off;
-            return (
-              <motion.li
-                key={`${planKey}-${d.day}`}
-                initial={{ rotateY: -90, opacity: 0 }}
-                animate={{ rotateY: 0, opacity: 1 }}
-                transition={{ type: "spring", stiffness: 260, damping: 22, delay: i * 0.07 }}
-                style={{ transformPerspective: 700 } as CSSProperties}
-                className={`relative flex min-h-36 flex-col gap-2 rounded-2xl border p-2.5 sm:min-h-44 ${
-                  isToday ? "border-ink bg-hover" : done ? "border-outline bg-background" : "border-outline-variant bg-background"
-                } ${off || d.status === "missed" ? "opacity-60" : ""}`}
-              >
-                <div className="flex items-start justify-between gap-1">
-                  <span className="flex flex-col leading-none">
-                    <span className={`text-[0.6875rem] font-bold tracking-wide uppercase ${isToday ? "text-ink" : "text-ink-subtle"}`}>{isToday ? "Today" : d.weekday}</span>
-                    <span className="font-display text-2xl font-bold tabular-nums">{utc(d.day).getUTCDate()}</span>
-                  </span>
-                  {done && (
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" title="Completed">
-                      <Check className="size-3.5" strokeWidth={3} aria-hidden />
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-1 flex-col justify-center gap-1.5">
-                  {empty ? (
-                    <span className="grid h-10 place-items-center rounded-xl border border-dashed border-outline font-display text-xl text-ink-subtle">?</span>
-                  ) : d.rest || off ? (
-                    <span className="flex items-center gap-1.5 text-sm font-semibold text-ink-subtle">
-                      <Moon className="size-4" aria-hidden /> {off ? "Day off" : "Rest"}
-                    </span>
-                  ) : (
-                    <>
-                      <span className="flex -space-x-1.5">
-                        {d.muscles.map((m) => (
-                          <span key={m} className="size-6 rounded-full ring-2 ring-background shadow-[inset_0_0_0_2px_rgb(0_0_0/0.25)]" style={{ background: PLATE[m].fill }} aria-hidden />
-                        ))}
-                      </span>
-                      <span className="text-sm leading-tight font-bold">{d.muscles.map(muscleLabel).join(" + ")}</span>
-                    </>
-                  )}
-                </div>
-
-                <span className="text-[0.6875rem] leading-tight text-ink-subtle">
-                  {done ? (
-                    d.swapped && d.planned ? (
-                      <>
-                        <span className="font-bold text-ink">Completed</span> · <s>{d.planned.rest ? "Rest" : d.planned.muscles.map(muscleLabel).join(" + ")}</s>
-                      </>
-                    ) : (
-                      <span className="font-bold text-ink">Completed</span>
-                    )
-                  ) : d.status === "rest-logged" ? (
-                    d.swapped ? "Rested instead" : "Rested"
-                  ) : d.status === "missed" ? (
-                    "Not logged"
-                  ) : (
-                    d.note
-                  )}
-                </span>
-              </motion.li>
-            );
-          })}
-        </ol>
+        )}
       </section>
     </MotionConfig>
   );

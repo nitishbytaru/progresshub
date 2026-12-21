@@ -18,6 +18,7 @@ import { UNIT_COOKIE, fmtWeight, type Unit } from "@/lib/fit-units";
 import { saveProfile, type ProfileState } from "./actions";
 import { fitBusy, fitError, fitToast } from "@/components/fit/fit-toast";
 import { PlateLoader } from "@/components/fit/plate-loader";
+import { SectionHead } from "@/components/fit/section-head";
 import { Dumbo } from "@/components/fit/dumbo";
 import type { Mood } from "@/lib/fit-mascot";
 
@@ -369,7 +370,7 @@ export function ProfileForm({
 
   return (
     <div className="grid gap-5 md:grid-cols-12 md:items-start md:gap-6">
-      <div className="card-in flex flex-col gap-4 md:col-span-7" style={{ "--card-i": 1 } as CSSProperties}>
+      <div className="card-in flex min-w-0 flex-col gap-4 rounded-2xl border border-outline p-4 sm:p-6 md:col-span-7" style={{ "--card-i": 1 } as CSSProperties}>
         {setup ? (
           <ol className="flex gap-2" aria-label="Setup steps">
             {sections.map((s, i) => (
@@ -433,7 +434,7 @@ export function ProfileForm({
                 aria-labelledby={setup ? undefined : `me-tab-${i}`}
                 aria-label={setup ? s.title : undefined}
                 {...slide}
-                className="flex flex-col gap-5 rounded-2xl border border-outline-variant bg-surface p-4 sm:p-6"
+                className="flex flex-col gap-5 pt-2"
               >
                 {setup && <h2 className="font-display text-3xl leading-none font-bold uppercase">{s.title}</h2>}
                 {s.body}
@@ -502,22 +503,22 @@ export function ProfileForm({
       {/* Live preview of what these settings mean. Phones: on top, it's the payoff. */}
       <aside
         aria-label="Your daily targets"
-        className="card-in order-first flex flex-col gap-4 overflow-hidden rounded-2xl border border-outline-variant bg-surface p-4 sm:p-6 md:sticky md:top-6 md:order-none md:col-span-5"
+        className="card-in order-first flex min-w-0 flex-col gap-4 rounded-2xl border border-outline p-4 sm:p-6 md:sticky md:top-6 md:order-none md:col-span-5"
         style={{ "--card-i": 0 } as CSSProperties}
       >
-        <div className="flex items-start justify-between gap-3">
+        <SectionHead title="Daily targets" />
+        <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="font-display text-3xl leading-none font-bold uppercase">Daily targets</h2>
             {preview ? (
-              <p className="mt-2 font-display text-6xl leading-none font-bold" aria-label={`${preview.kcal} kcal a day`}>
+              <p className="font-display text-6xl leading-none font-bold" aria-label={`${preview.kcal} kcal a day`}>
                 <Num value={preview.kcal} />
                 <span className="ml-1 text-xl text-ink-subtle">kcal</span>
               </p>
             ) : (
-              <p className="mt-2 font-display text-6xl leading-none font-bold text-ink-subtle">—</p>
+              <p className="font-display text-6xl leading-none font-bold text-ink-subtle">—</p>
             )}
           </div>
-          <Dumbo mood={preview ? MOOD[goal] : "curious"} size={84} className="-mt-1 -mr-2 shrink-0" />
+          <Dumbo mood={preview ? MOOD[goal] : "curious"} size={84} className="-mt-1 shrink-0" />
         </div>
 
         {preview ? (
@@ -533,7 +534,7 @@ export function ProfileForm({
                 ["Eat", preview.kcal, "bg-ink"],
               ].map(([l, v, c]) => (
                 <div key={l as string} className="grid grid-cols-[40px_1fr_52px] items-center gap-2">
-                  <span className="font-mono text-[11px] text-ink-subtle">{l}</span>
+                  <span className="text-xs text-ink-subtle">{l}</span>
                   <span className="h-2 overflow-hidden rounded-full bg-track">
                     <motion.span
                       className={`block h-full origin-left rounded-full ${c}`}
@@ -542,12 +543,12 @@ export function ProfileForm({
                       transition={{ duration: reduce ? 0 : 0.8, ease: EASE }}
                     />
                   </span>
-                  <span className="text-right font-mono text-xs tabular-nums">
+                  <span className="text-right text-xs tabular-nums">
                     <Num value={v as number} />
                   </span>
                 </div>
               ))}
-              <span className="self-end rounded-full border border-outline-variant px-2 py-0.5 font-mono text-[11px] text-ink-variant">
+              <span className="self-end rounded-full border border-outline-variant px-2 py-0.5 text-xs text-ink-variant">
                 {preview.adjust === 0 ? "maintenance" : `${preview.adjust > 0 ? "+" : "−"}${Math.abs(preview.adjust)}/day`}
                 {preview.floored && " · safe min"}
               </span>
@@ -579,14 +580,14 @@ export function ProfileForm({
               ))}
             </dl>
             <p
-              className="font-mono text-[11px] text-ink-subtle"
+              className="text-xs text-ink-subtle"
               title="Estimates from your last weigh-in; the coach adapts once you log food for 2 weeks."
             >
               from {fmtWeight(latestKg!, unit)} {unit} · estimate
             </p>
           </>
         ) : (
-          <p className="font-mono text-xs text-ink-subtle">{latestKg ? "add birth year + height" : "log a weigh-in first"}</p>
+          <p className="text-xs text-ink-subtle">{latestKg ? "add birth year + height" : "log a weigh-in first"}</p>
         )}
       </aside>
     </div>

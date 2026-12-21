@@ -54,7 +54,7 @@ export function muscleAlert(logs: FitLog[], day: string, muscle: Muscle): Alert 
 }
 
 /** Body-part words for jokes ("my pecs are crying"). */
-const PART: Record<Muscle, string> = { chest: "pecs", back: "lats", shoulders: "delts", biceps: "guns", triceps: "tris", legs: "quads", abs: "abs" };
+const PART: Record<Muscle, string> = { chest: "pecs", back: "lats", shoulders: "delts", biceps: "guns", triceps: "tris", arms: "arms", legs: "quads", abs: "abs" };
 
 type Lines = string[];
 const L = (...xs: string[]): Lines => xs;
@@ -81,6 +81,7 @@ export const LINES = {
   pick_shoulders: L("Boulder shoulders unlocked.", "Press it overhead!"),
   pick_biceps: L("Curls for the girls… and everyone 💪", "Gun show tickets: sold out."),
   pick_triceps: L("Tris! Two-thirds of the arm, baby.", "Pushdowns pay off."),
+  pick_arms: L("Arm day! Sleeves beware 💪", "Curls and pushdowns. The full set."),
   pick_legs: L("Leg day! Respect 🦵", "Squats > excuses."),
   pick_abs: L("Core time. Brace!", "Abs loaded. Breathe out on the way up."),
   twice: L("{M} twice this week? My {p} are crying 😵", "Oh no, {m} again this week… my {p} hurt!", "{M} again? Give those {p} a breather 🥵"),

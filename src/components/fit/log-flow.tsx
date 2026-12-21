@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Dialog as D } from "@base-ui/react/dialog";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { loadDaySheet, type DaySheet } from "@/app/(fit)/fit/log/sheet-actions";
+import { loadDaySheet } from "@/app/(fit)/fit/log/sheet-actions";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { DaySheet } from "@/lib/fit-sheet";
 import { addDays, type FitLog } from "@/lib/fit-stats";
 import type { FlowGoal } from "@/lib/fit-mascot";
 import type { Unit } from "@/lib/fit-units";

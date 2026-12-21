@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Image, Text as RNText, View, type TextProps } from 'react-native';
 import { fmtSigned } from '../../src/lib/format';
 import type { RichCardProps } from '../../src/lib/rich-card';
+import { Circuit } from './circuit';
 import { race } from './theme';
 
 const W = 1200;
@@ -69,6 +70,35 @@ function Visual({ v, accent }: { v: RichCardProps['visual']; accent: string }) {
   );
 }
 
+/** A slanted plate, as on Analytics. Solid for how far you are, outlined for the number beside it. */
+function Plate({ value, unit, solid, accent }: { value: string; unit: string; solid: boolean; accent: string }) {
+  const ink = solid ? race.bg : race.text;
+  return (
+    <View style={{ flex: 1, height: 96, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: accent, backgroundColor: solid ? accent : race.bg, transform: [{ skewX: '-12deg' }] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12, transform: [{ skewX: '12deg' }] }}>
+        <Text style={num(60, ink)}>{value}</Text>
+        <Text style={word(26, ink, true)}>{unit}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** The progress card: the lap to 500K with today on it, beside the total. */
+function Lap({ p, lap }: { p: RichCardProps; lap: NonNullable<RichCardProps['lap']> }) {
+  return (
+    <View style={{ gap: 26 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Circuit pct={lap.pct} width={540} height={226} />
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={[num(190, p.accent), { lineHeight: 190 }]}>{p.hero}</Text>
+          <Text style={word(32, C.text)}>{p.heroUnit}</Text>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 24, paddingHorizontal: 10 }}>{lap.plates.map((s, i) => <Plate key={s.unit} {...s} solid={i === 0} accent={p.accent} />)}</View>
+    </View>
+  );
+}
+
 /** The share card X shows, drawn from the same numbers as the website's (src/components/share/rich-card.tsx), so it works offline. */
 export function ShareCard({ p, label }: { p: RichCardProps; label: string }) {
   const [width, setWidth] = useState(0);
@@ -84,19 +114,23 @@ export function ShareCard({ p, label }: { p: RichCardProps; label: string }) {
               <Avatar src={p.avatarUrl} name={p.handle} size={52} />
             </View>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 24, height: 160 }}>
-            <Text style={[num(180, p.accent), { lineHeight: 200, marginBottom: -34 }]}>{p.hero}</Text>
-            <Text numberOfLines={2} style={[word(30, C.text), { maxWidth: 420, flexShrink: 1, marginBottom: 2 }]}>{p.heroUnit}</Text>
-          </View>
-          <Visual v={p.visual} accent={p.accent} />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            {p.stats.map(s => (
-              <View key={s.label}>
-                <Text style={num(42, C.text)}>{s.value}</Text>
-                <Text style={word(23, C.subtle)}>{s.label}</Text>
+          {p.lap ? <Lap p={p} lap={p.lap} /> : (
+            <>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 24, height: 160 }}>
+                <Text style={[num(180, p.accent), { lineHeight: 200, marginBottom: -34 }]}>{p.hero}</Text>
+                <Text numberOfLines={2} style={[word(30, C.text), { maxWidth: 420, flexShrink: 1, marginBottom: 2 }]}>{p.heroUnit}</Text>
               </View>
-            ))}
-          </View>
+              <Visual v={p.visual} accent={p.accent} />
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                {p.stats.map(s => (
+                  <View key={s.label}>
+                    <Text style={num(42, C.text)}>{s.value}</Text>
+                    <Text style={word(23, C.subtle)}>{s.label}</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 22, borderTopWidth: 2, borderTopColor: C.line }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               {p.racers.slice(0, 6).map(r => <Avatar key={r.handle} src={r.avatarUrl} name={r.handle} size={44} />)}

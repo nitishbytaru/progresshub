@@ -16,6 +16,9 @@ export type StreakStats = {
   /** Gym days per month this year, Jan → Dec (future months are null). */
   perMonth: (number | null)[];
   monthIndex: number;
+  /** Days logged in a row, ending today (or yesterday while today is still open), and the last 14 days. */
+  dayStreak: number;
+  last14: { day: string; logged: boolean }[];
 };
 
 /** Gym streak and counts for the Home streak card. `logs` cover at least this calendar year. */
@@ -45,6 +48,11 @@ export function streakStats(logs: FitLog[], today: string): StreakStats {
     }
   }
 
+  const logged = new Set(logs.map((l) => l.day));
+  let dayStreak = 0;
+  for (let d = logged.has(today) ? today : addDays(today, -1); logged.has(d); d = addDays(d, -1)) dayStreak++;
+  const last14 = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13)).map((day) => ({ day, logged: logged.has(day) }));
+
   const monthDays: StreakStats["monthDays"] = [];
   for (let d = monthStart; d.slice(0, 7) === monthStart.slice(0, 7); d = addDays(d, 1)) {
     monthDays.push({ day: d, gym: gym.has(d), future: d > today });
@@ -65,5 +73,7 @@ export function streakStats(logs: FitLog[], today: string): StreakStats {
     year: days.filter((d) => d >= yearStart && d <= today).length,
     perMonth,
     monthIndex,
+    dayStreak,
+    last14,
   };
 }

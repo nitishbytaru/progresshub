@@ -1,26 +1,12 @@
 import React, { useState } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
 import { signInWithGoogle } from '../auth';
+import { Mark } from '../brand';
 import { API_URL } from '../env';
 import { race } from '../theme';
-import { Btn, COLUMN, Muted, Notice } from '../ui';
-
-/** The progresshub mark, same drawing as the website's src/app/icon.svg. */
-function Mark() {
-  return (
-    <Svg width={64} height={64} viewBox="0 0 1024 1024">
-      <Rect width={1024} height={1024} rx={228} fill="#141414" />
-      <G transform="translate(128 128) scale(32)" fill="none" stroke="#f4f4f2" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
-        <Path d="M5 20 12 13 19 20" opacity={0.45} />
-        <Path d="M5 15 12 8 19 15" />
-        <Circle cx={12} cy={3.5} r={1.75} fill="#d7262e" stroke="none" />
-      </G>
-    </Svg>
-  );
-}
+import { Btn, Muted, Notice } from '../ui';
 
 export function SignInScreen() {
   const insets = useSafeAreaInsets();
@@ -47,7 +33,7 @@ export function SignInScreen() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: race.bg }} contentContainerStyle={{ flexGrow: 1, gap: 32, width: '100%', maxWidth: COLUMN, alignSelf: 'center', padding: 24, paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24, justifyContent: 'space-between' }}>
+    <ScrollView style={{ backgroundColor: race.bg }} contentContainerStyle={{ flexGrow: 1, gap: 32, padding: 24, paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24, justifyContent: 'space-between' }}>
       <View style={{ gap: 20 }}>
         <Mark />
         <Text accessibilityRole="header" style={{ color: race.text, fontFamily: race.display, fontSize: 56, lineHeight: 64 }}>progresshub</Text>

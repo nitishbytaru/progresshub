@@ -52,7 +52,7 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
         </span>
         <span className="min-w-0">
           <span className="block font-display text-2xl leading-none font-bold uppercase">Fresh start</span>
-          <span className="mt-1 block font-mono text-xs text-ink-subtle">profile + progresshub kept</span>
+          <span className="mt-1 block text-xs text-ink-subtle">profile + progresshub kept</span>
         </span>
       </div>
     );
@@ -83,7 +83,7 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
         </motion.span>
         <span className="min-w-34 flex-1">
           <span className="block font-display text-2xl leading-none font-bold uppercase">Clear fit data</span>
-          <span className="mt-1 block font-mono text-xs text-ink-subtle">logs only · profile stays</span>
+          <span className="mt-1 block text-xs text-ink-subtle">logs only · profile stays</span>
         </span>
         {!open && (
           <button
@@ -118,7 +118,7 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
               >
                 {n > 999 ? `${Math.floor(n / 1000)}K` : n}
               </span>
-              <span className="w-full truncate text-center font-mono text-[10px] text-ink-subtle sm:text-[11px]">{label}</span>
+              <span className="w-full truncate text-center text-xs text-ink-subtle">{label}</span>
             </li>
           );
         })}
@@ -139,9 +139,9 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
               <label className="flex flex-col gap-2">
                 <span className="flex items-baseline justify-between gap-3 text-sm text-ink-variant">
                   <span>
-                    Type <span className="font-mono font-semibold text-ink">{target}</span> to confirm
+                    Type <span className="font-semibold text-ink">{target}</span> to confirm
                   </span>
-                  <span className="font-mono text-xs text-ink-subtle">can&apos;t undo</span>
+                  <span className="text-xs text-ink-subtle">can&apos;t undo</span>
                 </span>
                 <input
                   name="confirm"
@@ -153,7 +153,7 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
                   autoFocus
                   aria-describedby="clear-meter"
                   onKeyDown={(e) => e.key === "Escape" && cancel()}
-                  className="h-12 rounded-xl border border-outline bg-background px-3 font-mono text-base tracking-[0.2em] text-ink outline-none focus-visible:border-destructive focus-visible:ring-2 focus-visible:ring-destructive/40"
+                  className="h-12 rounded-xl border border-outline bg-background px-3 text-base font-semibold tracking-[0.2em] text-ink outline-none focus-visible:border-destructive focus-visible:ring-2 focus-visible:ring-destructive/40"
                 />
               </label>
 

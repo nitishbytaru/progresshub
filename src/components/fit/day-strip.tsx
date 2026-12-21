@@ -56,7 +56,7 @@ export function DayStrip({
   const max = target ?? Math.max(1, ...week.map((w) => w.kcal));
 
   return (
-    <nav aria-label="Pick a day" className="card-in flex flex-col gap-3 rounded-2xl border border-outline-variant bg-surface p-3 sm:p-4">
+    <nav aria-label="Pick a day" className="card-in flex flex-col gap-3 rounded-2xl border border-outline p-4">
       <div className="flex items-center gap-2">
         <button
           type="button"

@@ -55,7 +55,7 @@ export function FitTelegram({ linkedAt, botUsername }: { linkedAt: string | null
         </motion.span>
         <span className="min-w-28 flex-1">
           <span className="block font-display text-2xl leading-none font-bold uppercase">Telegram</span>
-          <span className="mt-1 block font-mono text-xs text-ink-subtle">
+          <span className="mt-1 block text-xs text-ink-subtle">
             {linked ? `linked · ${new Date(linkedAt!).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "log by chat"}
           </span>
         </span>
@@ -100,7 +100,7 @@ export function FitTelegram({ linkedAt, botUsername }: { linkedAt: string | null
             initial={reduce ? false : { opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: i * 0.06, ease: EASE }}
-            className="rounded-full border border-outline-variant bg-background px-2.5 py-1 font-mono text-[11px] text-ink-variant"
+            className="rounded-full border border-outline-variant bg-background px-2.5 py-1 text-xs text-ink-variant"
           >
             {e}
           </motion.code>

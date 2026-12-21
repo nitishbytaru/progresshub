@@ -1,187 +1,122 @@
 "use client";
 
-import { OpenLogButton } from "@/components/fit/log-launcher";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Plus } from "lucide-react";
-import { InView } from "@/components/progress/in-view";
-import type { FitStats } from "@/lib/fit-stats";
-import {
-  MUSCLES,
-  PLATE,
-  muscleLabel,
-  type Muscle,
-  type Unit,
-} from "@/lib/fit-units";
-import { Barbell } from "./barbell";
+import type { FitLog, FitStats } from "@/lib/fit-stats";
+import { MUSCLES, PLATE, fmtWeight, muscleLabel, type Muscle, type Unit } from "@/lib/fit-units";
+import { OpenLogButton } from "./log-launcher";
+import { HomeDumbo, dumboSays } from "./home-dumbo";
+import { SectionHead } from "./section-head";
+import { WeekBarbell, type BarbellDay } from "./week-barbell";
+
+const fullDay = new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
+
+/** This week's seven days for the barbell, with the weigh-in under each. */
+function barbellDays(s: FitStats, logs: FitLog[], today: string, unit: Unit): BarbellDay[] {
+  const byDay = new Map(logs.map((l) => [l.day, l]));
+  return s.gymWeek.map(({ day }) => {
+    const l = byDay.get(day);
+    const isToday = day === today;
+    const name = isToday ? "Today" : fullDay.format(new Date(`${day}T00:00:00Z`));
+    if (!l) return { day, muscles: [], state: day > today ? "future" : "open", isToday, text: `${name}: ${day > today ? "coming up" : "not logged, tap to log"}` };
+    const what = l.gym ? l.muscles.map(muscleLabel).join(" + ") || "gym, no muscles tagged" : "rest day";
+    const kg = fmtWeight(l.kg, unit);
+    return { day, muscles: l.muscles, state: l.gym ? "done" : "rest", isToday, sub: kg, text: `${name}: ${what}, ${kg} ${unit}, tap to edit` };
+  });
+}
 
 /**
- * This week's loaded bar, the 30-day muscle split and the weekly stacks, sharing one highlight:
- * tap a muscle group and every plate that trained it stays lit while the rest fade.
+ * Home's hero and the split. The page title is the week's count, the loaded barbell under it is the week.
+ * Dumbo stands on it and says what matters now.
+ * Tap a muscle in the split: only the days that trained it stay lit on the bar, and Dumbo answers for that muscle.
  */
-export function TrainingBoard({
-  s,
-  unit,
-  today,
-  weight,
-  after,
-}: {
-  s: FitStats;
-  unit: Unit;
-  today: string;
-  weight: ReactNode;
-  after?: ReactNode;
-}) {
+export function TrainingBoard({ s, logs, unit, today, target, weight }: { s: FitStats; logs: FitLog[]; unit: Unit; today: string; target: number | null; weight: ReactNode }) {
   const [highlight, setHighlight] = useState<Muscle | null>(null);
-  const loaded = s.gymWeek
-    .filter((d) => d.gym)
-    .map((d) => ({ day: d.day, muscles: d.muscles, kg: d.kg }));
+  const n = s.gymWeekCount;
+  const left = target ? target - n : null;
   const trained = s.muscles.some((m) => m.lastDay);
   // Due: every group never trained; if all have been, the one that has waited longest.
   const longest = Math.max(...s.muscles.map((m) => m.daysAgo ?? -1));
-  const due = new Set(
-    trained
-      ? s.muscles.some((m) => m.daysAgo === null)
-        ? s.muscles.filter((m) => m.daysAgo === null).map((m) => m.muscle)
-        : s.muscles.filter((m) => m.daysAgo === longest).map((m) => m.muscle)
-      : [],
-  );
+  const never = s.muscles.some((m) => m.daysAgo === null);
+  const due = new Set(trained ? s.muscles.filter((m) => (never ? m.daysAgo === null : m.daysAgo === longest)).map((m) => m.muscle) : []);
+  const muscles = s.muscles.map((m) => ({ muscle: m.muscle, daysAgo: m.daysAgo }));
+  const say = dumboSays({ today: logs.find((l) => l.day === today) ?? null, highlight, muscles, due: [...due], left });
 
   return (
     <>
-      {/* The week, loaded. */}
-      <InView
-        aria-label="This week's training"
-        className="card-in pt-2 md:col-span-12 lg:col-span-8"
-      >
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-xs font-bold tracking-[0.14em] text-ink-variant uppercase">
-            This week
-          </h2>
-          <p className="font-display text-xl font-bold">
-            {s.gymWeekCount}
-            <span className="text-ink-subtle"> / 7 loaded</span>
-          </p>
+      <section aria-label="This week" className="card-in flex flex-col pt-6 sm:pt-10">
+        <div className="flex items-end justify-between gap-4">
+          <h1 className="pb-6 font-display text-[clamp(2.5rem,12vw,3rem)] leading-[0.9] font-bold whitespace-nowrap uppercase sm:pb-8 sm:text-7xl">
+            {n ? `${n} ${n === 1 ? "day" : "days"}` : "Load"}
+            <span className="block text-ink-subtle">{n ? "on the bar" : "the bar"}</span>
+          </h1>
+          <HomeDumbo mood={say.mood} tint={say.muscle} line={say.line} left={left} target={target} />
         </div>
-        <div className="mt-4">
-          {loaded.length ? (
-            <Barbell days={loaded} unit={unit} highlight={highlight} />
-          ) : (
-            <div className="relative">
-              <Barbell days={[]} unit={unit} />
-              <OpenLogButton
-                className="absolute inset-0 m-auto inline-flex h-11 w-fit items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
-              >
+        <div className="rounded-2xl border border-outline p-4 sm:p-6">
+          <WeekBarbell
+            days={barbellDays(s, logs, today, unit)}
+            highlight={highlight}
+            empty={
+              <OpenLogButton className="inline-flex h-12 items-center gap-1.5 rounded-full bg-primary px-6 font-bold text-primary-foreground ring-8 ring-background transition-colors hover:bg-primary-hover">
                 <Plus className="size-4" aria-hidden /> Load the first plate
               </OpenLogButton>
-            </div>
-          )}
+            }
+          />
         </div>
-        <ol
-          className="mt-3 grid grid-cols-7 gap-1"
-          aria-label="Gym days this week"
-        >
-          {s.gymWeek.map((d, i) => (
-            <li key={d.day} className="flex flex-col items-center gap-1.5">
-              <span
-                className={`h-1.5 w-full rounded-full ${d.gym === null ? "bg-transparent outline-1 outline-dashed outline-outline" : d.gym ? "bg-ink" : "bg-track"}`}
-              />
-              <span
-                className={`text-[0.6875rem] font-bold ${d.day === today ? "text-ink" : "text-ink-subtle"}`}
-              >
-                {"MTWTFSS"[i]}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </InView>
+      </section>
 
-      <div className="md:col-span-12 lg:col-span-4 lg:self-center">
-        {weight}
-      </div>
-
-      {after}
-
-      {/* 30-day split: one plate face per group, tap to trace it. Sits right of the streak card (`after`). */}
-      <InView
-        aria-label="Muscle split, last 30 days"
-        className="card-in rounded-2xl border border-outline-variant bg-surface p-4 sm:p-5 md:col-span-5 lg:p-6"
-        style={{ ["--card-i" as string]: 2 }}
-      >
-        <div className="flex items-baseline justify-between pb-3">
-          <h2 className="text-xs font-bold tracking-[0.14em] text-ink-variant uppercase">
-            Split · 30 days
-          </h2>
-          {highlight && (
-            <button
-              type="button"
-              onClick={() => setHighlight(null)}
-              className="text-xs font-semibold text-ink-subtle underline-offset-4 hover:text-ink hover:underline"
-            >
-              Show all
-            </button>
-          )}
-        </div>
-        {!trained ? (
-          <p className="py-2 text-sm text-ink-subtle">
-            Tag muscles when you log a gym day to see your split.
-          </p>
-        ) : (
-          <div className="@container">
-          <ul className="grid grid-cols-3 gap-1 @min-[310px]:grid-cols-4">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <section aria-label={`Muscle split, last 30 days${trained ? "" : ". Tag muscles when you log a gym day to fill it"}`} className="card-in flex min-w-0 flex-col gap-8 rounded-2xl border border-outline p-4 sm:p-6" style={{ "--card-i": 1 } as CSSProperties}>
+          <SectionHead title="Split">
+            {highlight ? (
+              <button type="button" onClick={() => setHighlight(null)} className="-my-3 h-11 rounded-full border border-outline px-4 font-sans text-sm text-ink-variant hover:bg-hover hover:text-ink">
+                Show all
+              </button>
+            ) : (
+              "30 days"
+            )}
+          </SectionHead>
+          <ul className="grid grid-cols-4 gap-x-2 gap-y-8 lg:gap-y-12">
             {MUSCLES.map((m) => {
               const stat = s.muscles.find((x) => x.muscle === m)!;
               const on = highlight === m;
+              const ago = stat.daysAgo === null ? "never" : stat.daysAgo === 0 ? "today" : `${stat.daysAgo}d ago`;
               return (
                 <li key={m}>
                   <button
                     type="button"
                     aria-pressed={on}
                     onClick={() => setHighlight(on ? null : m)}
-                    aria-label={`${muscleLabel(m)}: ${stat.count30} sessions in 30 days, ${stat.daysAgo === null ? "never trained" : `last ${stat.daysAgo} days ago`}${due.has(m) ? ", due (longest since trained)" : ""}. Tap to highlight.`}
-                    className={`group flex w-full flex-col items-start gap-2 rounded-xl p-1.5 text-left transition-opacity ${
-                      highlight && !on ? "opacity-45" : ""
-                    }`}
+                    aria-label={`${muscleLabel(m)}: ${stat.count30} ${stat.count30 === 1 ? "day" : "days"} in 30, last trained ${ago}${due.has(m) ? ", due" : ""}. Tap to highlight.`}
+                    className={`group flex w-full flex-col items-center gap-2.5 rounded-xl text-center transition-opacity ${highlight && !on ? "opacity-45" : ""}`}
                   >
-                    <span className="relative flex items-center gap-2">
-                      <span
-                        className={`grid size-12 place-items-center rounded-full font-display text-2xl font-bold outline-offset-[3px] ${stat.count30 ? "ring-4 ring-black/30 ring-inset" : ""} transition-[outline-color] group-hover:outline-2 group-hover:outline-ink-subtle ${
-                          on
-                            ? "outline-2 outline-ink group-hover:outline-ink"
-                            : "outline-transparent"
-                        }`}
-                        // Zero sessions: an empty plate ring in the group colour, number still readable.
-                        style={
-                          stat.count30
-                            ? { background: PLATE[m].fill, color: PLATE[m].ink }
-                            : { boxShadow: `inset 0 0 0 3px ${PLATE[m].fill}`, color: "var(--chalk-variant)" }
-                        }
-                      >
-                        {stat.count30}
-                      </span>
-                      {due.has(m) && (
-                        <span className="absolute -top-1.5 left-8 rounded-full bg-primary px-2 py-0.5 text-[0.6875rem] font-bold text-primary-foreground @min-[420px]:static @min-[420px]:bg-primary-soft @min-[420px]:text-ink">
-                          due
-                        </span>
+                    <span
+                      className={`grid size-16 place-items-center rounded-full font-display text-3xl lg:size-20 lg:text-4xl leading-none font-bold outline-2 outline-offset-4 transition-[outline-color] ${on ? "outline-ink" : "outline-transparent group-hover:outline-ink-subtle"}`}
+                      // Zero days: an empty plate ring in the group colour, number still readable.
+                      style={
+                        stat.count30
+                          ? { background: PLATE[m].fill, color: PLATE[m].ink, boxShadow: "inset 0 0 0 4px rgb(0 0 0 / 0.3)" }
+                          : { boxShadow: `inset 0 0 0 4px ${PLATE[m].fill}`, color: "var(--chalk-variant)" }
+                      }
+                    >
+                      {stat.count30}
+                    </span>
+                    <span className="flex flex-col items-center gap-0.5">
+                      <span className="text-sm font-semibold">{muscleLabel(m)}</span>
+                      {due.has(m) ? (
+                        <span className="rounded-full bg-primary px-2 text-xs leading-5 font-bold text-primary-foreground">due</span>
+                      ) : (
+                        <span className="text-xs leading-5 text-ink-subtle">{ago}</span>
                       )}
-                    </span>
-                    <span className="text-[13px] font-semibold">
-                      {muscleLabel(m)}
-                    </span>
-                    <span className="-mt-1.5 text-xs text-ink-subtle">
-                      {stat.daysAgo === null
-                        ? "never"
-                        : stat.daysAgo === 0
-                          ? "today"
-                          : `${stat.daysAgo}d ago`}
                     </span>
                   </button>
                 </li>
               );
             })}
           </ul>
-          </div>
-        )}
-      </InView>
+        </section>
+        {weight}
+      </div>
     </>
   );
 }

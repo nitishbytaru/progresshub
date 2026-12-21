@@ -1,12 +1,14 @@
 "use client";
 
 import { useId, useMemo, useState, useTransition } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { DialogTitle } from "@/components/ui/dialog";
 import { DateField } from "@/components/progress/date-field";
-import { fmt, fmtCompact, fmtDate, fmtDateShort } from "@/lib/format";
+import { LogGain } from "@/components/progress/log-gain";
+import { fmt, fmtCompact, fmtDate, fmtDateShort, fmtSigned } from "@/lib/format";
 import { addDays, GOAL, MILESTONE_STEP, milestoneCrossed, toUTC, type Entry } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { LIMITS, parseImpressions, validateEntry } from "@/lib/validation";
@@ -20,7 +22,7 @@ type Props = {
   onSaved: () => void;
 };
 
-/** One day's total: the number, the day and Save. */
+/** One day's log: the day, the total, what that total gained as you type it, and Save. Lives in the log dialog. */
 export function LogForm({ entries, today, initialDate, inputRef, onSaved }: Props) {
   const router = useRouter();
   const startDate =
@@ -51,6 +53,10 @@ export function LogForm({ entries, today, initialDate, inputRef, onSaved }: Prop
 
   const error = parsed.error ?? validateEntry({ date, total: value, today, before, after });
 
+  // Highest total before vs after this log: crossing a 25K mark is a milestone.
+  const bestBefore = Math.max(0, ...entries.filter((e) => e.date !== date).map((e) => e.total));
+  const crossed = value === null || error ? null : milestoneCrossed(bestBefore, Math.max(bestBefore, value));
+
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(true);
@@ -63,9 +69,6 @@ export function LogForm({ entries, today, initialDate, inputRef, onSaved }: Prop
         toast.error(result.error);
         return;
       }
-      // Highest total before vs after this save: crossing a 25K mark is a milestone.
-      const bestBefore = Math.max(0, ...entries.filter((e) => e.date !== date).map((e) => e.total));
-      const crossed = milestoneCrossed(bestBefore, Math.max(bestBefore, value));
       onSaved();
       if (crossed) {
         toast.success(`Milestone: ${fmtCompact(crossed)} impressions!`, {
@@ -74,109 +77,85 @@ export function LogForm({ entries, today, initialDate, inputRef, onSaved }: Prop
           duration: 8000,
         });
       } else {
-        toast.success(`${result.created ? "Logged" : "Updated"} ${fmtDate(date)}: ${fmt(value)}`);
+        toast.success(`${result.created ? "Logged" : "Updated"} ${fmtDate(date)}: ${before ? fmtSigned(value - before.total) : fmt(value)}`);
       }
     });
   };
 
-  // Format and range problems show as you type; "enter a number" waits until you've tried.
-  const showError = serverError ?? (value === null && !parsed.error ? (touched ? error : null) : error);
-
-  const dayLabel = date === today ? `today, ${fmtDateShort(date)}` : fmtDate(date);
+  // Half a number is always "too low", so that waits until as many digits are in as the last total has (or you've tried).
+  const midway = !touched && value !== null && before !== null && value < before.total && String(value).length < String(before.total).length;
+  const showError = serverError ?? (midway || (value === null && !parsed.error && !touched) ? null : error);
+  const changed = text !== (existing ? String(existing.total) : "");
 
   return (
-      <form
-        onSubmit={save}
-        noValidate
-        aria-label={existing ? `Update ${fmtDate(date)}` : "Log your impressions"}
-      >
-        <div>
-            <div className="grid gap-y-3">
-            <div className="min-w-0">
-              <label htmlFor={inputId} className="text-sm font-semibold">
-                Total impressions <span className="font-normal text-muted-foreground">for {dayLabel}</span>
-              </label>
-              <div
-                className={cn(
-                  "mt-2.5 flex h-16 items-center gap-3 rounded-xl border bg-surface-high px-4 transition-colors focus-within:border-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary",
-                  showError ? "border-foreground" : "border-hairline",
-                )}
-              >
-                <input
-                  ref={inputRef}
-                  id={inputId}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder={before ? `more than ${fmt(before.total)}` : "e.g. 157,400"}
-                  maxLength={24}
-                  value={/^\d+$/.test(text) ? fmt(Number(text)) : text}
-                  onChange={(e) => {
-                    setServerError(null);
-                    const typed = e.target.value;
-                    const digits = typed.replace(/[\s,]/g, "");
-                    // Clean digits are stored bare (and shown formatted); anything else is kept so its error can explain it.
-                    setText(/^\d*$/.test(digits) ? digits.slice(0, LIMITS.maxDigits + 1) : typed);
-                  }}
-                  onBlur={() => setTouched(true)}
-                  aria-invalid={Boolean(showError)}
-                  aria-describedby={`${inputId}-msg`}
-                  className="h-full w-full min-w-0 bg-transparent font-mono text-2xl font-semibold tracking-[-0.03em] text-foreground caret-primary outline-none placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-muted-foreground"
-                />
-                {existing && (
-                  <span className="shrink-0 rounded-full border border-hairline px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-                    Logged
-                  </span>
-                )}
-              </div>
-              <p id={`${inputId}-msg`} className={cn("mt-2 min-h-5 text-sm", showError ? "font-medium" : "text-muted-foreground")}>
-                {showError
-                  ? showError
-                  : after
-                    ? `Must be between ${fmt(before?.total ?? 1)} (${before ? fmtDateShort(before.date) : "minimum"}) and ${fmt(after.total)} (${fmtDateShort(after.date)}).`
-                    : before
-                      ? `Last: ${fmt(before.total)} · ${fmtDateShort(before.date)}`
-                      : "This is your first log."}
-              </p>
-            </div>
-            <div>
-              <div className="flex h-6 items-center justify-between gap-3">
-                <p className="text-sm font-semibold">Day</p>
-                {date !== today && (
-                  <button
-                    type="button"
-                    onClick={() => pickDate(today)}
-                    className="-my-1 rounded-md px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-primary"
-                  >
-                    Back to today
-                  </button>
-                )}
-              </div>
-              <DateField title="Day to log" value={date} min={minDate} max={today} today={today} logged={entries.map((e) => e.date)} onChange={pickDate} className="mt-2.5" />
-            </div>
-            </div>
+    <form onSubmit={save} noValidate aria-label={existing ? `Update ${fmtDate(date)}` : "Log your impressions"} className="grid gap-4 sm:gap-5">
+      {/* One row beside the dialog's close button, so Save stays above a phone keyboard. */}
+      <div className="flex items-center gap-1 pr-8">
+        <DialogTitle className="mr-auto font-race text-2xl leading-none font-extrabold whitespace-nowrap uppercase sm:text-3xl">Daily log</DialogTitle>
+        <DateField title="Day to log" value={date} min={minDate} max={today} today={today} logged={entries.map((e) => e.date)} onChange={pickDate} className="order-last h-11 w-auto gap-1.5 rounded-full px-3">
+          <span className="text-sm font-semibold whitespace-nowrap">
+            {date === today ? "Today, " : ""}
+            {date.slice(0, 4) === today.slice(0, 4) ? fmtDateShort(date) : fmtDate(date)}
+          </span>
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        </DateField>
+        {date !== today && (
+          <button type="button" onClick={() => pickDate(today)} aria-label="Back to today" className="h-11 rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
+            Today
+          </button>
+        )}
+      </div>
 
-            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              {text !== (existing ? String(existing.total) : "") && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => pickDate(date)}
-                  className="h-12 px-5 text-sm font-semibold text-foreground hover:bg-hover"
-                >
-                  Reset
-                </Button>
-              )}
-              <Button
-                type="submit"
-                disabled={saving}
-                className="h-12 gap-2 bg-primary px-6 text-sm font-semibold text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed"
-              >
-                {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" strokeWidth={2.5} />}
-                {saving ? "Saving…" : existing ? "Update log" : "Save log"}
-              </Button>
-            </div>
-
+      <div>
+        <div className="flex items-baseline justify-between gap-3 text-sm">
+          <label htmlFor={inputId} className="font-semibold">
+            Total impressions
+          </label>
+          {before && (
+            <span className="text-muted-foreground tabular-nums">
+              {fmtDateShort(before.date)}: {fmt(before.total)}
+            </span>
+          )}
         </div>
-      </form>
+        {/* No box: the number stands on the start line. */}
+        <input
+          ref={inputRef}
+          id={inputId}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="0"
+          maxLength={24}
+          value={/^\d+$/.test(text) ? fmt(Number(text)) : text}
+          onChange={(e) => {
+            setServerError(null);
+            const typed = e.target.value;
+            const digits = typed.replace(/[\s,]/g, "");
+            // Clean digits are stored bare (and shown formatted); anything else is kept so its error can explain it.
+            setText(/^\d*$/.test(digits) ? digits.slice(0, LIMITS.maxDigits + 1) : typed);
+          }}
+          onBlur={() => text && setTouched(true)}
+          aria-invalid={Boolean(showError)}
+          aria-describedby={`${inputId}-msg`}
+          className="mt-1 h-16 w-full min-w-0 rounded-none border-b-2 border-muted-foreground/60 bg-transparent font-race text-[3.25rem] leading-none font-extrabold text-foreground tabular-nums caret-primary outline-none transition-colors placeholder:text-subtle focus:border-foreground"
+        />
+        <p id={`${inputId}-msg`} className={cn("text-sm", showError ? "mt-2.5 font-medium" : after ? "mt-2.5 text-muted-foreground" : "sr-only")}>
+          {showError ?? (after ? `Up to ${fmt(after.total)}, your total on ${fmtDateShort(after.date)}.` : "Your total from X analytics.")}
+        </p>
+      </div>
+
+      <LogGain entries={entries} date={date} value={error ? null : value} milestone={crossed} />
+
+      <div className="flex gap-2">
+        {changed && (
+          <Button type="button" variant="ghost" onClick={() => pickDate(date)} className="h-12 px-5 text-sm font-semibold text-foreground hover:bg-hover">
+            Reset
+          </Button>
+        )}
+        <Button type="submit" disabled={saving} className="h-12 flex-1 gap-2 bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed">
+          {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" strokeWidth={2.5} />}
+          {saving ? "Saving…" : existing ? "Update log" : "Save log"}
+        </Button>
+      </div>
+    </form>
   );
 }

@@ -11,6 +11,7 @@ import { MEALS, type CoreMeal } from "@/lib/fit-foods";
 import type { Mood } from "@/lib/fit-mascot";
 import { adaptiveTdee, sum, targets } from "@/lib/fit-nutrition";
 import { addDays, weekStart } from "@/lib/fit-stats";
+import { PLATE } from "@/lib/fit-units";
 
 export const metadata: Metadata = { title: "Coach" };
 
@@ -53,32 +54,35 @@ async function Coach() {
     return es.length ? [{ meal: m, kcal: es.reduce((s, e) => s + e.kcal, 0) }] : [];
   });
 
-  // What the coach says first.
+  // The title is today's session; Dumbo adds one line about what to do next.
   const swapped = week.days.find((d) => d.swapped);
-  const todayDay = week.days.find((d) => d.day === today);
-  let mood: Mood = "happy";
-  let line: string;
-  if (!plan) {
-    line = "Let's plan your week. Tap Generate and I'll pick what to train, Monday to Saturday.";
-    mood = "curious";
-  } else if (week.needsUpdate && swapped?.planned) {
-    line = `${swapped.weekday}: you did ${musclesText(swapped.muscles)} instead of ${musclesText(swapped.planned.muscles)}. Tap Update and I'll re-plan the rest around it.`;
-    mood = "thinking";
-  } else if (week.needsUpdate) {
-    line = "You missed a planned session. Tap Update and I'll fit the rest of the week around it.";
-    mood = "thinking";
-  } else if (todayDay?.status === "done") {
-    line = `${musclesText(todayDay.muscles)} done today. Now let's fuel it. What's in your kitchen?`;
+  const now = week.days.find((d) => d.day === today);
+  const names = now?.muscles.length ? musclesText(now.muscles) : "Gym";
+  const session = Boolean(now && !now.rest && now.muscles.length);
+  let title: [string, string] = ["Rest", "today"];
+  let mood: Mood = "sleepy";
+  let line = "Recover well. Let's sort your meals.";
+  if (now?.status === "done") {
+    title = [names, "done"];
     mood = "proud";
-  } else if (todayDay && !todayDay.rest && todayDay.muscles.length) {
-    line = `Today is ${musclesText(todayDay.muscles)}. Warm up, then go load the bar.`;
+    line = "Now fuel it. What's in your kitchen?";
+  } else if (!plan) {
+    title = ["Plan", "your week"];
+    mood = "curious";
+    line = "I'll pick what to train, Monday to Saturday.";
+  } else if (session) {
+    title = [names, "today"];
     mood = "flex";
-  } else {
-    line = "Rest day today. Let's sort your meals.";
-    mood = "sleepy";
+    line = "Warm up, then go load the bar.";
+  }
+  if (plan && week.needsUpdate) {
+    mood = "thinking";
+    line = swapped?.planned
+      ? `${swapped.weekday} was ${swapped.rest ? "rest" : swapped.muscles.length ? musclesText(swapped.muscles) : "gym"}, not ${musclesText(swapped.planned.muscles)}. Update and I'll fit the rest around it.`
+      : "You missed a session. Update and I'll fit it in.";
   }
 
-  // Just changed something in the chat: the hero says that instead.
+  // Just changed something in the chat: Dumbo says that instead.
   const lastApplied = [...chat].reverse().find((t) => t.role === "dumbo" && t.status === "applied");
   const appliedAt = lastApplied?.role === "dumbo" && lastApplied.appliedAt ? Date.parse(lastApplied.appliedAt) : 0;
   if (lastApplied?.role === "dumbo" && appliedAt && (!plan || appliedAt >= Date.parse(plan.generated_at))) {
@@ -87,25 +91,23 @@ async function Coach() {
   }
 
   return (
-    <div className="flex flex-col gap-5 pt-6 pb-6 sm:pt-10 md:gap-6">
-      {/* Coach hero: Dumbo in his cap, saying what's next. */}
-      <section aria-label="Your coach" className="card-in flex flex-col items-center gap-4 sm:flex-row sm:items-end sm:gap-6">
-        <div className="relative shrink-0">
-          <Dumbo mood={mood} outfit="coach" size={190} />
+    <div className="flex flex-col gap-6 pt-6 pb-10 sm:gap-10 sm:pt-10">
+      <div className="flex flex-col">
+        <div className="flex items-end justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-3 pb-6 sm:gap-4 sm:pb-8">
+            <h1 className="font-display text-[clamp(2.5rem,12vw,3rem)] leading-[0.9] font-bold uppercase sm:text-7xl">
+              {title[0]}
+              <span className="block text-ink-subtle">{title[1]}</span>
+            </h1>
+            <p className="line-clamp-3 max-w-[46ch] text-sm font-semibold text-ink-variant sm:text-base" aria-live="polite">
+              {line}
+            </p>
+          </div>
+          {/* Coach Dumbo stands on the week card, as on Home. */}
+          <div className="w-28 shrink-0 sm:w-48">
+            <Dumbo mood={mood} outfit="coach" tint={now?.muscles.length ? PLATE[now.muscles[0]].fill : undefined} size={192} className="-mb-[15%] h-auto w-full" />
+          </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-3 pb-2">
-          <h1 className="font-display text-5xl leading-[0.9] font-bold uppercase sm:text-6xl">
-            Coach <span className="text-ink-subtle">Dumbo</span>
-          </h1>
-          <p className="relative max-w-[46ch] rounded-2xl border border-outline-variant bg-surface px-4 py-3 text-base font-semibold" aria-live="polite">
-            <span className="absolute -top-2 left-8 size-4 rotate-45 border-t border-l border-outline-variant bg-surface sm:top-auto sm:-left-2 sm:bottom-5 sm:rotate-[-45deg] sm:border-t sm:border-r-0 sm:border-b-0 sm:border-l" aria-hidden />
-            {line}
-          </p>
-        </div>
-      </section>
-
-      <CoachChat turns={chat} hasPlan={Boolean(plan)} hasPrep={Boolean(prep?.meals.length)} aiLeft={aiLeft} />
-
       <CoachWeek
         days={week.days}
         hasPlan={Boolean(plan)}
@@ -115,13 +117,17 @@ async function Coach() {
         completedGym={week.completedGym}
         today={today}
       />
+      </div>
 
+      <div className="grid gap-6 sm:gap-10 lg:grid-cols-2 lg:items-start">
+        <CoachChat turns={chat} hasPlan={Boolean(plan)} hasPrep={Boolean(prep?.meals.length)} aiLeft={aiLeft} />
       <CoachMeals
         prep={prep}
         targets={t ? { kcal: t.kcal, protein: t.protein, carbs: t.carbs, fiber: t.fiber } : null}
         eaten={{ kcal: eaten.kcal, protein: eaten.protein, carbs: eaten.carbs, fiber: eaten.fiber }}
         loggedMeals={loggedMeals}
       />
+      </div>
     </div>
   );
 }

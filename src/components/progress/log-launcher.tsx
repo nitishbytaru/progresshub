@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { Check, Plus } from "lucide-react";
 import { LogForm } from "@/components/progress/log-form";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { Entry } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 
@@ -62,7 +62,6 @@ export function LogLauncher({ entries, today }: { entries: Entry[]; today: strin
       <Dialog open={pressed || linked !== null} onOpenChange={(open) => !open && close()}>
         {/* Phones: near the top, so the keyboard doesn't cover it. */}
         <DialogContent initialFocus={input} finalFocus={button} className="top-4 max-h-[calc(100dvh-2rem)] translate-y-0 gap-5 overflow-y-auto border border-border p-4 sm:top-1/2 sm:max-w-md sm:-translate-y-1/2 sm:p-6">
-          <DialogTitle className="pr-8 text-xl leading-tight font-bold tracking-[-0.015em]">Daily log</DialogTitle>
           <LogForm entries={entries} today={today} initialDate={linked && /^\d{4}-\d{2}-\d{2}$/.test(linked) ? linked : undefined} inputRef={input} onSaved={close} />
         </DialogContent>
       </Dialog>

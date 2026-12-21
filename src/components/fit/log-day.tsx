@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { ArrowLeft, Check, Plus, Repeat2, X } from "lucide-react";
-import { saveDay, type DaySheet, type DoneSet, type Session } from "@/app/(fit)/fit/log/sheet-actions";
+import { saveDay } from "@/app/(fit)/fit/log/sheet-actions";
 import { EXERCISES, EXERCISE_INK, e1rm, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
 import { VERDICT_MOOD, alertLine, muscleAlert, say, weightVerdict, type FlowGoal, type Mood } from "@/lib/fit-mascot";
-import { buildBlocks, inUnit, newRow, numText, planRows, readDraft, repeatable, rowGap, rowKg, writeDraft, type Block, type Row } from "@/lib/fit-sheet";
+import { buildBlocks, inUnit, newRow, numText, planRows, readDraft, repeatable, rowGap, rowKg, writeDraft, type Block, type DaySheet, type DoneSet, type Row, type Session } from "@/lib/fit-sheet";
 import { addDays, weekStart, type FitLog } from "@/lib/fit-stats";
-import { ARMS, ARMS_FILL, MUSCLES, PLATE, UNIT_COOKIE, fmtWeight, fromKg, muscleLabel, parseWeight, unitRange, type Muscle, type Unit } from "@/lib/fit-units";
+import { MUSCLES, PLATE, UNIT_COOKIE, fmtWeight, fromKg, muscleLabel, parseWeight, unitRange, withArmParts, type Muscle, type Unit } from "@/lib/fit-units";
 import { Barbell } from "./barbell";
 import { Dumbo } from "./dumbo";
 import { ExercisePic } from "./exercise-pic";
@@ -217,20 +217,19 @@ export function LogDay({
     setMuscles([]);
     setAlert(null);
   };
-  const toggle = (group: Muscle | "arms") => {
+  const toggle = (m: Muscle) => {
     touch();
-    const ms = group === "arms" ? ARMS : [group];
-    const on = ms.every((m) => muscles.includes(m));
+    const on = muscles.includes(m);
     setGym(true);
-    setMuscles(on ? muscles.filter((m) => !ms.includes(m)) : [...muscles.filter((m) => !ms.includes(m)), ...ms]);
-    const warn = on ? null : ms.map((m) => muscleAlert(logs, day, m)).find((a) => a && (a.kind === "twice" || a.kind === "thrice" || a.kind === "yesterday"));
-    const fill = group === "arms" ? ARMS_FILL : PLATE[group].fill;
-    const found = on ? null : ms.map((m) => muscleAlert(logs, day, m)).find(Boolean);
+    setMuscles(on ? muscles.filter((x) => x !== m) : [...muscles, m]);
+    const fill = PLATE[m].fill;
+    const found = on ? null : muscleAlert(logs, day, m);
+    const warn = found && (found.kind === "twice" || found.kind === "thrice" || found.kind === "yesterday") ? found : null;
     if (on) react("curious", undefined, "var(--steel)");
-    else if (warn) react("sore", say("ouch", `${day}${group}`), fill);
-    else if (found) react(found.mood, alertLine(found, `${day}${group}`), fill);
-    else react("flex", say(`pick_${ms[0]}` as const, `${day}${group}`), fill);
-    setAlert(warn ? { text: alertLine(warn, `${day}${group}`), tint: PLATE[warn.muscle].fill } : null);
+    else if (warn) react("sore", say("ouch", `${day}${m}`), fill);
+    else if (found) react(found.mood, alertLine(found, `${day}${m}`), fill);
+    else react("flex", say(`pick_${m}` as const, `${day}${m}`), fill);
+    setAlert(warn ? { text: alertLine(warn, `${day}${m}`), tint: PLATE[warn.muscle].fill } : null);
   };
 
   // ---- Exercises
@@ -342,7 +341,7 @@ export function LogDay({
       />
     );
 
-  const again = sheet ? repeatable(sheet.sessions, muscles).filter((s) => s.exercises.some((e) => !blocks.some((b) => b.key === e.key))) : [];
+  const again = sheet ? repeatable(sheet.sessions, withArmParts(muscles)).filter((s) => s.exercises.some((e) => !blocks.some((b) => b.key === e.key))) : [];
   const unticked = planned - ticked.length;
   const saveLabel = ticked.length ? `Save ${ticked.length} set${ticked.length === 1 ? "" : "s"}` : gym === false ? "Save rest day" : "Save gym day";
   const main =
@@ -456,9 +455,9 @@ export function LogDay({
               <div className="flex flex-col gap-3 px-4 sm:px-6">
                 <h2 className={heading}>What did you train?</h2>
                 <div role="group" aria-label="Muscles trained" className="grid grid-cols-4 gap-x-1 gap-y-2 sm:grid-cols-8">
-                  {MUSCLES.flatMap((m): (Muscle | "arms")[] => (m === "triceps" ? [m, "arms"] : [m])).map((m) => {
-                    const on = m === "arms" ? ARMS.every((a) => muscles.includes(a)) : muscles.includes(m);
-                    const fill = m === "arms" ? ARMS_FILL : PLATE[m].fill;
+                  {MUSCLES.map((m) => {
+                    const on = muscles.includes(m);
+                    const fill = PLATE[m].fill;
                     return (
                       <button
                         key={m}
@@ -477,7 +476,7 @@ export function LogDay({
                         >
                           {on ? <Check className="size-6" strokeWidth={3.5} /> : <span className="size-2.5 rounded-full bg-steel" />}
                         </motion.span>
-                        <span className={`text-xs font-bold ${on ? "text-ink" : "text-ink-variant"}`}>{m === "arms" ? "Arms" : muscleLabel(m)}</span>
+                        <span className={`text-xs font-bold ${on ? "text-ink" : "text-ink-variant"}`}>{muscleLabel(m)}</span>
                       </button>
                     );
                   })}

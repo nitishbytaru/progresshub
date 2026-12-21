@@ -1,5 +1,6 @@
 import { cache } from "react";
 import "server-only";
+import type { WorkoutSet } from "./fit-sheet";
 import { cookies } from "next/headers";
 import { createClient } from "./supabase/server";
 import { getToday } from "./data";
@@ -113,7 +114,8 @@ export async function getFoodRange(from: string, to: string): Promise<FoodEntry[
     .gte("day", from)
     .lte("day", to)
     .order("day")
-    .order("created_at");
+    .order("created_at")
+    .order("id");
   if (error) {
     if (missingTable(error)) return [];
     throw error;
@@ -168,7 +170,7 @@ export async function getCustomExercises(): Promise<CustomExerciseRow[]> {
   return (data ?? []).filter((r) => isMuscle(r.muscle)).map((r) => ({ id: r.id, name: r.name, muscle: r.muscle, bodyweight: Boolean(r.bodyweight) }));
 }
 
-export type WorkoutSet = { id: string; day: string; exercise_key: string; muscle: Muscle; set_no: number; reps: number; weight_kg: number };
+export type { WorkoutSet };
 
 export async function getSets(from: string, to: string): Promise<WorkoutSet[]> {
   const supabase = await createClient();
@@ -178,7 +180,9 @@ export async function getSets(from: string, to: string): Promise<WorkoutSet[]> {
     .gte("day", from)
     .lte("day", to)
     .order("day")
-    .order("set_no");
+    .order("created_at")
+    .order("set_no")
+    .order("id");
   if (error) {
     if (missingTable(error)) return [];
     throw error;

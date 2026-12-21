@@ -7,16 +7,28 @@ import { HeaderHeightContext } from '@react-navigation/elements';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useSession } from './src/auth';
 import { OFFLINE, must, useLoad } from './src/data';
-import { Apple, ChartNoAxesColumn, ChartSpline, CirclePlus, Dumbbell, Share2, SquarePen, Trophy, UserRound } from './src/icons';
+import { Avatar, useMe } from './src/avatar';
+import { Apple, ChartNoAxesColumn, ChartSpline, Dumbbell, Share2, Trophy } from './src/icons';
+import { WithLogPlate } from './src/log-plate';
 import { CrossingProvider } from './src/crossing';
 import { ProductProvider, ProductSwitch, useProduct, type Product } from './src/product';
 import { ChooserScreen } from './src/screens/Chooser';
 import { SignInScreen } from './src/screens/SignIn';
-import { AnalyticsScreen, LeaderboardScreen, OnboardingScreen, ProfileScreen, ProgressScreen, ShareScreen } from './src/screens/x';
-import { CoachScreen, FitHomeScreen, FitLogScreen, FoodScreen, MeScreen } from './src/screens/fit';
+import { AnalyticsScreen } from './src/screens/analytics';
+import { CoachScreen } from './src/screens/coach';
+import { CreatorScreen } from './src/screens/creator';
+import { FitHomeScreen } from './src/screens/fit-home';
+import { LogDayScreen } from './src/screens/fit-log';
+import { AddFoodScreen, FoodScreen } from './src/screens/food';
+import { LeaderboardScreen } from './src/screens/leaderboard';
+import { MeScreen } from './src/screens/me';
+import { ProfileScreen } from './src/screens/profile';
+import { OnboardingScreen, ShareScreen } from './src/screens/x';
+import { LogTotalScreen } from './src/screens/x-log';
 import { supabase } from './src/supabase';
 import { ThemeProvider, race, plates, type Theme } from './src/theme';
-import { Btn, IconBtn, Muted, Screen } from './src/ui';
+import { Tour } from './src/tour';
+import { Btn, IconBtn, Muted, Screen, useWide } from './src/ui';
 
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
@@ -31,14 +43,22 @@ const header = (t: Theme) => ({
   headerShadowVisible: false,
 });
 
+/** Your photo opens your account. */
+function Me({ theme }: { theme: Theme }) {
+  const me = useMe();
+  return <View style={{ borderRadius: 19, borderWidth: 1, borderColor: theme.line }}><Avatar src={me?.avatar_url ?? null} name={me?.display_name || me?.handle || ''} size={34} theme={theme} /></View>;
+}
+
 /** Tabs for one product. The header switches product on the left and opens the account on the right. */
-const tabOptions = (t: Theme, on: Product, account: string) => ({ navigation }: { navigation: any }) => ({
+const tabOptions = (t: Theme, on: Product, account: string, wide: boolean) => ({ navigation, route }: { navigation: any; route: { name: string } }) => ({
   ...header(t),
   headerTitleAlign: 'center' as const,
-  headerLeft: () => <ProductSwitch on={on} theme={t} onPick={p => navigation.navigate(p)} />,
+  // On a phone the switch needs the row: X names the page under it, as on the website, and the lit tab does too.
+  ...(wide ? null : { headerTitle: '' }),
+  headerLeft: () => <ProductSwitch on={on} theme={t} page={!wide && on === 'X' ? route.name : undefined} onPick={p => navigation.navigate(p)} />,
   headerRight: () => (
     <IconBtn label="Profile" onPress={() => navigation.navigate(account)}>
-      <UserRound size={22} color={t.text} />
+      <Me theme={t} />
     </IconBtn>
   ),
   tabBarHideOnKeyboard: true,
@@ -74,7 +94,12 @@ function XFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Every tab carries the log button in its corner. */
+const xLayout = ({ children }: { children: React.ReactNode }) => <WithLogPlate on="X">{children}</WithLogPlate>;
+const fitLayout = ({ children }: { children: React.ReactNode }) => <WithLogPlate on="Fit">{children}</WithLogPlate>;
+
 function XTabs() {
+  const wide = useWide();
   const { data, stale, reload } = useLoad('handle', async uid => must(await supabase.from('profiles').select('handle').eq('id', uid).single()) as { handle: string | null });
   if (!data) {
     return (
@@ -100,21 +125,20 @@ function XTabs() {
     );
   }
   return (
-    <Tabs.Navigator screenOptions={tabOptions(race, 'X', 'Profile')}>
-      <Tabs.Screen name="Log" component={ProgressScreen} options={tab(race, 'Log', CirclePlus)} />
+    <Tabs.Navigator screenOptions={tabOptions(race, 'X', 'Profile', wide)} screenLayout={xLayout}>
       <Tabs.Screen name="Analytics" component={AnalyticsScreen} options={tab(race, 'Analytics', ChartSpline)} />
-      <Tabs.Screen name="Share" component={ShareScreen} options={tab(race, 'Share', Share2)} />
       <Tabs.Screen name="Ranks" component={LeaderboardScreen} options={tab(race, 'Ranks', Trophy)} />
+      <Tabs.Screen name="Share" component={ShareScreen} options={tab(race, 'Share', Share2)} />
     </Tabs.Navigator>
   );
 }
 
 function FitTabs() {
+  const wide = useWide();
   return (
     <ThemeProvider value={plates}>
-      <Tabs.Navigator screenOptions={tabOptions(plates, 'Fit', 'Me')}>
+      <Tabs.Navigator screenOptions={tabOptions(plates, 'Fit', 'Me', wide)} screenLayout={fitLayout}>
         <Tabs.Screen name="FitHome" component={FitHomeScreen} options={tab(plates, 'Home', ChartNoAxesColumn)} />
-        <Tabs.Screen name="FitLog" component={FitLogScreen} options={tab(plates, 'Log', SquarePen)} />
         <Tabs.Screen name="Food" component={FoodScreen} options={tab(plates, 'Food', Apple)} />
         <Tabs.Screen name="Coach" component={CoachScreen} options={tab(plates, 'Coach', Dumbbell)} />
       </Tabs.Navigator>
@@ -122,17 +146,21 @@ function FitTabs() {
   );
 }
 
-const FitMe = () => (
+const inFit = (Screen_: React.ComponentType) => () => (
   <ThemeProvider value={plates}>
-    <MeScreen />
+    <Screen_ />
   </ThemeProvider>
 );
+const FitMe = inFit(MeScreen);
+const FitDay = inFit(LogDayScreen);
+const FitAddFood = inFit(AddFoodScreen);
 
 const noTabBar = () => null;
 /** Both products stay mounted side by side, so switching keeps the open tab and anything half typed. */
 function Main() {
   const { product, choose } = useProduct();
   return (
+    <>
     <Products.Navigator
       initialRouteName={product ?? 'X'}
       backBehavior="none"
@@ -142,6 +170,8 @@ function Main() {
       <Products.Screen name="X" component={XTabs} options={{ sceneStyle: { backgroundColor: race.bg } }} />
       <Products.Screen name="Fit" component={FitTabs} options={{ sceneStyle: { backgroundColor: plates.bg } }} />
     </Products.Navigator>
+    <Tour offer={product === 'X'} />
+    </>
   );
 }
 
@@ -149,7 +179,7 @@ function Main() {
 const accountOptions = (t: Theme, on: Product | null) => ({ navigation }: { navigation: any }) => ({
   ...header(t),
   headerShown: true,
-  headerRight: () => <ProductSwitch on={on} theme={t} onPick={p => navigation.popTo('Main', { screen: p })} />,
+  headerRight: () => <ProductSwitch on={on ?? 'X'} theme={t} onPick={p => navigation.popTo('Main', { screen: p })} />,
 });
 
 function Root() {
@@ -172,7 +202,11 @@ function Root() {
         <>
           <Stack.Screen name="Main" component={Main} />
           <Stack.Screen name="Profile" component={ProfileScreen} options={accountOptions(race, product)} />
+          <Stack.Screen name="Creator" component={CreatorScreen} options={accountOptions(race, product)} />
           <Stack.Screen name="Me" component={FitMe} options={accountOptions(plates, product)} />
+          <Stack.Screen name="LogTotal" component={LogTotalScreen} options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="LogDay" component={FitDay} options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="AddFood" component={FitAddFood} options={{ ...header(plates), headerShown: true, title: 'Add food', animation: 'slide_from_bottom' }} />
         </>
       )}
     </Stack.Navigator>

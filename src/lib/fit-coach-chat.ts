@@ -7,7 +7,7 @@ import { lockedDays, openDays, weekDays, type CoachDay, type MergedDay } from ".
 import { validatePrep, type Macros, type PrepMeal, type PrepWarning } from "./fit-coach-meals";
 import { MEALS, type CoreMeal } from "./fit-foods";
 import type { Mood } from "./fit-mascot";
-import { MUSCLES, isMuscle, muscleLabel, type Muscle } from "./fit-units";
+import { MUSCLES, isMuscle, muscleLabel, overlaps, type Muscle } from "./fit-units";
 
 export type WeekChange = { days: CoachDay[]; changed: string[]; before: CoachDay[]; notes: string[] };
 export type MealChange = { meals: PrepMeal[]; changed: CoreMeal[]; before: PrepMeal[]; warnings: PrepWarning[] };
@@ -70,7 +70,7 @@ export function validateWeekEdit(raw: unknown, merged: MergedDay[], today: strin
   if (!changed.length) return null;
   const notes: string[] = [];
   for (let i = 1; i < 7; i++) {
-    const both = days[i].muscles.filter((m) => days[i - 1].muscles.includes(m));
+    const both = days[i].muscles.filter((m) => overlaps(days[i - 1].muscles, m));
     if (both.length) notes.push(`${both.map(muscleLabel).join(" + ")} on back-to-back days`);
   }
   return { days, changed, before, notes };
