@@ -19,10 +19,10 @@ const Bone = ({ h }: { h: string }) => <div className={`${h} animate-pulse round
 /** Your plate, the coffee panel, then settings; the account and clearing data come last. */
 export default function MePage() {
   return (
-    <div className="flex flex-col gap-14 md:gap-20">
+    <div className="flex flex-col gap-4 sm:gap-6">
       <Suspense
         fallback={
-          <div className="flex flex-col gap-14 pt-8 md:gap-20">
+          <div className="flex flex-col gap-4 pt-8 sm:gap-6">
             <Bone h="h-[400px]" />
             <Bone h="h-[340px]" />
             <Bone h="h-[520px]" />
@@ -31,15 +31,15 @@ export default function MePage() {
       >
         <Profile />
       </Suspense>
-      <div className="grid gap-14 lg:grid-cols-2 lg:items-start lg:gap-16">
-        <section aria-label="Account" className="card-in flex min-w-0 flex-col gap-6" style={{ "--card-i": 3 } as CSSProperties}>
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <section aria-label="Account" className="card-in flex min-w-0 flex-col gap-4 pt-6" style={{ "--card-i": 3 } as CSSProperties}>
           <SectionHead title="Account" />
           <Suspense fallback={<Bone h="h-[130px]" />}>
             <TelegramLink />
           </Suspense>
           <SignOutButton />
         </section>
-        <section aria-label="Danger zone" className="card-in flex min-w-0 flex-col gap-6" style={{ "--card-i": 4 } as CSSProperties}>
+        <section aria-label="Danger zone" className="card-in flex min-w-0 flex-col gap-4 pt-6" style={{ "--card-i": 4 } as CSSProperties}>
           <SectionHead title="Danger zone" />
           <Suspense fallback={<Bone h="h-[170px]" />}>
             <ClearData />

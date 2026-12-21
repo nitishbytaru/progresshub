@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { ArrowUp, Check, RotateCcw, Sparkles, X } from "lucide-react";
+import { ArrowUp, Check, RotateCcw, X } from "lucide-react";
 import { applyCoachChange, chatCoach, clearCoachChat, discardCoachChange, undoCoachChange } from "@/app/(fit)/fit/coach/actions";
 import type { ChatTurn, Proposal } from "@/lib/fit-coach-chat";
 import { WEEKDAYS, musclesText, type CoachDay } from "@/lib/fit-coach-plan";
@@ -128,8 +128,8 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
   }, [turns.length, waiting]);
 
   const starters = [
-    ...(hasPlan ? ["Move today's session to tomorrow", "I can only train 3 more days", "Swap legs for back"] : ["Plan my week around 4 gym days"]),
-    ...(hasPrep ? ["Swap dinner for something lighter", "More protein at lunch"] : []),
+    ...(hasPlan ? ["Move today to tomorrow"] : ["Plan 4 gym days"]),
+    ...(hasPrep ? ["Lighter dinner"] : []),
   ];
 
   const send = (text: string) => {
@@ -171,26 +171,19 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
 
   return (
     <MotionConfig reducedMotion="user">
-      <section aria-label="Talk to Coach Dumbo" className="card-in flex flex-col gap-4" style={{ "--card-i": 1 } as CSSProperties}>
-        <SectionHead title="Talk to Dumbo">
+      <section aria-label="Talk to Coach Dumbo" className="card-in flex min-w-0 flex-col gap-6 rounded-2xl border border-outline p-5 sm:p-8" style={{ "--card-i": 2 } as CSSProperties}>
+        <SectionHead title="Ask Dumbo">
           <span className="flex items-center gap-3">
             {turns.length > 0 && (
               <button type="button" onClick={clear} disabled={pending} className="-my-3 h-11 rounded-full px-3 font-sans text-sm font-semibold text-ink-subtle transition-colors hover:bg-hover hover:text-ink disabled:opacity-40">
                 Clear
               </button>
             )}
-            <span title="Messages left today">{left} left</span>
+            {left <= 5 && <span title="Messages left today">{left} left</span>}
           </span>
         </SectionHead>
 
-        <div ref={scroller} className="flex max-h-[460px] flex-col gap-3 overflow-y-auto pr-1" aria-live="polite">
-          {turns.length === 0 && !waiting && (
-            <div className="flex items-center gap-3 py-2">
-              <Dumbo mood="curious" outfit="coach" size={56} />
-              <p className="text-sm text-ink-variant">Want to change something in the plan? Tell me what and I&apos;ll show you before anything changes.</p>
-            </div>
-          )}
-
+        <div ref={scroller} className={`flex max-h-[460px] flex-col gap-4 overflow-y-auto pr-1 ${turns.length || waiting ? "" : "hidden"}`} aria-live="polite">
           <AnimatePresence initial={false}>
             {turns.map((t, i) =>
               t.role === "user" ? (
@@ -285,22 +278,6 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
           )}
         </div>
 
-        {turns.length === 0 && !waiting && (
-          <div className="flex flex-wrap gap-2">
-            {starters.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => send(s)}
-                disabled={pending}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-outline-variant px-3 text-xs font-semibold text-ink-variant transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
-              >
-                <Sparkles className="size-3.5" aria-hidden /> {s}
-              </button>
-            ))}
-          </div>
-        )}
-
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -311,7 +288,7 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value.slice(0, 300))}
-            placeholder={hasPlan || hasPrep ? "e.g. move legs to Thursday, no paneer tonight" : "Ask Dumbo about your training or meals"}
+            placeholder={hasPlan || hasPrep ? "Move legs to Thursday…" : "Training or meals…"}
             aria-label="Message Coach Dumbo"
             className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-subtle pointer-fine:sm:text-sm"
           />
@@ -324,6 +301,22 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
             {waiting ? <PlateLoader size="sm" /> : <ArrowUp className="size-4" strokeWidth={2.5} aria-hidden />}
           </button>
         </form>
+
+        {turns.length === 0 && !waiting && (
+          <div className="flex flex-wrap gap-2">
+            {starters.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => send(s)}
+                disabled={pending}
+                className="inline-flex h-11 items-center rounded-full border border-outline-variant px-4 text-sm font-semibold text-ink-variant transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
     </MotionConfig>
   );

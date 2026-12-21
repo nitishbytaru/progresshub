@@ -370,7 +370,7 @@ export function ProfileForm({
 
   return (
     <div className="grid gap-5 md:grid-cols-12 md:items-start md:gap-6">
-      <div className="card-in flex flex-col gap-4 md:col-span-7" style={{ "--card-i": 1 } as CSSProperties}>
+      <div className="card-in flex min-w-0 flex-col gap-4 rounded-2xl border border-outline p-4 sm:p-6 md:col-span-7" style={{ "--card-i": 1 } as CSSProperties}>
         {setup ? (
           <ol className="flex gap-2" aria-label="Setup steps">
             {sections.map((s, i) => (
@@ -503,7 +503,7 @@ export function ProfileForm({
       {/* Live preview of what these settings mean. Phones: on top, it's the payoff. */}
       <aside
         aria-label="Your daily targets"
-        className="card-in order-first flex flex-col gap-4 md:sticky md:top-6 md:order-none md:col-span-5"
+        className="card-in order-first flex min-w-0 flex-col gap-4 rounded-2xl border border-outline p-4 sm:p-6 md:sticky md:top-6 md:order-none md:col-span-5"
         style={{ "--card-i": 0 } as CSSProperties}
       >
         <SectionHead title="Daily targets" />

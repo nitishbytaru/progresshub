@@ -1,14 +1,32 @@
 "use client";
 
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { Plus } from "lucide-react";
 import type { FitLog, FitStats } from "@/lib/fit-stats";
-import { MUSCLES, PLATE, muscleLabel, type Muscle, type Unit } from "@/lib/fit-units";
+import { MUSCLES, PLATE, fmtWeight, muscleLabel, type Muscle, type Unit } from "@/lib/fit-units";
+import { OpenLogButton } from "./log-launcher";
 import { HomeDumbo, dumboSays } from "./home-dumbo";
 import { SectionHead } from "./section-head";
-import { WeekBar } from "./week-bar";
+import { WeekBarbell, type BarbellDay } from "./week-barbell";
+
+const fullDay = new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
+
+/** This week's seven days for the barbell, with the weigh-in under each. */
+function barbellDays(s: FitStats, logs: FitLog[], today: string, unit: Unit): BarbellDay[] {
+  const byDay = new Map(logs.map((l) => [l.day, l]));
+  return s.gymWeek.map(({ day }) => {
+    const l = byDay.get(day);
+    const isToday = day === today;
+    const name = isToday ? "Today" : fullDay.format(new Date(`${day}T00:00:00Z`));
+    if (!l) return { day, muscles: [], state: day > today ? "future" : "open", isToday, text: `${name}: ${day > today ? "coming up" : "not logged, tap to log"}` };
+    const what = l.gym ? l.muscles.map(muscleLabel).join(" + ") || "gym, no muscles tagged" : "rest day";
+    const kg = fmtWeight(l.kg, unit);
+    return { day, muscles: l.muscles, state: l.gym ? "done" : "rest", isToday, sub: kg, text: `${name}: ${what}, ${kg} ${unit}, tap to edit` };
+  });
+}
 
 /**
- * Home's hero and the split. The page title is the week's count, the bar under it is the week.
+ * Home's hero and the split. The page title is the week's count, the loaded barbell under it is the week.
  * Dumbo stands on it and says what matters now.
  * Tap a muscle in the split: only the days that trained it stay lit on the bar, and Dumbo answers for that muscle.
  */
@@ -35,7 +53,15 @@ export function TrainingBoard({ s, logs, unit, today, target, weight }: { s: Fit
           <HomeDumbo mood={say.mood} tint={say.muscle} line={say.line} left={left} target={target} />
         </div>
         <div className="rounded-2xl border border-outline p-4 sm:p-6">
-          <WeekBar logs={logs} days={s.gymWeek.map((d) => d.day)} today={today} unit={unit} highlight={highlight} />
+          <WeekBarbell
+            days={barbellDays(s, logs, today, unit)}
+            highlight={highlight}
+            empty={
+              <OpenLogButton className="inline-flex h-12 items-center gap-1.5 rounded-full bg-primary px-6 font-bold text-primary-foreground ring-8 ring-background transition-colors hover:bg-primary-hover">
+                <Plus className="size-4" aria-hidden /> Load the first plate
+              </OpenLogButton>
+            }
+          />
         </div>
       </section>
 

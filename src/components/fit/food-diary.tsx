@@ -84,11 +84,11 @@ export function FoodDiary({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="grid grid-cols-1 gap-14 md:grid-cols-12 md:items-start md:gap-8 lg:gap-14">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-12 md:items-start">
         {/* Fuel plate */}
         <section
           aria-label="Day totals"
-          className="card-in flex min-w-0 flex-col gap-6 md:sticky md:top-6 md:col-span-5"
+          className="card-in flex min-w-0 flex-col gap-6 rounded-2xl border border-outline p-4 sm:p-6 md:sticky md:top-6 md:col-span-5"
         >
           <SectionHead title="Macros" />
           <FuelPlate totals={totals} targets={targets} />
@@ -103,11 +103,11 @@ export function FoodDiary({
         </section>
 
         {/* Meal timeline */}
-        <div className="flex min-w-0 flex-col gap-6 md:col-span-7">
+        <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-outline p-4 sm:p-6 md:col-span-7">
         <SectionHead title="Meals">
           <span className="text-ink">{Math.round(totals.kcal)}</span> kcal
         </SectionHead>
-        <ol className="relative flex min-w-0 flex-col gap-3" aria-label="Meals">
+        <ol className="relative flex min-w-0 flex-col gap-1" aria-label="Meals">
           {/* The sleeve the meals hang on. */}
           <span className="absolute top-6 bottom-6 left-[1.1875rem] w-[3px] rounded-full bg-steel/40" aria-hidden />
           {meals.map((meal, mi) => {
@@ -129,8 +129,8 @@ export function FoodDiary({
                   <Icon className="size-[18px]" />
                 </motion.span>
 
-                <section aria-label={mealLabel(meal)} className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-outline-variant bg-surface">
-                  <div className="flex items-center gap-2 py-2 pr-3 pl-1 sm:pr-4">
+                <section aria-label={mealLabel(meal)} className="min-w-0 flex-1 overflow-hidden border-b border-outline-variant bg-surface">
+                  <div className="flex items-center gap-2 py-2">
                     <h2 className="flex min-w-0 flex-1">
                       <button
                         type="button"
@@ -141,8 +141,8 @@ export function FoodDiary({
                       >
                         <span className="flex min-w-0 flex-1 flex-col gap-1">
                           <span className="flex items-baseline gap-2">
-                            <span className="font-display text-2xl leading-none font-bold uppercase">{mealLabel(meal)}</span>
-                            <span className={`text-xs font-semibold whitespace-nowrap text-ink-subtle ${items.length ? "hidden sm:inline" : ""}`}>
+                            <span className={`font-display text-2xl leading-none font-bold uppercase ${items.length ? "" : "text-ink-subtle"}`}>{mealLabel(meal)}</span>
+                            <span className={`text-xs font-semibold whitespace-nowrap text-ink-subtle ${items.length ? "hidden sm:inline" : "sr-only"}`}>
                               {items.length ? `${items.length} item${items.length === 1 ? "" : "s"}` : "Empty"}
                             </span>
                           </span>
@@ -205,7 +205,7 @@ export function FoodDiary({
                         toggle(meal, true);
                       }}
                       aria-label={`Add food to ${mealLabel(meal)}`}
-                      className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover"
+                      className={`grid size-10 shrink-0 place-items-center rounded-full border transition-colors ${items.length ? "border-primary bg-primary text-primary-foreground hover:bg-primary-hover" : "border-outline text-ink hover:bg-hover"}`}
                     >
                       <Plus className="size-5" aria-hidden />
                     </motion.button>
@@ -272,7 +272,7 @@ export function FoodDiary({
 
           {/* Optional fifth meal. */}
           {!customOn && !hasCustom && (
-            <motion.li className="relative flex gap-3" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+            <motion.li className="relative mt-3 flex gap-3" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
               <span className="relative z-10 mt-1 grid size-10 shrink-0 place-items-center rounded-full border-2 border-dashed border-steel/60 bg-background text-ink-subtle" aria-hidden>
                 <Plus className="size-4" />
               </span>

@@ -60,7 +60,7 @@ function moodFor(t: Totals, targets: Targets | null): Mood {
 /**
  * The day's fuel as a bumper-plate gauge: four labelled rings (calories, protein, carbs, fiber), each in
  * its own colour, filling toward its target; any calories over target run on as a dashed inner lap.
- * The hub counts what's left, Dumbo reacts, and matching tiles below give the exact numbers.
+ * The hub counts what's left, Dumbo reacts, and a matching row below gives the exact numbers.
  */
 export function FuelPlate({ totals, targets }: { totals: Totals; targets: Targets | null }) {
   const uid = useId().replace(/:/g, "");
@@ -160,38 +160,24 @@ export function FuelPlate({ totals, targets }: { totals: Totals; targets: Target
         </span>
       </div>
 
-      {/* Tiles: same colours as the rings, exact numbers. */}
-      <dl className="grid w-full min-w-0 grid-cols-2 gap-x-6 gap-y-5">
-        {RINGS.map((g, i) => {
-          const t = targets?.[g.k];
-          const p = t ? Math.min(1, totals[g.k] / t) : 0;
-          return (
-            <div key={g.k} className="flex min-w-0 flex-col gap-1.5">
-              <dt className="flex items-center gap-1.5 text-[0.6875rem] font-bold tracking-[0.1em] text-ink-subtle uppercase">
-                <span className="size-2.5 shrink-0 rounded-full" style={{ background: g.color }} aria-hidden />
-                {g.tile}
-              </dt>
-              <dd className="font-display text-2xl leading-none font-bold tabular-nums">
-                <Roll to={totals[g.k]} />
-                <span className="ml-0.5 text-xs text-ink-subtle">
-                  {t ? `/${t}` : ""}
+      {/* The exact numbers, one slim row under a rule in each ring's colour. */}
+      <dl className="grid w-full min-w-0 grid-cols-4 gap-3">
+        {RINGS.map((g) => (
+          <div key={g.k} className="flex min-w-0 flex-col gap-1.5 border-t-2 pt-2.5" style={{ borderColor: g.color }}>
+            <dt className="text-xs font-semibold text-ink-variant">{g.tile}</dt>
+            <dd className="font-display text-2xl leading-none font-bold tabular-nums">
+              <Roll to={totals[g.k]} />
+              {targets?.[g.k] ? (
+                <span className="block pt-1 text-sm text-ink-subtle">
+                  / {targets[g.k]}
                   {g.unit}
                 </span>
-              </dd>
-              {t ? (
-                <span className="h-1 overflow-hidden rounded-full bg-track" aria-hidden>
-                  <motion.span
-                    className="block h-full origin-left rounded-full"
-                    style={{ background: g.color }}
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: p }}
-                    transition={{ ...spring, delay: 0.08 * i }}
-                  />
-                </span>
-              ) : null}
-            </div>
-          );
-        })}
+              ) : (
+                <span className="ml-0.5 text-sm text-ink-subtle">{g.unit}</span>
+              )}
+            </dd>
+          </div>
+        ))}
       </dl>
     </div>
   );

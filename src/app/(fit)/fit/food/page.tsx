@@ -63,7 +63,7 @@ async function Diary({ searchParams }: { searchParams: Promise<Record<string, st
   });
 
   return (
-    <div className="flex flex-col gap-14">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {/* Outside the keyed diary so the selected-day pill glides between days. */}
       <DayStrip
         week={week}
