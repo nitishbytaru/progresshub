@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { saveEntryFor } from '../../../src/lib/entries';
@@ -12,7 +12,7 @@ import { ArrowDown, ArrowUp, CalendarDays, Check, Crown, Flag, X } from '../icon
 import { PitBoard } from '../pit-board';
 import { supabase } from '../supabase';
 import { LAP, race as t } from '../theme';
-import { Btn, IconBtn, Muted, Cols } from '../ui';
+import { Btn, IconBtn, Muted, Sheet, Cols } from '../ui';
 import { loadRows } from './x';
 
 /** The daily log on its own screen: the day, the total, and what that total gained while it is typed. */
@@ -117,13 +117,13 @@ function LogForm({ uid, entries, bottom, onDone, onChange, onShare }: FormProps)
         <Cols gap={24}>
         <View style={{ gap: 18 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${date === today ? 'Today, ' : ''}${fmtDate(date)}. Pick another day`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1, borderColor: t.line }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${date === today ? 'Today, ' : ''}${fmtDate(date)}. Pick another day`} accessibilityState={{ expanded: open }} onPress={() => { Keyboard.dismiss(); setOpen(true); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: t.radius, borderWidth: 1, borderColor: t.line }}>
             <CalendarDays size={18} color={t.muted} />
             <Text style={{ color: t.text, fontFamily: t.bold, fontSize: 15 }}>{`${date === today ? 'Today, ' : ''}${date.slice(0, 4) === today.slice(0, 4) ? fmtDateShort(date) : fmtDate(date)}`}</Text>
           </Pressable>
           {date === today ? null : <Pressable accessibilityRole="button" onPress={() => pickDate(today)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 }}><Muted>Back to today</Muted></Pressable>}
         </View>
-        {open ? <MonthPicker value={date} min={addDays(today, -LIMITS.maxBackfillDays)} max={today} onPick={pickDate} /> : null}
+        {open ? <Sheet title="Pick a day" onClose={() => setOpen(false)}><MonthPicker value={date} min={addDays(today, -LIMITS.maxBackfillDays)} max={today} onPick={pickDate} /></Sheet> : null}
 
         <View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 }}>

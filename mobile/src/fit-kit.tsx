@@ -4,7 +4,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { EXERCISE_PHOTOS } from './exercise-photos';
 import { EXERCISES, type Exercise, type CustomExerciseRow, customKey } from '../../src/lib/fit-exercises';
 import type { WorkoutSet } from '../../src/lib/fit-sheet';
-import { muscleLabel, type Muscle } from '../../src/lib/fit-units';
+import { muscleLabel, overlaps, type Muscle } from '../../src/lib/fit-units';
 import { Dumbbell, Moon, Plus, X } from './icons';
 import { useReduceMotion } from './motion';
 import { STEEL, VIZ, useTheme } from './theme';
@@ -22,7 +22,7 @@ export const PLATE: Record<Muscle, { fill: string; ink: string }> = {
 };
 
 /** Follows `to` with a short overshoot, like a plate hitting the collar. Jumps when motion is reduced. */
-export function useClank(to: number, from = to, delay = 0) {
+export function useClank(to: number, from = to, delay = 0, dead = false) {
   const reduce = useReduceMotion();
   const [v] = useState(() => new Animated.Value(from));
   useEffect(() => {
@@ -30,10 +30,10 @@ export function useClank(to: number, from = to, delay = 0) {
       v.setValue(to);
       return;
     }
-    const run = Animated.spring(v, { toValue: to, stiffness: 260, damping: 17, mass: 1, delay, useNativeDriver: true });
+    const run = Animated.spring(v, { toValue: to, stiffness: 260, damping: 17, mass: 1, delay, overshootClamping: dead, useNativeDriver: true });
     run.start();
     return () => run.stop();
-  }, [to, reduce, v, delay]);
+  }, [to, reduce, v, delay, dead]);
   return v;
 }
 
@@ -87,8 +87,8 @@ export type GoalDir = -1 | 0 | 1;
 export const goalDir = (goal: string | null | undefined): GoalDir => (goal === 'lose' ? -1 : goal === 'gain' ? 1 : 0);
 export const toneColor = (d: number, dir: GoalDir) => (Math.abs(d) < 0.05 ? STEEL : !dir ? (d < 0 ? VIZ.down : VIZ.up) : Math.sign(d) === dir ? VIZ.good : VIZ.bad);
 
-/** A plate face on, cut into one slice per muscle. `ring`: only the rim, for a session still to do. */
-export function Slices({ muscles, size, ring }: { muscles: Muscle[]; size: number; ring?: boolean }) {
+/** A plate face on, cut into one slice per muscle. `ring`: only the rim, for a session still to do. `hole`: its radius out of 10, wider when a date sits in it. */
+export function Slices({ muscles, size, ring, hole = 3 }: { muscles: Muscle[]; size: number; ring?: boolean; hole?: number }) {
   const t = useTheme();
   const cs = muscles.length ? muscles.map(m => PLATE[m].fill) : [STEEL];
   const at = (a: number) => `${(10 + 10 * Math.sin(a)).toFixed(2)} ${(10 - 10 * Math.cos(a)).toFixed(2)}`;
@@ -96,7 +96,7 @@ export function Slices({ muscles, size, ring }: { muscles: Muscle[]; size: numbe
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20">
       {cs.length === 1 ? <Circle cx={10} cy={10} r={10} fill={cs[0]} /> : cs.map((c, i) => <Path key={c} fill={c} d={`M10 10L${at(i * step)}A10 10 0 ${step > Math.PI ? 1 : 0} 1 ${at((i + 1) * step)}Z`} />)}
-      <Circle cx={10} cy={10} r={ring ? 7 : 3} fill={t.bg} />
+      <Circle cx={10} cy={10} r={ring ? 7 : hole} fill={t.bg} />
     </Svg>
   );
 }
@@ -107,18 +107,21 @@ export type BarbellDay = {
   /** done loads a plate, and so does a session planned for today; the rest only show in the row of days. */
   state: 'done' | 'planned' | 'missed' | 'rest' | 'open' | 'future';
   isToday: boolean;
-  /** Under the day: its weight, or the muscles by name. */
-  sub?: ReactNode;
   text: string;
 };
 
+/** Whether a day with these muscles counts for `m`: biceps and triceps days are arms days too. */
+export const worksOn = (ms: Muscle[], m: Muscle) => (m === 'arms' ? overlaps(ms, m) : ms.includes(m));
+
 const BAR_H = 148;
+export const SLAM_MS = 500;
 const GRIP = 0.16;
 
 /** A plate from the side: one band per muscle with its name stamped down it. Outlined while it's still to do. */
 function SidePlate({ d, width, from, delay, dim }: { d: BarbellDay; width: number; from: number; delay: number; dim: boolean }) {
   const t = useTheme();
-  const x = useClank(0, from, delay);
+  // The plate that slams on stops dead against the others, never through them.
+  const x = useClank(0, from, delay, delay === SLAM_MS);
   const bands: (Muscle | null)[] = d.muscles.length ? d.muscles : [null];
   const h = (BAR_H - (bands.length - 1) * 2) / bands.length;
   const solid = d.state === 'done';
@@ -157,17 +160,17 @@ function Mark({ d }: { d: BarbellDay }) {
  * The week as a loaded barbell, the same as the website's: one plate per session on each sleeve, then the seven days
  * under it. Tap a day to open it.
  */
-export function WeekBarbell({ days, highlight = null, empty, onDay }: { days: BarbellDay[]; highlight?: Muscle | null; empty?: ReactNode; onDay: (day: string) => void }) {
+export function WeekBarbell({ days, highlight = null, empty, slam, onDay }: { days: BarbellDay[]; /** This day's plate waits, then slams on from off the screen. */ slam?: string; highlight?: Muscle | null; empty?: ReactNode; onDay: (day: string) => void }) {
   const t = useTheme();
   const [width, setWidth] = useState(0);
   const loaded = days.filter(d => d.state === 'done' || (d.state === 'planned' && d.isToday));
-  const faded = (d: BarbellDay) => highlight !== null && !d.muscles.includes(highlight);
+  const faded = (d: BarbellDay) => highlight !== null && !worksOn(d.muscles, highlight);
   const sleeve = (width * (1 - GRIP)) / 2 - 18;
   const plate = Math.max(0, Math.min(46, (sleeve - loaded.length * 3) / Math.max(1, loaded.length)));
   const side = (dir: 1 | -1) => (
     <View style={{ flex: 1, height: BAR_H, gap: 3, alignItems: 'center', overflow: 'hidden', flexDirection: dir < 0 ? 'row-reverse' : 'row' }}>
       <View style={{ width: 8, height: 48, borderRadius: 2, backgroundColor: STEEL }} />
-      {width ? loaded.map((d, i) => <SidePlate key={d.day} d={d} width={plate} from={dir * 160} delay={i * 60} dim={faded(d)} />) : null}
+      {width ? loaded.map((d, i) => <SidePlate key={d.day} d={d} width={plate} from={dir * (d.day === slam ? 420 : 160)} delay={d.day === slam ? SLAM_MS : i * 60} dim={faded(d)} />) : null}
     </View>
   );
   const cap = <View style={{ width: 6, height: 26, borderRadius: 2, backgroundColor: STEEL }} />;
@@ -196,10 +199,9 @@ export function WeekBarbell({ days, highlight = null, empty, onDay }: { days: Ba
             disabled={d.state === 'future' || (d.state === 'planned' && !d.isToday)}
             onPress={() => onDay(d.day)}
             android_ripple={{ color: t.soft }}
-            style={{ flex: 1, minHeight: 72, paddingVertical: 4, alignItems: 'center', gap: 6, borderRadius: 12, overflow: 'hidden', opacity: faded(d) && d.muscles.length ? 0.3 : 1 }}>
+            style={{ flex: 1, minHeight: 52, paddingVertical: 4, alignItems: 'center', gap: 6, borderRadius: 12, overflow: 'hidden', opacity: faded(d) && d.muscles.length ? 0.3 : 1 }}>
             <Text maxFontSizeMultiplier={1.2} style={{ color: d.isToday ? t.text : t.muted, fontFamily: t.bold, fontSize: 12 }}>{'SMTWTFS'[new Date(`${d.day}T00:00:00Z`).getUTCDay()]}</Text>
             <View style={{ height: 20, justifyContent: 'center' }}><Mark d={d} /></View>
-            {typeof d.sub === 'string' ? <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={{ color: t.text, fontFamily: t.num, fontSize: 16, includeFontPadding: false }}>{d.sub}</Text> : d.sub}
           </Pressable>
         ))}
       </View>

@@ -3,9 +3,11 @@ import {
   ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
@@ -15,6 +17,8 @@ import {
 import { HeaderHeightContext } from '@react-navigation/elements';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Lap } from '../../src/lib/progress';
+import { ChevronRight, X } from './icons';
+import { useReduceMotion } from './motion';
 import { DANGER, LAP, useTheme } from './theme';
 
 /** Tablets, and phones on their side: room for two columns. Pages always fill the screen's width. */
@@ -146,9 +150,9 @@ export function Btn({ label, accessibilityLabel, onPress, busy, disabled, kind =
 }
 
 /** 48dp icon-only button. */
-export function IconBtn({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
+export function IconBtn({ label, onPress, children, disabled }: { label: string; onPress: () => void; children: ReactNode; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} android_ripple={{ color: 'rgba(127,127,127,0.35)', borderless: true, radius: 22 }} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} android_ripple={{ color: 'rgba(127,127,127,0.35)', borderless: true, radius: 22 }} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
       {children}
     </Pressable>
   );
@@ -218,6 +222,8 @@ export function LapKey() {
 
 /** A plot you slide a finger along. Up and down still scrolls the page. `onX` gets the place in dp from the left. */
 export function Scrub({ onX, onWidth, height, label, value, onStep, children }: { onX: (x: number) => void; onWidth: (w: number) => void; height: number; label: string; value: string; onStep: (by: 1 | -1) => void; children: ReactNode }) {
+  // A tap or a sideways slide picks a day. A scroll that starts on the plot is taken over by the page and picks nothing.
+  const from = useRef({ x: 0, y: 0, sliding: false });
   return (
     <View
       accessible
@@ -228,10 +234,69 @@ export function Scrub({ onX, onWidth, height, label, value, onStep, children }: 
       onAccessibilityAction={e => onStep(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
       onLayout={e => onWidth(e.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true}
-      onResponderGrant={e => onX(e.nativeEvent.locationX)}
-      onResponderMove={e => onX(e.nativeEvent.locationX)}
+      onResponderGrant={e => { from.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, sliding: false }; }}
+      onResponderMove={e => {
+        const { pageX, pageY, locationX } = e.nativeEvent;
+        const f = from.current;
+        if (!f.sliding && Math.abs(pageX - f.x) > 4 && Math.abs(pageX - f.x) > Math.abs(pageY - f.y)) f.sliding = true;
+        if (f.sliding) onX(locationX);
+      }}
+      onResponderRelease={e => onX(e.nativeEvent.locationX)}
       style={{ height }}>
       <View pointerEvents="none" style={{ height }}>{children}</View>
+    </View>
+  );
+}
+
+/**
+ * The window behind a tap. A page shows its main facts; everything else about them opens here.
+ * Render it only while it is open. Closes with the X, the back button or a tap outside.
+ */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const reduce = useReduceMotion();
+  return (
+    <Modal visible transparent animationType={reduce ? 'none' : 'fade'} statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'center', padding: 16, paddingTop: 16 + insets.top, paddingBottom: 16 + insets.bottom, backgroundColor: 'rgba(0,0,0,0.88)' }}>
+        <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={StyleSheet.absoluteFill} />
+        <ScrollView accessibilityViewIsModal keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, width: '100%', maxWidth: 440, alignSelf: 'center', borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: -8, marginRight: -12 }}>
+            {/* Fit stamps its titles in capitals, X writes them. */}
+            <H style={t.display === 'Barlow-Bold' ? { flexShrink: 1, fontFamily: t.display, fontSize: 26, lineHeight: 32, textTransform: 'uppercase' } : { flexShrink: 1 }}>{title}</H>
+            <IconBtn label="Close" onPress={onClose}><X size={20} color={t.text} /></IconBtn>
+          </View>
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+/** The small arrow that says a card opens its details. Goes at the right of the card's title row. */
+export const More = () => <ChevronRight size={20} color={useTheme().muted} />;
+
+/** A card that is one button: its main fact, and a tap for the rest. Say both in `label`. Put `More` in its title row. */
+export function TapCard({ label, onPress, children, style }: { label: string; onPress: () => void; children: ReactNode; style?: ViewStyle }) {
+  const t = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} android_ripple={{ color: 'rgba(127,127,127,0.25)' }} style={[{ borderWidth: 1, borderColor: t.line, borderRadius: t.display === 'Barlow-Bold' ? 16 : t.radius + 4, backgroundColor: t.panel, padding: 16, gap: 12, overflow: 'hidden' }, style]}>
+      {children}
+    </Pressable>
+  );
+}
+
+/** One row inside a window: a short label, its number, and a small picture of it under them. */
+export function Stat({ label, value, main, children }: { label: string; value: string; main?: boolean; children?: ReactNode }) {
+  const t = useTheme();
+  return (
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+        {/* Takes the free room: Android measures a short label a hair too narrow and would wrap its last word away. */}
+        <View style={{ flexGrow: 1, flexShrink: 1 }}><Muted>{label}</Muted></View>
+        <Num size={22} color={main ? t.text : t.muted}>{value}</Num>
+      </View>
+      {children}
     </View>
   );
 }

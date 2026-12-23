@@ -68,4 +68,7 @@ export const EXERCISE_PHOTOS: Record<string, [number, number]> = {
   'straight-arm-pulldown': [require('../../public/fit/exercises/straight-arm-pulldown-0.webp'), require('../../public/fit/exercises/straight-arm-pulldown-1.webp')],
   'tbar-row': [require('../../public/fit/exercises/tbar-row-0.webp'), require('../../public/fit/exercises/tbar-row-1.webp')],
   'upright-row': [require('../../public/fit/exercises/upright-row-0.webp'), require('../../public/fit/exercises/upright-row-1.webp')],
+  'mountain-climber': [require('../../public/fit/exercises/mountain-climber-0.webp'), require('../../public/fit/exercises/mountain-climber-1.webp')],
+  'plank': [require('../../public/fit/exercises/plank-0.webp'), require('../../public/fit/exercises/plank-1.webp')],
+  'side-plank': [require('../../public/fit/exercises/side-plank-0.webp'), require('../../public/fit/exercises/side-plank-1.webp')],
 };

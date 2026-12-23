@@ -1,25 +1,29 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Path, Text as SvgText, TextPath } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation } from '@react-navigation/native';
 import { ACTIVITY, GOAL_LABEL, targets, type Activity, type FitProfile, type Goal, type Sex } from '../../../src/lib/fit-nutrition';
-import type { Diet } from '../../../src/lib/fit-foods';
+import { DIET_LABEL, type Diet } from '../../../src/lib/fit-foods';
 import { addDays, type FitLog } from '../../../src/lib/fit-stats';
 import { KG_PER_LB, MUSCLES, fmtWeight, fromKg, muscleLabel, type Unit } from '../../../src/lib/fit-units';
 import { fmt } from '../../../src/lib/format';
 import { FIT_CLEAR_CONFIRM_WORD } from '../../../src/lib/validation';
 import { Avatar, useMe, type Me } from '../avatar';
 import { OFFLINE, localToday, signOut, useLoad } from '../data';
-import { loadFitProfile, loadWeights, useUnit } from '../fit-data';
+import { AIMS, keepAim, loadBurn, loadFitProfile, loadWeights, readAim, useUnit } from '../fit-data';
+import { AimSheet } from '../fit-log-set';
 import { ActivityLadder, DayPegs, DietList, IconTiles, Rim, SlideSwitch } from '../fit-choosers';
-import { Big, PLATE, SectionHead, Slab, Stamp, Tap } from '../fit-kit';
-import { Mars, Scale, TrendingDown, TrendingUp, Venus } from '../icons';
+import { Big, PLATE, Stamp, Tap } from '../fit-kit';
+import { Dumbbell, Eraser, Flame, LogOut, Mars, Repeat2, Scale, Shield, Target, TrendingDown, TrendingUp, UserRound, Venus } from '../icons';
+import { DeleteRow } from '../delete-row';
+import { API_URL } from '../env';
+import { SettingRow } from '../setting-row';
 import { supabase } from '../supabase';
-import { DANGER, MACRO, PLATE_BODY, STEEL, useTheme } from '../theme';
-import { Btn, Card, Field, H, Muted, Notice, Screen, type Note, Cols } from '../ui';
+import { TelegramRow } from '../telegram-row';
+import { MACRO, PLATE_BODY, STEEL, useTheme } from '../theme';
+import { Bar, Btn, Field, More, Muted, Notice, Rule, Screen, Sheet, type Note, Cols } from '../ui';
 import { Offline } from './fit-home';
-import { TelegramCard } from './x';
 
 const pt = (r: number, deg: number) => {
   const a = (deg * Math.PI) / 180;
@@ -27,9 +31,10 @@ const pt = (r: number, deg: number) => {
 };
 const RIM = 2 * Math.PI * 122;
 
-/** Your own bumper plate: photo in the hub, name on the rim, and a ring of the muscles trained in 30 days. */
+/** Your own bumper plate: photo in the hub, name on the rim, and a ring of the muscles trained in 30 days. A tap names and counts them. */
 function LifterPlate({ me, logs, today, unit, profile }: { me: Me | null; logs: FitLog[]; today: string; unit: Unit; profile: FitProfile | null }) {
   const t = useTheme();
+  const [open, setOpen] = useState(false);
   const name = me?.display_name || me?.handle || 'Lifter';
   const recent = logs.filter(l => l.gym && l.day >= addDays(today, -29));
   const split = MUSCLES.map(m => ({ m, n: recent.filter(l => l.muscles.includes(m)).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
@@ -38,7 +43,8 @@ function LifterPlate({ me, logs, today, unit, profile }: { me: Me | null; logs: 
   const ring = split.map((x, i) => ({ ...x, from: (split.slice(0, i).reduce((n, y) => n + y.n, 0) / total) * 360, size: (x.n / total) * 360 }));
   return (
     <View style={{ gap: 24 }}>
-      <View accessible accessibilityRole="header" accessibilityLabel={name} style={{ width: 300, height: 300, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable accessible accessibilityRole={split.length ? 'button' : 'header'} accessibilityLabel={split.length ? `${name}. Trained in the last 30 days: ${split.map(x => `${muscleLabel(x.m)} ${x.n}`).join(', ')}. Show details` : name} disabled={!split.length} onPress={() => setOpen(true)} style={{ alignSelf: 'center', alignItems: 'center', gap: 8 }}>
+      <View style={{ width: 300, height: 300, alignItems: 'center', justifyContent: 'center' }}>
         <Svg width={300} height={300} viewBox="0 0 400 400" style={{ position: 'absolute' }}>
           <Defs>
             <Path id="rim-name" d={`M ${pt(160, 195)} A 160 160 0 0 1 ${pt(160, -15)}`} />
@@ -61,17 +67,21 @@ function LifterPlate({ me, logs, today, unit, profile }: { me: Me | null; logs: 
         </Svg>
         <View style={{ borderWidth: 4, borderColor: STEEL, borderRadius: 74 }}><Avatar src={me?.avatar_url ?? null} name={name} size={136} theme={t} /></View>
       </View>
+      {split.length ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 8 }}><Muted>Last 30 days</Muted><More /></View> : null}
+      </Pressable>
       <ToGo kg={logs[0]?.kg ?? null} profile={profile} unit={unit} />
-      {split.length ? (
-        <View accessible accessibilityLabel={`Trained in the last 30 days: ${split.map(x => `${muscleLabel(x.m)} ${x.n}`).join(', ')}`} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 8 }}>
+      {open ? (
+        <Sheet title="Last 30 days" onClose={() => setOpen(false)}>
+          <Big size={44} unit={recent.length === 1 ? 'gym day' : 'gym days'}>{recent.length}</Big>
+          <Rule />
           {split.map(({ m, n }) => (
-            <View key={m} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-              <View style={{ width: 6, height: 20, borderRadius: 2, backgroundColor: PLATE[m].fill }} />
-              <Muted>{muscleLabel(m)}</Muted>
-              <Big size={18}>{n}</Big>
+            <View key={m} accessible accessibilityLabel={`${muscleLabel(m)}: ${n} ${n === 1 ? 'day' : 'days'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 28 }}>
+              <View style={{ width: 84 }}><Muted lines={1}>{muscleLabel(m)}</Muted></View>
+              <View style={{ flex: 1 }}><Bar height={12} pct={(n / split[0].n) * 100} color={PLATE[m].fill} /></View>
+              <View style={{ minWidth: 26, alignItems: 'flex-end' }}><Big size={22}>{n}</Big></View>
             </View>
           ))}
-        </View>
+        </Sheet>
       ) : null}
     </View>
   );
@@ -111,22 +121,32 @@ function ToGo({ kg, profile, unit }: { kg: number | null; profile: FitProfile | 
 
 const GOALS = ([['lose', TrendingDown], ['maintain', Scale], ['gain', TrendingUp]] as const).map(([value, Icon]) => ({ value: value as Goal, label: GOAL_LABEL[value], Icon }));
 const PACES = [['0.25', 'gentle'], ['0.5', 'steady'], ['0.75', 'firm'], ['1', 'hard']];
-const TABS = ['You', 'Goal', 'Habits'];
+/** The three parts of the profile. They save together, so each window sends the other two as they were. */
+const PARTS = ['You', 'Goal', 'Habits'];
 const CLEARED = ['workout_sets', 'food_logs', 'fit_days', 'weight_logs', 'custom_foods'];
 type Edit = Partial<{ sex: Sex; goal: Goal; diet: Diet; activity: Activity; birth: string; height: string; gymDays: number; rate: string; target: string }>;
 
 export function MeScreen() {
   const t = useTheme();
-  const navigation = useNavigation<any>();
   const today = localToday();
   const me = useMe();
-  const [unit, setUnit] = useUnit();
+  const [savedUnit, setUnit] = useUnit();
   const { uid, data, stale, reload } = useLoad('me', async id => {
     const [w, profile] = await Promise.all([loadWeights(id), loadFitProfile(id)]);
-    return { logs: w.logs, profile };
+    return { logs: w.logs, profile, burn: await loadBurn(id, w.logs) };
   });
   const [edit, setEdit] = useState<Edit>({});
-  const [tab, setTab] = useState(0);
+  /** The profile as just saved, until the reload brings it. */
+  const [saved, setSaved] = useState<FitProfile | null>(null);
+  useEffect(() => setSaved(null), [data]);
+  /** The part whose window is open. */
+  const [part, setPart] = useState<number | null>(null);
+  const [unitEdit, setUnitEdit] = useState<Unit | null>(null);
+  const [daily, setDaily] = useState(false);
+  const [reps, setReps] = useState(AIMS.reps.start);
+  const [aiming, setAiming] = useState(false);
+  useFocusEffect(useCallback(() => { readAim('reps').then(setReps); }, []));
+
   const [note, setNote] = useState<Note>(null);
   const [busy, setBusy] = useState(false);
   const [clearNote, setClearNote] = useState<Note>(null);
@@ -134,7 +154,8 @@ export function MeScreen() {
   const [typed, setTyped] = useState('');
   if (!data) return <Screen onRefresh={reload}>{stale ? <Offline stale /> : <ActivityIndicator color={t.accent} style={{ marginTop: 120 }} />}</Screen>;
 
-  const p = data.profile;
+  const unit = unitEdit ?? savedUnit;
+  const p = saved ?? data.profile;
   const setup = !p;
   const v = {
     sex: edit.sex ?? p?.sex,
@@ -155,31 +176,62 @@ export function MeScreen() {
   const birthOk = Number.isInteger(num(v.birth)) && num(v.birth) >= 1920 && num(v.birth) <= Math.min(2015, last);
   const kg = data.logs[0]?.kg ?? null;
   const preview = kg !== null && v.sex && birthOk && height >= 100 && height <= 250
-    ? targets({ sex: v.sex, birth_year: num(v.birth), height_cm: height, activity: v.activity, goal: v.goal, target_kg: null, weekly_rate_kg: num(v.rate), diet: v.diet, gym_days_target: v.gymDays, water_target_ml: 3000 }, kg, today)
+    ? targets({ sex: v.sex, birth_year: num(v.birth), height_cm: height, activity: v.activity, goal: v.goal, target_kg: null, weekly_rate_kg: num(v.rate), diet: v.diet, gym_days_target: v.gymDays, water_target_ml: 3000 }, kg, today, data.burn)
     : null;
 
   function checkYou() {
     const problem = !v.sex ? 'Pick male or female. The calorie formula needs it.' : !birthOk ? `Enter a birth year from 1920 to ${Math.min(2015, last)}.` : !(height >= 100 && height <= 250) ? 'Enter your height in cm, from 100 to 250.' : null;
     if (!problem) return true;
-    setTab(0);
+    setPart(0);
     setNote({ text: problem });
     return false;
   }
+  const edited = Object.values(edit).some(x => x !== undefined);
+  const unitChanged = unit !== savedUnit;
+  /** Closing drops what this window changed. A first set-up keeps it, so a slip never means starting over. */
+  function close() {
+    setPart(null);
+    setNote(null);
+    if (setup) return;
+    setEdit({});
+    setUnitEdit(null);
+  }
   async function save() {
+    if (!setup && !edited) {
+      // Only the unit changed: it lives on this phone.
+      setUnit(unit);
+      return close();
+    }
     if (!checkYou()) return;
     // An untouched target keeps its stored kg, so switching units never rewrites it.
     const target = edit.target === undefined ? p?.target_kg ?? null : edit.target.trim() ? num(edit.target) * (unit === 'lb' ? KG_PER_LB : 1) : null;
     if (target !== null && !(target >= 20 && target <= 400)) {
-      setTab(1);
+      setPart(1);
       return setNote({ text: `Target weight must be ${unit === 'lb' ? '44 to 880 lb' : '20 to 400 kg'}.` });
     }
     setBusy(true);
-    const { error } = await supabase.from('fit_profiles').upsert({ user_id: uid, sex: v.sex, goal: v.goal, diet: v.diet, activity: v.activity, birth_year: num(v.birth), height_cm: Math.round(height * 10) / 10, gym_days_target: v.gymDays, target_kg: target === null ? null : Math.round(target * 100) / 100, weekly_rate_kg: v.goal === 'maintain' ? 0 : num(v.rate), updated_at: new Date().toISOString() });
+    const row = { sex: v.sex!, goal: v.goal, diet: v.diet, activity: v.activity, birth_year: num(v.birth), height_cm: Math.round(height * 10) / 10, gym_days_target: v.gymDays, target_kg: target === null ? null : Math.round(target * 100) / 100, weekly_rate_kg: v.goal === 'maintain' ? 0 : num(v.rate), updated_at: new Date().toISOString() };
+    const { error } = await supabase.from('fit_profiles').upsert({ user_id: uid, ...row });
     setBusy(false);
     if (error) return setNote({ text: `Not saved. ${OFFLINE}` });
+    // Used at once: a second part saved before the reload must not send this one's old values back.
+    setSaved({ water_target_ml: 3000, ...p, ...row });
     setNote({ ok: true, text: 'Saved. Your food targets are updated.' });
+    if (unitChanged) setUnit(unit);
+    setPart(null);
     setEdit({});
+    setUnitEdit(null);
     reload();
+  }
+  function openPart(i: number) {
+    setNote(null);
+    setClearNote(null);
+    setPart(i);
+  }
+  function closeClear() {
+    setClearing(false);
+    setTyped('');
+    setClearNote(null);
   }
   async function clear() {
     setBusy(true);
@@ -207,7 +259,7 @@ export function MeScreen() {
     <View key="goal" style={{ gap: 18 }}>
       <IconTiles label="Goal" options={GOALS} value={v.goal} onPick={goal => set({ goal })} height={104} />
       <Rim label="Weight unit" />
-      <SlideSwitch label="Weight unit" options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]} value={unit} onPick={u => { setUnit(u); setEdit(e => ({ ...e, target: undefined })); }} />
+      <SlideSwitch label="Weight unit" options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]} value={unit} onPick={u => { setNote(null); setUnitEdit(u); setEdit(e => ({ ...e, target: undefined })); }} />
       <Field label={`Target weight, ${unit} (optional)`} value={v.target} onChangeText={target => set({ target })} keyboardType="decimal-pad" />
       {v.goal === 'maintain' ? null : (
         <View accessibilityRole="radiogroup" accessibilityLabel="Change per week" style={{ gap: 10 }}>
@@ -235,78 +287,105 @@ export function MeScreen() {
     </View>,
   ];
 
+  const kcal = preview ? `${fmt(preview.kcal)} kcal` : '';
+  const rows: React.ComponentProps<typeof SettingRow>[] = [
+    ...(p
+      ? [
+          { icon: UserRound, label: PARTS[0], value: `${Math.round(p.height_cm * 10) / 10} cm, ${ACTIVITY[p.activity].label.toLowerCase()}`, onPress: () => openPart(0) },
+          { icon: Target, label: PARTS[1], value: `${GOAL_LABEL[p.goal]}${p.target_kg ? `, ${fmtWeight(p.target_kg, savedUnit)} ${savedUnit}` : ''}`, onPress: () => openPart(1) },
+          { icon: Repeat2, label: PARTS[2], value: `${DIET_LABEL[p.diet]}, ${p.gym_days_target} gym ${p.gym_days_target === 1 ? 'day' : 'days'}`, onPress: () => openPart(2) },
+        ]
+      : []),
+    { icon: Dumbbell, label: 'Reps per set', value: String(reps), onPress: () => setAiming(true) },
+    ...(preview ? [{ icon: Flame, label: 'Daily targets', value: kcal, onPress: () => setDaily(true) }] : []),
+  ];
+  const account: typeof rows = [
+    { icon: Shield, label: 'Privacy policy', end: 'web', onPress: () => Linking.openURL(`${API_URL}/privacy`) },
+    { icon: LogOut, label: 'Sign out', end: 'none', onPress: signOut },
+    { icon: Eraser, label: 'Clear fit logs', danger: true, onPress: () => { setNote(null); setClearNote(null); setClearing(true); } },
+  ];
+
   return (
-    <Screen onRefresh={reload}>
+    <Screen onRefresh={reload} gap={24}>
       <Offline stale={stale} />
-      <Cols top>
+      <Cols top gap={24}>
+        <LifterPlate me={me} logs={data.logs} today={today} unit={savedUnit} profile={p} />
         <>
-          <LifterPlate me={me} logs={data.logs} today={today} unit={unit} profile={p} />
-
-          <Slab label="Your profile">
-            <SectionHead title={setup ? 'Set up' : 'Profile'}>{setup ? `${tab + 1}/3` : undefined}</SectionHead>
-            <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ position: 'absolute', left: 0, right: 0, height: 8, borderRadius: 4, backgroundColor: STEEL }} />
-              {TABS.map((name, i) => {
-                const on = i === tab;
-                return (
-                  <View key={name} style={{ flex: 1, alignItems: 'center' }}>
-                    <Tap role="button" label={`${name}${on ? ', open' : ''}`} onPress={() => setTab(i)} style={{ width: 88, height: 88 }}>
-                      <View style={{ flex: 1, borderRadius: 44, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderColor: on ? t.accent : STEEL, backgroundColor: on ? t.accent : t.bg }}>
-                        <View style={{ position: 'absolute', top: 5, bottom: 5, left: 5, right: 5, borderRadius: 40, borderWidth: 2, borderColor: on ? 'rgba(0,0,0,0.2)' : t.soft }} />
-                        <Stamp size={20} color={on ? t.accentInk : t.muted}>{name}</Stamp>
-                      </View>
-                    </Tap>
-                  </View>
-                );
-              })}
-            </View>
-            {panes[tab]}
-            <Notice note={note} />
-            {setup && tab < 2 ? <Btn label="Next" onPress={() => (tab || checkYou()) && setTab(tab + 1)} /> : <Btn label={setup ? 'Finish set up' : 'Save'} onPress={save} busy={busy && !clearing} disabled={!setup && !Object.values(edit).some(x => x !== undefined)} />}
-          </Slab>
-
-        </>
-        <>
-          {preview ? (
-            <Slab label="Daily targets">
-              <SectionHead title="Daily targets" />
-              <Big size={64} unit="kcal">{fmt(preview.kcal)}</Big>
-              {[{ label: 'Burn', v: preview.tdee, c: STEEL }, { label: 'Eat', v: preview.kcal, c: t.accent }].map(b => (
-                <View key={b.label} accessible accessibilityLabel={`${b.label} ${fmt(b.v)} kcal a day`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 44 }}><Muted>{b.label}</Muted></View>
-                  <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: t.track }}><View style={{ width: `${(b.v / Math.max(preview.tdee, preview.kcal)) * 100}%`, height: 10, borderRadius: 5, backgroundColor: b.c }} /></View>
-                  <View style={{ minWidth: 48, alignItems: 'flex-end' }}><Big size={18}>{fmt(b.v)}</Big></View>
-                </View>
-              ))}
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                {([['Protein', preview.protein, MACRO.protein], ['Carbs', preview.carbs, MACRO.carbs], ['Fiber', preview.fiber, MACRO.fiber]] as const).map(([label, g, c]) => (
-                  <View key={label} accessible style={{ flex: 1, borderTopWidth: 2, borderColor: c, paddingTop: 10, gap: 4 }}>
-                    <Muted lines={1}>{label}</Muted>
-                    <Big size={26} unit="g">{fmt(g)}</Big>
-                  </View>
-                ))}
-              </View>
-              <Muted style={{ fontSize: 13 }}>{`${ACTIVITY[v.activity].label} activity. An estimate, not medical advice.`}</Muted>
-            </Slab>
-          ) : null}
-
-          <TelegramCard product="fit" />
-          <Btn kind="outline" label="Account and privacy" onPress={() => navigation.navigate('Profile')} />
-          <Btn kind="outline" label="Sign out" onPress={signOut} />
-          <Notice note={clearNote} />
-          {clearing ? (
-            <Card style={{ borderColor: DANGER }}>
-              <H>Clear fit logs</H>
-              <Muted>This erases your weigh-ins, sets, food and daily extras. Your account and X logs stay. It can't be undone.</Muted>
-              <Field label={`Type ${FIT_CLEAR_CONFIRM_WORD} to confirm`} value={typed} onChangeText={setTyped} autoCorrect={false} />
-              <Btn kind="danger" label="Clear fit logs" onPress={clear} busy={busy} disabled={typed.trim().toLowerCase() !== FIT_CLEAR_CONFIRM_WORD} />
-              <Btn kind="outline" label="Cancel" onPress={() => { setClearing(false); setTyped(''); }} />
-            </Card>
-          ) : (
-            <Btn kind="outline" label="Clear fit logs" onPress={() => setClearing(true)} />
-          )}
+          {setup ? <Btn label="Set up your profile" onPress={() => openPart(0)} /> : null}
+          {part === null ? <Notice note={note} /> : null}
+          {clearing ? null : <Notice note={clearNote} />}
+          <View accessibilityLabel="Your profile" style={{ borderWidth: 1, borderColor: t.line, borderRadius: 16, overflow: 'hidden' }}>
+            {rows.map(row => <View key={row.label}><SettingRow {...row} /><Rule /></View>)}
+            <TelegramRow product="fit" />
+            {account.map(row => <View key={row.label}><Rule /><SettingRow {...row} /></View>)}
+            <Rule />
+            <DeleteRow />
+          </View>
         </>
       </Cols>
+
+      {part === null ? null : (
+        <Sheet title={setup ? 'Set up' : PARTS[part]} onClose={close}>
+          {setup ? (
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ position: 'absolute', left: 0, right: 0, height: 8, borderRadius: 4, backgroundColor: STEEL }} />
+            {PARTS.map((name, i) => {
+              const on = i === part;
+              return (
+                <View key={name} style={{ flex: 1, alignItems: 'center' }}>
+                  <Tap role="button" label={`${name}${on ? ', open' : ''}`} onPress={() => setPart(i)} style={{ width: 88, height: 88 }}>
+                    <View style={{ flex: 1, borderRadius: 44, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderColor: on ? t.accent : STEEL, backgroundColor: on ? t.accent : t.bg }}>
+                      <View style={{ position: 'absolute', top: 5, bottom: 5, left: 5, right: 5, borderRadius: 40, borderWidth: 2, borderColor: on ? 'rgba(0,0,0,0.2)' : t.soft }} />
+                      <Stamp size={20} color={on ? t.accentInk : t.muted}>{name}</Stamp>
+                    </View>
+                  </Tap>
+                </View>
+              );
+            })}
+          </View>
+          ) : null}
+          {panes[part]}
+          {preview ? (
+            <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`Daily target: ${kcal}`} style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+              <Muted>Daily target</Muted>
+              <Big size={24} unit="kcal">{fmt(preview.kcal)}</Big>
+            </View>
+          ) : null}
+          <Notice note={note} />
+          {setup && part < 2 ? <Btn label="Next" onPress={() => (part || checkYou()) && setPart(part + 1)} /> : <Btn label={setup ? 'Finish set up' : 'Save'} onPress={save} busy={busy} disabled={!setup && !edited && !unitChanged} />}
+        </Sheet>
+      )}
+      {aiming ? <AimSheet aim="reps" value={reps} onPick={n => { setReps(n); keepAim('reps', n); }} onClose={() => setAiming(false)} /> : null}
+      {daily && preview ? (
+        <Sheet title="Daily targets" onClose={() => setDaily(false)}>
+          <Big size={64} unit="kcal">{fmt(preview.kcal)}</Big>
+          {[{ label: 'Burn', v: preview.tdee, c: STEEL }, { label: 'Eat', v: preview.kcal, c: t.accent }].map(b => (
+            <View key={b.label} accessible accessibilityLabel={`${b.label} ${fmt(b.v)} kcal a day`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 44 }}><Muted>{b.label}</Muted></View>
+              <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: t.track }}><View style={{ width: `${(b.v / Math.max(preview.tdee, preview.kcal)) * 100}%`, height: 10, borderRadius: 5, backgroundColor: b.c }} /></View>
+              <View style={{ minWidth: 48, alignItems: 'flex-end' }}><Big size={18}>{fmt(b.v)}</Big></View>
+            </View>
+          ))}
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            {([['Protein', preview.protein, MACRO.protein], ['Carbs', preview.carbs, MACRO.carbs], ['Fiber', preview.fiber, MACRO.fiber]] as const).map(([label, g, c]) => (
+              <View key={label} accessible style={{ flex: 1, borderTopWidth: 2, borderColor: c, paddingTop: 10, gap: 4 }}>
+                <Muted lines={1}>{label}</Muted>
+                <Big size={26} unit="g">{fmt(g)}</Big>
+              </View>
+            ))}
+          </View>
+          <Muted style={{ fontSize: 13 }}>{`${data.burn ? 'From your food and weigh-ins' : `${ACTIVITY[v.activity].label} activity`}. An estimate, not medical advice.`}</Muted>
+        </Sheet>
+      ) : null}
+      {clearing ? (
+        <Sheet title="Clear fit logs" onClose={closeClear}>
+          <Muted>This erases your weigh-ins, sets, food and daily extras. Your account and X logs stay. It can't be undone.</Muted>
+          <Field label={`Type ${FIT_CLEAR_CONFIRM_WORD} to confirm`} value={typed} onChangeText={setTyped} autoCorrect={false} />
+          <Notice note={clearNote} />
+          <Btn kind="danger" label="Clear fit logs" onPress={clear} busy={busy} disabled={typed.trim().toLowerCase() !== FIT_CLEAR_CONFIRM_WORD} />
+          <Btn kind="outline" label="Cancel" onPress={closeClear} />
+        </Sheet>
+      ) : null}
     </Screen>
   );
 }

@@ -1,22 +1,24 @@
-import React, { useCallback, useState } from 'react';
-import { Linking, Share, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Linking, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { saveEntryFor } from '../../../src/lib/entries';
 import { fmtCompact, fmtDate } from '../../../src/lib/format';
 import { GOAL, MAX_TARGET_YEARS, addDays, forecast, isActive, nearestRacers, paceOver, pickTarget, streak, withDeltas, type DayRow, type Entry } from '../../../src/lib/progress';
-import { buildRichCard } from '../../../src/lib/rich-card';
-import { SHARE_KINDS, buildShareCard, reachedMilestones, type ShareCard as ShareCardData, type ShareData } from '../../../src/lib/share-cards';
+import { buildRichCard, type RichCardProps } from '../../../src/lib/rich-card';
+import { SHARE_KINDS, buildShareCard, reachedMilestones, type ShareCard as ShareCardData, type ShareData, type ShareKind } from '../../../src/lib/share-cards';
 import { parseImpressions, validateDisplayName, validateHandle } from '../../../src/lib/validation';
 import { MonthPicker } from '../calendar';
-import { linkTelegram } from '../api';
 import { useUid } from '../auth';
 import { OFFLINE, localToday, must, useLoad } from '../data';
 import { API_URL } from '../env';
+import { CalendarDays, Flag, Lock } from '../icons';
+import { useReduceMotion } from '../motion';
+import type { SettingIcon } from '../setting-row';
 import { ShareCard } from '../share-card';
 import { supabase } from '../supabase';
 import { useTheme } from '../theme';
-import { Btn, Card, Field, H, Muted, Notice, Pick, Screen, type Note, useWide } from '../ui';
+import { Btn, Card, Field, H, Muted, Notice, Pick, Screen, Sheet, type Note, Cols, useWide } from '../ui';
 
 export async function loadRows(uid: string): Promise<DayRow[]> {
   const data = must(await supabase.from('progress_entries').select('entry_date, total').eq('user_id', uid).order('entry_date'));
@@ -104,6 +106,17 @@ export function ShareScreen() {
   });
   const [saved, pickDate] = useTarget(uid);
   const [milestone, setMilestone] = useState<number>();
+  const [kind, setKind] = useState<ShareKind>('progress');
+  // A page can send you here for one card, such as the deadline on Analytics.
+  const wanted: ShareKind | undefined = useRoute<any>().params?.kind;
+  useEffect(() => {
+    if (!wanted) return;
+    setKind(wanted);
+    navigation.setParams({ kind: undefined });
+  }, [wanted, navigation]);
+  const [open, setOpen] = useState<'post' | 'date' | 'milestone' | null>(null);
+  // Post text typed so far, kept by link, so closing the window never loses it.
+  const [drafts, setDrafts] = useState<Record<string, string[]>>({});
 
   const last = data?.rows.at(-1);
   const handle = data?.profile.handle;
@@ -136,128 +149,127 @@ export function ShareScreen() {
   };
   const target = pickTarget(saved, last.date, today);
   const passed = reachedMilestones(rows);
+  const garage = SHARE_KINDS.map(k => {
+    const card = buildShareCard(k, share, { target, milestone });
+    return { kind: k, card, rich: buildRichCard(card, share, SITE) };
+  });
+  const at = SHARE_KINDS.indexOf(kind);
+  const { card, rich } = garage[at];
+  const shown = milestone ?? passed.at(-1)?.target;
+  const close = () => setOpen(null);
   return (
-    <Screen onRefresh={reload}>
+    <Screen onRefresh={reload} gap={24}>
       <Offline stale={stale} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-      {SHARE_KINDS.map(kind => {
-        const card = buildShareCard(kind, share, { target, milestone });
-        return (
-          <View key={kind} style={{ width: wide ? '48%' : '100%', flexGrow: 1 }}>
-          <ShareTile card={card} data={share}>
-            {kind === 'target' && card.available ? <TargetDate value={target} min={addDays(today > last.date ? today : last.date, 1)} max={addDays(last.date, MAX_TARGET_YEARS * 365)} onPick={pickDate} /> : null}
-            {kind === 'milestone' && passed.length > 1 ? (
-              <Pick label="Milestone to share" options={[...passed].reverse().map(m => ({ value: String(m.target), label: fmtCompact(m.target) }))} isOn={v => Number(v) === (milestone ?? passed[passed.length - 1].target)} onPick={v => setMilestone(Number(v))} />
-            ) : null}
-          </ShareTile>
+      <Cols top gap={24}>
+        <Stage garage={garage} at={at} onSwipe={i => setKind(SHARE_KINDS[i])} bleed={!wide} />
+        <>
+          <Plates garage={garage} kind={kind} onPick={setKind} />
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            {rich && kind === 'target' ? <Setting icon={CalendarDays} color={rich.accent} value={fmtDate(target)} label={`Change the day for 500K, now ${fmtDate(target)}`} onPress={() => setOpen('date')} /> : null}
+            {rich && kind === 'milestone' && shown && passed.length > 1 ? <Setting icon={Flag} color={rich.accent} value={fmtCompact(shown)} label={`Change the milestone, now ${fmtCompact(shown)}`} onPress={() => setOpen('milestone')} /> : null}
+            <View style={{ flex: 1 }}><Btn label="Share" accessibilityLabel={`Share your ${card.name.toLowerCase()} card`} disabled={!rich} onPress={() => setOpen('post')} /></View>
           </View>
-        );
-      })}
-      </View>
+        </>
+      </Cols>
+      {open === 'post' && rich ? (
+        <Sheet title="Your post" onClose={close}>
+          {/* Keyed by its link, so a new date or milestone brings fresh post text. */}
+          <PostBox key={card.sharePath} drafts={drafts[card.sharePath] ?? card.hooks} onDrafts={d => setDrafts({ ...drafts, [card.sharePath]: d })} url={`${API_URL}${card.sharePath}`} />
+        </Sheet>
+      ) : null}
+      {open === 'date' ? (
+        <Sheet title="500K by" onClose={close}>
+          <MonthPicker value={target} min={addDays(today > last.date ? today : last.date, 1)} max={addDays(last.date, MAX_TARGET_YEARS * 365)} onPick={d => { pickDate(d); close(); }} />
+        </Sheet>
+      ) : null}
+      {open === 'milestone' ? (
+        <Sheet title="Milestone" onClose={close}>
+          <Pick label="Milestone to share" options={[...passed].reverse().map(m => ({ value: String(m.target), label: fmtCompact(m.target) }))} isOn={v => Number(v) === shown} onPick={v => { setMilestone(Number(v)); close(); }} />
+        </Sheet>
+      ) : null}
     </Screen>
   );
 }
 
-function TargetDate({ value, min, max, onPick }: { value: string; min: string; max: string; onPick: (day: string) => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Btn kind="outline" label={open ? 'Keep this date' : `Change date: ${fmtDate(value)}`} onPress={() => setOpen(!open)} />
-      {open ? <MonthPicker value={value} min={min} max={max} onPick={d => { onPick(d); setOpen(false); }} /> : null}
-    </>
-  );
-}
-
 const SITE = API_URL.replace(/^https?:\/\//, '');
+type Garage = { kind: ShareKind; card: ShareCardData; rich: RichCardProps | null }[];
 
-/** One card, its Share button, and the post text to choose and edit once Share is pressed. */
-function ShareTile({ card, data, children }: { card: ShareCardData; data: ShareData; children?: React.ReactNode }) {
+/** The picked card, as large as the screen allows. A sideways swipe brings the next one. */
+function Stage({ garage, at, onSwipe, bleed }: { garage: Garage; at: number; onSwipe: (i: number) => void; bleed: boolean }) {
   const t = useTheme();
-  const rich = buildRichCard(card, data, SITE);
-  const [open, setOpen] = useState(false);
-  if (!rich) {
-    return (
-      <Card>
-        <H>{card.name}</H>
-        <Muted>{`Locked: ${card.lock}`}</Muted>
-      </Card>
-    );
-  }
+  const reduce = useReduceMotion();
+  const [width, setWidth] = useState(0);
+  const road = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (width) road.current?.scrollTo({ x: at * width, animated: !reduce });
+  }, [at, width, reduce]);
   return (
-    <View style={{ flexGrow: 1, borderWidth: 1, borderColor: t.line, borderRadius: t.radius + 4, overflow: 'hidden' }}>
-      <ShareCard p={rich} label={card.title} />
-      <View style={{ padding: 16, gap: 12, borderTopWidth: 1, borderTopColor: t.line }}>
-        {children}
-        {open ? (
-          <>
-            {/* Keyed by its link, so a new date or milestone brings fresh post text. */}
-            <PostBox key={card.sharePath} hooks={card.hooks} url={`${API_URL}${card.sharePath}`} />
-            <Btn kind="outline" label="Close" onPress={() => setOpen(false)} />
-          </>
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <H>{card.name}</H>
-            <Btn kind="outline" label="Share" accessibilityLabel={`Share your ${card.name.toLowerCase()}`} onPress={() => setOpen(true)} />
+    <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ marginHorizontal: bleed ? -16 : 0, borderTopWidth: 1, borderBottomWidth: 1, borderColor: t.line }}>
+      <ScrollView ref={road} horizontal pagingEnabled showsHorizontalScrollIndicator={false} overScrollMode="never" onMomentumScrollEnd={e => width && onSwipe(Math.max(0, Math.min(garage.length - 1, Math.round(e.nativeEvent.contentOffset.x / width))))}>
+        {garage.map(({ kind, card, rich }, i) => (
+          <View key={kind} style={{ width }} importantForAccessibility={i === at ? 'auto' : 'no-hide-descendants'}>
+            {rich ? <ShareCard p={rich} label={card.title} /> : (
+              <View accessible accessibilityLabel={`${card.name} card, locked: ${card.lock}`} style={{ width: '100%', aspectRatio: 1200 / 630, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                <Lock size={34} color={t.muted} />
+                <Muted style={{ fontSize: 16 }}>{card.lock}</Muted>
+              </View>
+            )}
           </View>
-        )}
-      </View>
+        ))}
+      </ScrollView>
     </View>
   );
 }
 
-/** The post text: three hooks to switch between, editable, then out to X. */
-function PostBox({ hooks, url }: { hooks: string[]; url: string }) {
+/** The six cards as race plates, each in its card's own colour. The filled one is on show. */
+function Plates({ garage, kind, onPick }: { garage: Garage; kind: ShareKind; onPick: (k: ShareKind) => void }) {
   const t = useTheme();
-  // Each hook keeps its own edits, so switching never loses what was typed.
-  const [drafts, setDrafts] = useState(hooks);
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Card to share" style={{ gap: 10, paddingHorizontal: 5 }}>
+      {[garage.slice(0, 3), garage.slice(3)].map((row, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
+          {row.map(({ kind: k, card, rich }) => {
+            const on = k === kind;
+            const color = rich?.accent ?? t.line;
+            return (
+              <Pressable key={k} accessibilityRole="radio" accessibilityLabel={rich ? card.name : `${card.name}, locked`} accessibilityState={{ checked: on }} onPress={() => onPick(k)} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: on && !rich ? t.muted : color, backgroundColor: on && rich ? color : 'transparent', transform: [{ skewX: '-12deg' }] }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={{ color: !rich ? t.muted : on ? t.bg : t.text, fontFamily: t.bold, fontSize: 15, transform: [{ skewX: '12deg' }] }}>{card.name}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The one thing you can change about a card, beside its Share button. */
+function Setting({ icon: Icon, color, value, label, onPress }: { icon: SettingIcon; color: string; value: string; label: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} android_ripple={{ color: 'rgba(127,127,127,0.35)' }} style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line, borderRadius: t.pill, overflow: 'hidden' }}>
+      <Icon size={18} color={color} />
+      <Text maxFontSizeMultiplier={1.3} style={{ color: t.text, fontFamily: t.bold, fontSize: 15 }}>{value}</Text>
+    </Pressable>
+  );
+}
+
+/** The post text: three hooks to switch between, editable, then out to X. Each hook keeps its own edits. */
+function PostBox({ drafts, onDrafts, url }: { drafts: string[]; onDrafts: (d: string[]) => void; url: string }) {
+  const t = useTheme();
   const [picked, setPicked] = useState(0);
   const text = drafts[picked];
   // X counts every link as 23 characters, plus the space before it.
   const length = text.length + 24;
   return (
     <>
+      <TextInput accessibilityLabel="Post text" multiline value={text} onChangeText={v => onDrafts(drafts.map((d, i) => (i === picked ? v : d)))} selectionColor={t.accent} cursorColor={t.accent} style={{ minHeight: 150, textAlignVertical: 'top', borderWidth: 1, borderColor: t.line, borderRadius: t.radius, padding: 14, color: t.text, fontFamily: t.body, fontSize: 16, lineHeight: 23 }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <H>Post text</H>
-        <Btn kind="outline" label={`Another hook  ${picked + 1}/${drafts.length}`} onPress={() => setPicked((picked + 1) % drafts.length)} />
+        <Muted style={{ fontSize: 13 }}>{length > 280 ? `${length - 280} too long for X` : `${length}/280`}</Muted>
+        <Btn kind="outline" label={`Another text  ${picked + 1}/${drafts.length}`} onPress={() => setPicked((picked + 1) % drafts.length)} />
       </View>
-      <TextInput accessibilityLabel="Post text" multiline value={text} onChangeText={v => setDrafts(drafts.map((d, i) => (i === picked ? v : d)))} selectionColor={t.accent} cursorColor={t.accent} style={{ minHeight: 150, textAlignVertical: 'top', borderWidth: 1, borderColor: t.line, borderRadius: t.radius, padding: 14, color: t.text, fontFamily: t.body, fontSize: 16, lineHeight: 23 }} />
-      <Muted style={{ fontSize: 13 }}>{length > 280 ? `${length - 280} characters too long for X` : `${length}/280 with the link`}</Muted>
       <Btn label="Post on X" disabled={length > 280 || !text.trim()} onPress={() => Linking.openURL(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`)} />
       <Btn kind="outline" label="Share another way" onPress={() => Share.share({ message: `${text}\n${url}` })} />
     </>
-  );
-}
-
-/** Link or unlink a Telegram bot. Shared by both products. */
-export function TelegramCard({ product }: { product: 'x' | 'fit' }) {
-  const table = product === 'fit' ? 'fit_telegram_links' : 'telegram_links';
-  const { uid, data, reload } = useLoad(table, async id => ({ linked: Boolean(must(await supabase.from(table).select('user_id').eq('user_id', id).maybeSingle())) }));
-  const [note, setNote] = useState<Note>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function connect() {
-    setBusy(true);
-    setNote(null);
-    try {
-      const { url } = await linkTelegram(product);
-      if (url) await Linking.openURL(url);
-    } catch (e) {
-      setNote({ text: e instanceof Error && !/network/i.test(e.message) ? e.message : OFFLINE });
-    }
-    setBusy(false);
-  }
-  async function disconnect() {
-    const { error } = await supabase.from(table).delete().eq('user_id', uid);
-    setNote(error ? { text: OFFLINE } : { ok: true, text: 'Telegram is disconnected.' });
-    reload();
-  }
-
-  return (
-    <Card>
-      <H>Telegram</H>
-      <Muted>{data?.linked ? 'Linked. Send the bot your numbers to log them.' : 'Optional. Log by messaging a bot, and get a nudge on missed days.'}</Muted>
-      <Notice note={note} />
-      {data?.linked ? <Btn kind="outline" label="Disconnect Telegram" onPress={disconnect} /> : <Btn kind="outline" label="Link Telegram" onPress={connect} busy={busy} />}
-    </Card>
   );
 }

@@ -77,9 +77,14 @@ export async function report(kind: 'creator' | 'coach_reply', content: string, s
   return error ? "Couldn't send the report. Try again in a moment." : null;
 }
 
-/** Signs out on this phone and forgets everything saved for the account. */
-export async function signOut() {
-  const keys = await AsyncStorage.getAllKeys();
-  await AsyncStorage.multiRemove(keys.filter(k => k.startsWith('cache:')));
+/** A workout kept on the phone (src/workout.ts) that the server doesn't have yet. */
+const unsent = (json: string | null) => { try { return Boolean(JSON.parse(json ?? 'null')?.pending); } catch { return false; } };
+
+/** Signs out on this phone and forgets everything saved for the account. A workout that never reached the server waits for the next sign-in, unless `all`. */
+export async function signOut(all?: unknown) {
+  const kept: string[] = [];
+  const keys = (await AsyncStorage.getAllKeys()).filter(k => k.startsWith('cache:'));
+  if (all !== true) for (const k of keys.filter(x => x.includes(':workout:'))) if (unsent(await AsyncStorage.getItem(k))) kept.push(k);
+  await AsyncStorage.multiRemove(keys.filter(k => !kept.includes(k)));
   await supabase.auth.signOut({ scope: 'local' });
 }

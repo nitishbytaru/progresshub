@@ -1,69 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Pressable, Text, TextInput, View } from 'react-native';
+import { Animated, PanResponder, Pressable, Text, TextInput, View } from 'react-native';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
-import type { Mood, WeightVerdict } from '../../src/lib/fit-mascot';
+import type { WeightVerdict } from '../../src/lib/fit-mascot';
 import type { Unit } from '../../src/lib/fit-units';
-import { Dumbo } from './dumbo';
 import { Big, Stamp, Tap, toneColor, type GoalDir } from './fit-kit';
-import { Minus, Moon, Plus } from './icons';
+import { ArrowLeftRight, Minus, Moon, Plus } from './icons';
 import { useReduceMotion } from './motion';
 import { useTheme } from './theme';
-import { IconBtn } from './ui';
+import { IconBtn, Muted } from './ui';
 
-/** The steps along the top. Each bar fills with what has really been entered; the open one is outlined. */
-export function StepBar({ steps, at, onGo }: { steps: { name: string; fill: number }[]; at: number; onGo: (i: number) => void }) {
-  const t = useTheme();
+/** The step's question, with one quiet line under it. */
+export function Ask({ title, line }: { title: string; line?: string }) {
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16 }}>
-      {steps.map(({ name, fill }, i) => (
-        <Pressable key={name} accessibilityRole="tab" accessibilityLabel={`${name}, ${fill >= 1 ? 'done' : fill > 0 ? `${Math.round(fill * 100)}% done` : 'not filled in'}`} accessibilityState={{ selected: i === at }} onPress={() => onGo(i)} style={{ flex: 1, minHeight: 48, justifyContent: 'center', gap: 5 }}>
-          <View style={{ padding: 2, borderRadius: 8, borderWidth: 2, borderColor: i === at ? t.accent : 'transparent' }}>
-            <View style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: t.track }}><Fill to={Math.min(1, fill)} /></View>
-          </View>
-          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ color: i === at ? t.text : t.muted, fontFamily: t.bold, fontSize: 12, textAlign: 'center' }}>{name}</Text>
-        </Pressable>
-      ))}
+    <View style={{ gap: 4 }}>
+      <Stamp header size={34}>{title}</Stamp>
+      {line ? <View accessibilityLiveRegion="polite"><Muted>{line}</Muted></View> : null}
     </View>
   );
 }
 
-function Fill({ to }: { to: number }) {
-  const t = useTheme();
-  const reduce = useReduceMotion();
-  const [width, setWidth] = useState(0);
-  const [v] = useState(() => new Animated.Value(to));
-  useEffect(() => {
-    const run = Animated.timing(v, { toValue: to, duration: reduce ? 0 : 420, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: true });
-    run.start();
-    return () => run.stop();
-  }, [to, reduce, v]);
-  return (
-    <View style={{ height: 8 }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
-      <Animated.View style={{ width, height: 8, borderRadius: 4, backgroundColor: t.accent, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-width - 1, 0] }) }] }} />
-    </View>
-  );
-}
-
-/** Dumbo and what he says. Large while a question is asked, beside the table once there are sets to fill in. */
-export function DumboSays({ mood, tint, text, small }: { mood: Mood; tint?: string; text: string; small: boolean }) {
-  const t = useTheme();
-  return (
-    <View style={{ flexDirection: small ? 'row' : 'column', alignItems: 'center', gap: small ? 14 : 8, paddingHorizontal: 16, paddingTop: small ? 6 : 10 }}>
-      <Dumbo key={small ? 's' : 'l'} mood={mood} tint={tint} size={small ? 84 : 164} />
-      <View accessibilityLiveRegion="polite" style={{ minHeight: 44, justifyContent: 'center', flexShrink: 1 }}>
-        <View style={{ borderWidth: 1, borderColor: t.line, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 9 }}>
-          <Text maxFontSizeMultiplier={1.3} style={{ color: t.text, fontFamily: t.bold, fontSize: small ? 14 : 16, lineHeight: small ? 19 : 22, textAlign: small ? 'left' : 'center' }}>{text}</Text>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-/** Gym or rest: two big plates. Picking one moves on by itself. */
+/** Gym or rest: two big buttons that fill the page, easy to hit mid-workout. Picking one moves on by itself. */
 export function GymStep({ gym, gymDay, onPick }: { gym: boolean | null; gymDay: number; onPick: (g: boolean) => void }) {
   const t = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Gym or rest day" style={{ flexDirection: 'row', gap: 12 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Gym or rest day" style={{ flexGrow: 1, gap: 12 }}>
       {[
         { v: true, label: 'Gym', sub: `Gym day ${gymDay}` },
         { v: false, label: 'Rest', sub: 'No gym today' },
@@ -71,18 +31,18 @@ export function GymStep({ gym, gymDay, onPick }: { gym: boolean | null; gymDay: 
         const on = gym === v;
         const ink = on ? t.accentInk : t.text;
         return (
-          <Tap key={label} on={on} label={`${label}. ${sub}`} onPress={() => onPick(v)} style={{ flex: 1, height: 156 }}>
-            <View style={{ flex: 1, justifyContent: 'space-between', padding: 16, borderRadius: 24, borderWidth: 1, borderColor: on ? t.accent : t.line, backgroundColor: on ? t.accent : 'transparent' }}>
+          <Tap key={label} on={on} label={`${label}. ${sub}`} onPress={() => onPick(v)} style={{ flexGrow: 1, flexBasis: 170, maxHeight: 340 }}>
+            <View style={{ flex: 1, justifyContent: 'space-between', padding: 20, borderRadius: 24, borderWidth: 1, borderColor: on ? t.accent : t.line, backgroundColor: on ? t.accent : 'transparent' }}>
               {v ? (
-                <Svg width={36} height={36} viewBox="0 0 32 32">
+                <Svg width={76} height={76} viewBox="0 0 32 32">
                   {[6, 13, 20].map((x, i) => <Rect key={x} x={x} y={4 + i * 2} width={5} height={24 - i * 4} rx={1.5} fill={ink} opacity={1 - i * 0.25} />)}
                   <Rect x={2} y={15} width={28} height={2} rx={1} fill={ink} />
                 </Svg>
               ) : (
-                <Moon size={34} color={ink} />
+                <Moon size={68} color={ink} />
               )}
               <View style={{ gap: 2 }}>
-                <Stamp size={30} color={ink}>{label}</Stamp>
+                <Stamp size={56} color={ink}>{label}</Stamp>
                 <Text maxFontSizeMultiplier={1.2} style={{ color: on ? ink : t.muted, fontFamily: t.body, fontSize: 14 }}>{sub}</Text>
               </View>
             </View>
@@ -181,6 +141,7 @@ export function ScaleStep({ text, value, unit, min, max, revealed, verdict, delt
     run.start();
     return () => run.stop();
   }, [revealed, reduce, verdict, bounce]);
+  const other: Unit = unit === 'kg' ? 'lb' : 'kg';
   const good = verdict === 'toward';
   const move = (d: number) => onValue(Math.min(max, Math.max(min, Math.round(value * 10 + d) / 10)));
   return (
@@ -201,13 +162,10 @@ export function ScaleStep({ text, value, unit, min, max, revealed, verdict, delt
           onChangeText={v => onText(v.replace(/[^\d.,]/g, '').slice(0, 6))}
           style={{ minWidth: 190, padding: 0, textAlign: 'center', color: t.text, fontFamily: t.num, fontSize: 88, includeFontPadding: false, fontVariant: ['tabular-nums'] }}
         />
-        <View accessibilityRole="radiogroup" accessibilityLabel="Weight unit" style={{ overflow: 'hidden', borderRadius: 12, borderWidth: 1, borderColor: t.line }}>
-          {(['kg', 'lb'] as const).map(u => (
-            <Pressable key={u} accessibilityRole="radio" accessibilityState={{ checked: unit === u }} accessibilityLabel={u} onPress={() => onUnit(u)} style={{ width: 52, height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: unit === u ? t.accent : 'transparent' }}>
-              <Text maxFontSizeMultiplier={1.2} style={{ color: unit === u ? t.accentInk : t.muted, fontFamily: t.bold, fontSize: 14 }}>{u}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Unit: ${unit}. Change to ${other}`} onPress={() => onUnit(other)} android_ripple={{ color: t.soft }} style={{ minWidth: 72, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 24, borderWidth: 1, borderColor: t.line, overflow: 'hidden' }}>
+          <Text maxFontSizeMultiplier={1.2} style={{ color: t.text, fontFamily: t.bold, fontSize: 16 }}>{unit}</Text>
+          <ArrowLeftRight size={14} color={t.muted} />
+        </Pressable>
       </Animated.View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'stretch' }}>
         <IconBtn label={`0.1 ${unit} less`} onPress={() => move(-1)}><Minus size={22} color={t.text} /></IconBtn>

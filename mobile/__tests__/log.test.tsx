@@ -24,6 +24,13 @@ const press = async (label: string | RegExp) => {
   await act(async () => { hit[0].props.onPress(); });
   await settle();
 };
+/** Presses the button that shows this text. */
+const tap = async (text: string) => {
+  const hits = app.root.findAll(n => typeof n.props.onPress === 'function' && n.findAllByType(Text).some(x => x.props.children === text));
+  if (!hits.length) throw new Error(`No "${text}"`);
+  await act(async () => { hits[hits.length - 1].props.onPress(); });
+  await settle();
+};
 const input = (label: RegExp) => app.root.findAllByType(TextInput).find(n => label.test(String(n.props.accessibilityLabel)))!;
 const type = (label: RegExp, text: string) => act(async () => { input(label).props.onChangeText(text); });
 const says = (text: string | RegExp) => app.root.findAllByType(Text).some(n => { const s = [n.props.children].flat().join(''); return typeof text === 'string' ? s === text : text.test(s); });
@@ -46,44 +53,149 @@ test('X: the gain shows while typing, a lower total is refused, and saving store
   expect(app.root.findAll(n => /^Today is logged/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
 });
 
-test('Fit: gym, weight, muscles and ticked sets are saved; unticked sets are not', async () => {
+const clear = async () => {
+  await supabase.from('weight_logs').delete().eq('day', today);
+  await supabase.from('workout_sets').delete().eq('day', today);
+};
+const inGym = async (muscle: string) => {
+  await clear();
   await open('Fit');
   await press("Log today's weight and training");
   await press(/^Gym\. Gym day/);
-  await settle(700);
+  await press(muscle);
+  await press('Start with these muscles');
+};
+/** Today's sets as the server has them: "set number: kg×reps". */
+const stored = async () => {
+  await settle();
+  return ((await supabase.from('workout_sets').select('*').eq('day', today)).data as any[]).sort((a, b) => a.set_no - b.set_no || b.weight_kg - a.weight_kg).map(r => `${r.set_no}: ${r.weight_kg}×${r.reps}`);
+};
+const dayRow = async () => (await supabase.from('weight_logs').select('*').eq('day', today).maybeSingle()).data;
+
+test('Fit: a set that falls short goes on with less weight, and stays one set', async () => {
+  await inGym('Chest');
+  await press(/^Bench press/i);
+  await type(/^Weight in/, '5');
+  await press('Log set 1');
+  await type(/^Reps/, '10');
+  await press('Log set 2');
+  await tap('Finish 2 reps lighter');
+  await press('Log lighter reps');
+  expect(app.root.findAll(n => /set 2: 5×10 \+ 2.5×2/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
+  await press('Log set 3');
+  expect(says(/^Finish \d/)).toBe(false);
+  await press('Next exercise');
+  expect(await stored()).toEqual(['1: 5×12', '2: 5×10', '2: 2.5×2', '3: 2.5×12']);
+  // Nobody weighed in: the last weight is carried, and the badge still asks.
+  expect(await dayRow()).toMatchObject({ gym: true, muscles: ['chest'] });
+  await press('Weigh in. Not done yet');
   await type(/^Body weight in/, '75.4');
   await press('Weigh in');
-  await press('Next: muscles');
-  await press('Chest');
-  await press('Next: sets');
-  await press(/^Repeat Chest/);
-  await press(/Bench press, set 1 done/i);
-  await press('Save 1 set');
   await settle();
+  expect((await dayRow()).kg).toBe(75.4);
+  await press('Finish workout');
   expect(says('Bar loaded')).toBe(true);
-  const log = (await supabase.from('weight_logs').select('*').eq('day', today).maybeSingle()).data;
-  expect(log).toMatchObject({ kg: 75.4, gym: true });
-  expect(log.muscles).toContain('chest');
-  expect((await supabase.from('workout_sets').select('*').eq('day', today)).data).toHaveLength(1);
+  expect(app.root.findAll(n => n.props.children === 'Body weight').length).toBeGreaterThan(0);
+  expect(await stored()).toHaveLength(4);
+  await press('Done');
+  expect(app.root.findAll(n => /^Today is logged/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
 });
 
-test('Fit: a rest day needs only a weight, and what was typed survives closing the window', async () => {
-  await supabase.from('weight_logs').delete().eq('day', today);
+test('Fit: the exercise is still there after the app was closed, and a set can be put right or removed', async () => {
+  await inGym('Chest');
+  await press(/^Bench press/i);
+  await type(/^Weight in/, '20');
+  await press('Log set 1');
+  await press('Log set 2');
+  await act(async () => app.unmount());
+  await act(async () => { app = ReactTestRenderer.create(<App />); });
+  await settle();
+  await press('Back to your workout');
+  await press('Log set 3');
+  await press(/set 2: 20×12/);
+  await type(/^Part 1: reps/, '9');
+  await press('Save');
+  await press(/set 1: 20×12/);
+  await press('Remove set');
+  await press('Next exercise');
+  expect(await stored()).toEqual(['1: 20×9', '2: 20×12']);
+  await press(/^Bench press.*Open it$/i);
+  await type(/^Reps/, '4');
+  await press('Next exercise');
+  expect(says('Not logged yet')).toBe(true);
+  await press('Log it');
+  expect(await stored()).toEqual(['1: 20×9', '2: 20×12', '3: 20×4']);
+});
+
+test('Fit: push-ups need no weight but can take one, and a long plank is one hold', async () => {
+  await inGym('Abs');
+  await tap('All exercises');
+  await type(/^Search exercises/, 'push-up');
+  await press(/^Push-up/i);
+  await press('Log set 1');
+  await tap('Add weight');
+  await type(/^Added weight/, '10');
+  await press('Log set 2');
+  await press('Next exercise');
+  expect(await stored()).toEqual(['1: 0×12', '2: 10×12']);
   await supabase.from('workout_sets').delete().eq('day', today);
+  await tap('All exercises');
+  await type(/^Search exercises/, 'plank');
+  await press(/^Plank/);
+  await tap('Type it in');
+  await type(/^Seconds/, '130');
+  await press('Log set 1');
+  await press('Next exercise');
+  expect(((await supabase.from('workout_sets').select('*').eq('day', today)).data as any[]).filter(r => r.exercise_key === 'plank').map(r => [r.set_no, r.reps])).toEqual([[1, 100], [1, 30]]);
+});
+
+test('Fit: the plank timer logs the hold by itself', async () => {
+  await inGym('Abs');
+  await AsyncStorage.setItem('fit-hold', '1');
+  await act(async () => app.unmount());
+  await act(async () => { app = ReactTestRenderer.create(<App />); });
+  await settle();
+  await press('Back to your workout');
+  await tap('All exercises');
+  await type(/^Search exercises/, 'plank');
+  await press(/^Plank/);
+  await press('Start the timer');
+  await settle(4400);
+  expect(says('Logged')).toBe(true);
+  await press('Done');
+  await press('Next exercise');
+  expect(await stored()).toEqual(['1: 0×1']);
+}, 15000);
+
+test('Fit: a rest day is one tap', async () => {
+  await clear();
   await open('Fit');
   await press("Log today's weight and training");
   await press(/^Rest\./);
-  await settle(700);
-  await type(/^Body weight in/, '75.9');
   await settle();
-  await press('Close');
-  await press("Log today's weight and training");
-  await press(/^Weight,/);
-  expect(input(/^Body weight in/).props.value).toBe('75.9');
-  await press('Weigh in');
-  await press('Save rest day');
-  await settle();
-  expect((await supabase.from('weight_logs').select('*').eq('day', today).maybeSingle()).data).toMatchObject({ kg: 75.9, gym: false, muscles: [] });
+  expect(await dayRow()).toMatchObject({ gym: false, muscles: [] });
+  expect(app.root.findAll(n => /^Today is logged/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
+});
+
+test('Fit: with no signal nothing is lost, and it is sent when the signal is back', async () => {
+  await inGym('Chest');
+  await press(/^Bench press/i);
+  await type(/^Weight in/, '20');
+  const from = supabase.from;
+  supabase.from = () => { throw new Error('offline'); };
+  try {
+    await press('Log set 1');
+    await press('Next exercise');
+    expect(says('No signal. Kept on this phone.')).toBe(true);
+    await press('Finish workout');
+    expect(says('No signal. Kept on this phone.')).toBe(true);
+  } finally {
+    supabase.from = from;
+  }
+  expect(await stored()).toEqual([]);
+  await press('Done');
+  await settle(200);
+  expect(await stored()).toEqual(['1: 20×12']);
 });
 
 test('every tab and account screen opens', async () => {
