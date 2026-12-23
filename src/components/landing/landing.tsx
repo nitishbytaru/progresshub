@@ -19,7 +19,7 @@ import { GOAL } from "@/lib/progress";
 
 const SHARE_TITLE = "progresshub: race other X creators to 500K impressions";
 const SHARE_DESCRIPTION = "Log your X impressions once a day, see your pace and estimated 500K date, and race every other creator to the same finish line.";
-const SHARE_IMAGE = { url: "/landing/lap-og.png", width: 1200, height: 630, alt: "progresshub: One finish line. 500K." };
+const SHARE_IMAGE = { url: "/landing/how-far-og.png", width: 1200, height: 630, alt: "How far are you from 500K impressions on X? A race car nears the finish line." };
 
 export const landingMetadata: Metadata = {
   title: { absolute: SHARE_TITLE },
