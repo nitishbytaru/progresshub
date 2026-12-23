@@ -9,7 +9,8 @@ import { fmtWeight, muscleLabel, type Muscle, type Unit } from '../../../src/lib
 import { localToday, must, useLoad } from '../data';
 import { Dumbo } from '../dumbo';
 import { loadFitProfile, loadWeights, useUnit } from '../fit-data';
-import { NextCard, OnlyMuscle, StreakCard, WeightCard, rankMuscles } from '../fit-home-cards';
+import { NextCard, OnlyMuscle, WeightCard, rankMuscles } from '../fit-home-cards';
+import { StreakCard } from '../streak-card';
 import { Big, PLATE, Slab, Stamp, WeekBarbell, type BarbellDay } from '../fit-kit';
 import { supabase } from '../supabase';
 import { useTheme } from '../theme';
@@ -146,7 +147,7 @@ export function FitHomeScreen() {
         <>
           <NextCard muscles={s.muscles} session={session} onPick={setHighlight} />
           <WeightCard s={s} today={today} unit={unit} goal={data.profile?.goal ?? null} targetKg={data.profile?.target_kg ?? null} onEdit={open} />
-          <StreakCard s={streakStats(logs, today)} today={today} />
+          <StreakCard s={streakStats(logs, today)} logs={logs} today={today} onDay={open} />
         </>
       </Cols>
     </Screen>

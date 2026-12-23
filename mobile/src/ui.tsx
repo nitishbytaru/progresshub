@@ -150,9 +150,9 @@ export function Btn({ label, accessibilityLabel, onPress, busy, disabled, kind =
 }
 
 /** 48dp icon-only button. */
-export function IconBtn({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
+export function IconBtn({ label, onPress, children, disabled }: { label: string; onPress: () => void; children: ReactNode; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} android_ripple={{ color: 'rgba(127,127,127,0.35)', borderless: true, radius: 22 }} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} android_ripple={{ color: 'rgba(127,127,127,0.35)', borderless: true, radius: 22 }} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
       {children}
     </Pressable>
   );

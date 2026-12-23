@@ -66,6 +66,19 @@ test('picking a muscle in the window lights it on the bar, and there is a way ba
   await p.close();
 });
 
+test('the streak window shows a month of plates, turns to another month and opens a day', async () => {
+  const p = await show([log('2026-12-22', 80, ['legs']), log('2026-12-15', 80, ['back', 'biceps']), log('2026-11-10', 82, ['chest'])]);
+  await p.press(/^Gym streak: 2 weeks\. Since Dec 14\. This week done/);
+  expect(p.labels()).toEqual(expect.arrayContaining(['December: 2 gym days', 'Dec 15: Back + Biceps', 'Dec 16: not logged', 'Dec 31: coming up', 'This year: 3 days']));
+  await p.press(/^November: 1 gym day$/);
+  expect(p.has(/^Nov 10: Chest$/)).toBe(true);
+  await p.press(/^Later month$/);
+  await p.press(/^Dec 15:/);
+  expect(mockNavigate).toHaveBeenLastCalledWith('LogDay', { day: '2026-12-15' });
+  expect(p.windows()).toBe(0);
+  await p.close();
+});
+
 test('the longest wait comes first, and Dumbo does not repeat the title or the card', () => {
   const every = (day: string, ...m: FitLog['muscles']) => log(day, 80, m);
   const s = analyze([every('2026-12-22', 'legs', 'abs', 'arms', 'triceps'), every('2026-12-15', 'back', 'biceps', 'shoulders'), every('2026-12-01', 'back'), every('2026-12-09', 'chest')], TODAY);

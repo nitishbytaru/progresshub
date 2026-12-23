@@ -87,8 +87,8 @@ export type GoalDir = -1 | 0 | 1;
 export const goalDir = (goal: string | null | undefined): GoalDir => (goal === 'lose' ? -1 : goal === 'gain' ? 1 : 0);
 export const toneColor = (d: number, dir: GoalDir) => (Math.abs(d) < 0.05 ? STEEL : !dir ? (d < 0 ? VIZ.down : VIZ.up) : Math.sign(d) === dir ? VIZ.good : VIZ.bad);
 
-/** A plate face on, cut into one slice per muscle. `ring`: only the rim, for a session still to do. */
-export function Slices({ muscles, size, ring }: { muscles: Muscle[]; size: number; ring?: boolean }) {
+/** A plate face on, cut into one slice per muscle. `ring`: only the rim, for a session still to do. `hole`: its radius out of 10, wider when a date sits in it. */
+export function Slices({ muscles, size, ring, hole = 3 }: { muscles: Muscle[]; size: number; ring?: boolean; hole?: number }) {
   const t = useTheme();
   const cs = muscles.length ? muscles.map(m => PLATE[m].fill) : [STEEL];
   const at = (a: number) => `${(10 + 10 * Math.sin(a)).toFixed(2)} ${(10 - 10 * Math.cos(a)).toFixed(2)}`;
@@ -96,7 +96,7 @@ export function Slices({ muscles, size, ring }: { muscles: Muscle[]; size: numbe
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20">
       {cs.length === 1 ? <Circle cx={10} cy={10} r={10} fill={cs[0]} /> : cs.map((c, i) => <Path key={c} fill={c} d={`M10 10L${at(i * step)}A10 10 0 ${step > Math.PI ? 1 : 0} 1 ${at((i + 1) * step)}Z`} />)}
-      <Circle cx={10} cy={10} r={ring ? 7 : 3} fill={t.bg} />
+      <Circle cx={10} cy={10} r={ring ? 7 : hole} fill={t.bg} />
     </Svg>
   );
 }

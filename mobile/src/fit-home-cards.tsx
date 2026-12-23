@@ -1,16 +1,15 @@
-import React, { useState, type ReactNode } from 'react';
-import { Animated, Pressable, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
-import type { StreakStats } from '../../src/lib/fit-insights';
 import { addDays, daysBetween, type FitStats } from '../../src/lib/fit-stats';
 import { fmtWeight, fromKg, muscleLabel, overlaps, type Muscle, type Unit } from '../../src/lib/fit-units';
 import { fmtDateShort } from '../../src/lib/format';
-import { Big, PLATE, SectionHead, Slices, Stamp, goalDir, toneColor, useClank, type GoalDir } from './fit-kit';
+import { Big, PLATE, SectionHead, Slices, Stamp, goalDir, toneColor, type GoalDir } from './fit-kit';
 import { Pencil } from './icons';
 import { STEEL, useTheme } from './theme';
 import { Bar, More, Muted, Rule, Scrub, Sheet, Stat, TapCard } from './ui';
 
-/** Home's three calm cards. Each shows one fact as a piece of gym kit; a tap opens the rest. */
+/** Home's calm cards (the streak has its own file). Each shows one fact as a piece of gym kit; a tap opens the rest. */
 
 type Split = FitStats['muscles'];
 const wait = (m: Split[number]) => m.daysAgo ?? 9999;
@@ -29,6 +28,8 @@ export function rankMuscles(muscles: Split): { next: Muscle | null; ranked: Spli
 const plural = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}`;
 const agoText = (n: number | null) => (n === null ? 'Never trained' : n === 0 ? 'Trained today' : n === 1 ? 'Trained yesterday' : `${n} days ago`);
 
+const sinceText = (n: number | null) => (n === null ? 'Never' : n === 0 ? 'Today' : n === 1 ? 'Yesterday' : `${n} days ago`);
+
 /** A plate seen from the front: its steel hole, or a number stamped in the middle. No days yet: only the rim. */
 function Face({ muscle, size, count }: { muscle: Muscle | null; size: number; count?: number }) {
   const t = useTheme();
@@ -46,27 +47,9 @@ function Face({ muscle, size, count }: { muscle: Muscle | null; size: number; co
   );
 }
 
-const RACK = 52;
-function Side({ height, width, color, hollow, delay }: { height: number; width: number; color: string; hollow?: boolean; delay: number }) {
-  const t = useTheme();
-  const x = useClank(0, 120, delay);
-  return <Animated.View style={{ flexShrink: 1, width, height, borderRadius: 4, borderWidth: 2, borderColor: hollow ? color : 'rgba(0,0,0,0.25)', backgroundColor: hollow ? t.bg : color, transform: [{ translateX: x }] }} />;
-}
-
-/** One sleeve of a bar, from its collar outwards. */
-function Sleeve({ children, height = RACK }: { children: ReactNode; height?: number }) {
-  return (
-    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ height, flexDirection: 'row', alignItems: 'center', gap: 2, overflow: 'hidden' }}>
-      <View style={{ position: 'absolute', left: 0, right: 0, height: 8, borderRadius: 4, backgroundColor: STEEL }} />
-      <View style={{ width: 7, height: height * 0.62, borderRadius: 2, marginLeft: 12, backgroundColor: STEEL }} />
-      {children}
-    </View>
-  );
-}
-
 /** The next session in Coach's week that isn't done yet. */
 export type Session = { muscles: Muscle[]; when: string };
-/** What to train next (Coach's session if there is a plan), over the last 30 days racked biggest first: a level row is a balanced split. */
+/** What to train next (Coach's session if there is a plan) and how long it has rested. Every muscle's 30 days are behind the tap. */
 export function NextCard({ muscles, session, onPick }: { muscles: Split; session: Session | null; onPick: (m: Muscle) => void }) {
   const [open, setOpen] = useState(false);
   const t = useTheme();
@@ -74,30 +57,38 @@ export function NextCard({ muscles, session, onPick }: { muscles: Split; session
   const nextUp = session?.muscles ?? (split.next ? [split.next] : []);
   const ranked = [...split.ranked].sort((a, b) => Number(nextUp.includes(b.muscle)) - Number(nextUp.includes(a.muscle)));
   const next = nextUp.length > 0 && ranked[0];
-  const most = Math.max(1, ...muscles.map(m => m.count30));
-  const racked = [...muscles].sort((a, b) => b.count30 - a.count30);
+  const why = muscles.filter(m => nextUp.includes(m.muscle));
   const name = nextUp.length ? nextUp.map(muscleLabel).join(' + ') : 'Your pick';
-  const ago = session ? session.when : next ? agoText(next.daysAgo) : 'No muscles logged yet';
+  const line = session ? session.when : next ? 'Rested the longest' : 'No muscles logged yet';
+  const spoken = why.map(m => `${muscleLabel(m.muscle)}: ${agoText(m.daysAgo).toLowerCase()}`).join(', ');
   return (
     <>
-      <TapCard label={`Train next: ${name}. ${ago}. Show all muscles`} onPress={() => setOpen(true)} style={{ flexGrow: 1, gap: 16 }}>
+      <TapCard label={`Train next: ${name}. ${line}. ${spoken ? `${spoken}. ` : ''}Show all muscles`} onPress={() => setOpen(true)} style={{ flexGrow: 1, gap: 16 }}>
         <SectionHead title="Train next"><More /></SectionHead>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           {nextUp.length > 1 ? <Slices muscles={nextUp} size={76} /> : <Face muscle={nextUp[0] ?? null} size={76} />}
           <View style={{ flex: 1 }}>
             <Stamp size={nextUp.length > 1 ? 34 : 50} lines={2}>{name}</Stamp>
-            <Muted lines={1}>{ago}</Muted>
+            <Muted lines={1}>{line}</Muted>
           </View>
         </View>
-        <Sleeve>
-          {racked.map((m, i) => <Side key={m.muscle} width={26} height={m.count30 ? 16 + (m.count30 / most) * (RACK - 16) : 16} color={PLATE[m.muscle].fill} hollow={!m.count30} delay={i * 40} />)}
-        </Sleeve>
+        {/* Why this one: how long it has rested. */}
+        {why.length ? (
+          <View style={{ borderTopWidth: 1, borderColor: t.line, paddingTop: 12, gap: 8 }}>
+            {why.map(m => (
+              <View key={m.muscle} style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+                <View style={{ flexGrow: 1, flexShrink: 1 }}><Muted lines={1}>{why.length > 1 ? muscleLabel(m.muscle) : 'Last trained'}</Muted></View>
+                <Big size={22}>{sinceText(m.daysAgo)}</Big>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </TapCard>
       {open ? (
         <Sheet title="Muscles" onClose={() => setOpen(false)}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Muted style={{ fontSize: 13 }}>Days in 30</Muted>
-            <Muted style={{ fontSize: 13 }}>Days since</Muted>
+            <Muted style={{ fontSize: 13 }}>Times in 30 days</Muted>
+            <Muted style={{ fontSize: 13 }}>Last trained</Muted>
           </View>
           <View style={{ marginVertical: -8 }}>
             {ranked.map((m, i) => {
@@ -116,7 +107,7 @@ export function NextCard({ muscles, session, onPick }: { muscles: Split; session
                   <Face muscle={m.muscle} size={40} count={m.count30} />
                   <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ flexShrink: 1, color: t.text, fontFamily: t.bold, fontSize: 16 }}>{muscleLabel(m.muscle)}</Text>
                   {isNext ? <View style={{ borderRadius: 10, paddingHorizontal: 9, backgroundColor: t.accent }}><Text maxFontSizeMultiplier={1.2} style={{ color: t.accentInk, fontFamily: t.bold, fontSize: 12, lineHeight: 20 }}>next</Text></View> : null}
-                  <View style={{ flex: 1, minWidth: 56, alignItems: 'flex-end' }}><Big size={24} color={isNext ? t.text : t.muted}>{m.daysAgo === null ? 'never' : m.daysAgo || 'today'}</Big></View>
+                  <View style={{ flex: 1, minWidth: 56, alignItems: 'flex-end' }}><Big size={20} color={isNext ? t.text : t.muted}>{sinceText(m.daysAgo)}</Big></View>
                 </Pressable>
               );
             })}
@@ -254,66 +245,6 @@ function WeightSheet({ s, today, unit, goal, targetKg, onEdit, points, onClose }
         </>
       )}
     </Sheet>
-  );
-}
-
-const MAX_WEEKS = 12;
-/** Chalk plates, one per week in the streak. This week's is dashed until you train. */
-function WeekPlates({ s, height }: { s: StreakStats; height: number }) {
-  const t = useTheme();
-  return (
-    <Sleeve height={height}>
-      {Array.from({ length: Math.min(s.weekStreak, MAX_WEEKS) }, (_, i) => <Side key={i} width={12} height={height} color={t.accent} delay={i * 30} />)}
-      {s.thisWeek ? null : <Side width={12} height={height} color={t.accent} hollow delay={0} />}
-    </Sleeve>
-  );
-}
-
-/** The gym streak in weeks. The counts and the other streak open behind it. All chalk, because colour means a muscle. */
-export function StreakCard({ s, today }: { s: StreakStats; today: string }) {
-  const t = useTheme();
-  const [open, setOpen] = useState(false);
-  const n = s.weekStreak;
-  const risk = !s.thisWeek && n > 0;
-  const maxMonth = Math.max(1, ...s.perMonth.map(v => v ?? 0));
-  const strip = (days: { day: string; on: boolean; future?: boolean }[]) => (
-    <View style={{ flexDirection: 'row', gap: 2 }}>
-      {days.map(d => <View key={d.day} style={{ flex: 1, height: 14, borderRadius: 2, borderWidth: d.day === today && !d.on ? 1 : 0, borderColor: t.accent, backgroundColor: d.on ? t.accent : d.future ? t.line : t.track }} />)}
-    </View>
-  );
-  return (
-    <>
-      <TapCard label={`Gym streak: ${plural(n, 'week')}${risk ? '. Train this week to keep it' : ''}. Show all streaks`} onPress={() => setOpen(true)} style={{ flexGrow: 1 }}>
-        <SectionHead title="Gym streak"><More /></SectionHead>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <View style={{ minWidth: 96, maxWidth: '45%' }}>
-            <Big size={50} unit={n === 1 ? 'week' : 'weeks'}>{n}</Big>
-            {risk ? <Muted lines={1}>Train to keep it</Muted> : null}
-          </View>
-          <View style={{ flex: 1 }}><WeekPlates s={s} height={RACK} /></View>
-        </View>
-      </TapCard>
-      {open ? (
-        <Sheet title="Gym days" onClose={() => setOpen(false)}>
-          <Stat label="Gym streak" value={plural(n, 'week')} main><WeekPlates s={s} height={36} /></Stat>
-          <Rule />
-          <Stat label="This month" value={plural(s.month, 'day')}>{strip(s.monthDays.map(d => ({ day: d.day, on: d.gym, future: d.future })))}</Stat>
-          <Rule />
-          <Stat label="This year" value={plural(s.year, 'day')}>
-            <View style={{ flexDirection: 'row', gap: 4 }}>
-              {s.perMonth.map((v, m) => (
-                <View key={m} style={{ flex: 1, gap: 4 }}>
-                  <View style={{ height: 40, justifyContent: 'flex-end' }}><View style={{ height: Math.max(3, ((v ?? 0) / maxMonth) * 40), borderRadius: 2, backgroundColor: v === null ? t.line : !v ? t.track : m === s.monthIndex ? t.accent : STEEL }} /></View>
-                  <Text allowFontScaling={false} style={{ color: m === s.monthIndex ? t.text : t.muted, fontFamily: t.body, fontSize: 11, textAlign: 'center' }}>{'JFMAMJJASOND'[m]}</Text>
-                </View>
-              ))}
-            </View>
-          </Stat>
-          <Rule />
-          <Stat label="Logged in a row" value={plural(s.dayStreak, 'day')}>{strip(s.last14.map(d => ({ day: d.day, on: d.logged })))}</Stat>
-        </Sheet>
-      ) : null}
-    </>
   );
 }
 
