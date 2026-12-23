@@ -1,6 +1,6 @@
 # Releasing progresshub on Google Play
 
-**Status on 2026-12-21: the app changes, store pictures and `.aab` are done.** Nothing has been uploaded to Play yet. Work through the lists below in order.
+**Status on 2026-12-23: the app changed a lot after the store pictures and `.aab` of December 21, so both must be made again.** Nothing has been uploaded to Play yet. Work through the lists below in order.
 
 ## Done
 
@@ -22,15 +22,16 @@
     - [x] Fit: pure black, logging in four steps with Dumbo and the moving scale, Repeat, the set table, Abs and Arms, no weight trend card on Home, the new Me page
     - [x] X: daily progress as a window from a button, the analytics, leaderboard and profile redesigns, the tutorial, the new progress share card
     - [x] Check links to the X site: its main address is the landing page now, and the app is at `/analytics`
-- [ ] Merge the `android-app` branch into `main`. That deploys the website. Merged 2026-12-21 (`afa369d`); the new chooser page came after that and is not live yet.
+- [x] Merge the `android-app` branch into `main`. That deploys the website. Last merged 2026-12-23, with the new chooser page.
+- [x] App round of 2026-12-23: live workout logging, calmer screens, streak chain, gym days calendar, plain labels, no mascot
 - [ ] Back up the upload key somewhere off the laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it, but the domain has no MX records (checked 2026-12-21), so mail sent there bounces.
 - [ ] Remove `progresshub://auth` from Supabase → Authentication → Redirect URLs if it was added. The app no longer uses it.
 - [ ] Check on a phone: TalkBack, offline use, and the coffee button on the website's Connect page
 - [x] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
 - [x] Banner redrawn to match the start screen (`store/feature-1024x500.png`)
-- [x] Eight screenshots retaken 2026-12-21. To redo them: a `SAMPLE_DATA=1` build, with `applicationIdSuffix '.sample'` so it installs beside the real app and nobody is signed out. Play allows at most a 2:1 shape.
-- [x] Build again (see Build). Built 2026-12-21 16:01 with the new start screen, creator pages and small log button: signed with the upload key, no sample data. Build again if anything under `mobile/` or `src/lib` changes.
+- [ ] Retake the screenshots in `store/screenshots/`: the ones from 2026-12-21 show the old Fit screens, Dumbo and the old Ranks badge. How: a `SAMPLE_DATA=1` build, with `applicationIdSuffix '.sample'` so it installs beside the real app and nobody is signed out. Play allows at most a 2:1 shape.
+- [ ] Build the `.aab` again (see Build). The last one is from 2026-12-21 and is out of date. Build again whenever anything under `mobile/` or `src/lib` changes.
 
 ## 2. Publishing
 

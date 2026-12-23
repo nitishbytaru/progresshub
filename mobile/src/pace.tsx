@@ -71,11 +71,13 @@ export function PaceDials({ rows }: { rows: DayRow[] }) {
             accessibilityLabel={`${label}: ${fmtSigned(pace)} a day, ${eta ? `500K around ${fmtDate(eta.etaDate)}` : 'no estimate yet'}. Show details`}
             onPress={() => setOpen(value)}
             android_ripple={{ color: 'rgba(127,127,127,0.35)' }}
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64, paddingHorizontal: 8, paddingVertical: 6, borderWidth: 1, borderColor: t.line, borderRadius: t.radius, overflow: 'hidden' }}>
-            <Dial small perDay={pace} best={best} color={COLOR[value]} />
-            <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={{ color: t.text, fontFamily: t.num, fontSize: 26, lineHeight: 30, includeFontPadding: false, textTransform: 'uppercase' }}>{eta ? fmtSoon(eta.etaDate, last.date) : '—'}</Text>
-              <Muted lines={1} style={{ fontSize: 13, lineHeight: 17 }}>{`${value} days`}</Muted>
+            style={{ flex: 1, gap: 2, minHeight: 64, paddingHorizontal: 8, paddingVertical: 6, borderWidth: 1, borderColor: t.line, borderRadius: t.radius, overflow: 'hidden' }}>
+            <Muted lines={1} style={{ fontSize: 13, lineHeight: 17 }}>{`At last ${value} days' pace`}</Muted>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Dial small perDay={pace} best={best} color={COLOR[value]} />
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={{ color: t.text, fontFamily: t.num, fontSize: 26, lineHeight: 30, includeFontPadding: false, textTransform: 'uppercase' }}>{eta ? fmtSoon(eta.etaDate, last.date) : '—'}</Text>
+              </View>
             </View>
           </Pressable>
         );

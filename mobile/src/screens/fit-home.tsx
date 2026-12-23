@@ -3,43 +3,20 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { streakStats } from '../../../src/lib/fit-insights';
 import { mergeWeek, type WeekPlanRow } from '../../../src/lib/fit-coach-plan';
-import type { Mood } from '../../../src/lib/fit-mascot';
 import { addDays, analyze, weekStart, type FitLog, type FitStats } from '../../../src/lib/fit-stats';
 import { fmtWeight, muscleLabel, type Muscle, type Unit } from '../../../src/lib/fit-units';
 import { localToday, must, useLoad } from '../data';
-import { Dumbo } from '../dumbo';
 import { loadFitProfile, loadWeights, useUnit } from '../fit-data';
-import { NextCard, OnlyMuscle, WeightCard, rankMuscles } from '../fit-home-cards';
+import { NextCard, OnlyMuscle, WeightCard } from '../fit-home-cards';
 import { StreakCard } from '../streak-card';
-import { Big, PLATE, Slab, Stamp, WeekBarbell, type BarbellDay } from '../fit-kit';
+import { gymTarget, livePlan } from '../week-plan';
+import { Slab, Stamp, WeekBarbell, worksOn, type BarbellDay } from '../fit-kit';
 import { supabase } from '../supabase';
 import { useTheme } from '../theme';
 import { Btn, Muted, Notice, Screen, Cols } from '../ui';
 
 const fullDay = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
 export const Offline = ({ stale }: { stale: boolean }) => (stale ? <Notice note={{ text: 'Offline. Showing the last loaded logs.' }} /> : null);
-
-type Says = { mood: Mood; line: string; muscle: Muscle | null };
-/**
- * Dumbo's one line: about the muscle picked in the window, else about today, else how many gym days the week still needs.
- * What to train next is the card's to say; he only wears its colour.
- */
-export function dumboSays({ today, highlight, muscles, next, left }: { today: FitLog | null; highlight: Muscle | null; muscles: FitStats['muscles']; next: Muscle | null; left: number | null }): Says {
-  if (highlight) {
-    const ago = muscles.find(m => m.muscle === highlight)?.daysAgo ?? null;
-    if (ago === null) return { mood: 'curious', line: 'Never tried', muscle: highlight };
-    if (ago === 0) return { mood: 'proud', line: 'Done today', muscle: highlight };
-    if (ago === 1) return { mood: 'sore', line: 'Still sore', muscle: highlight };
-    if (highlight === next) return { mood: 'flex', line: `${muscleLabel(highlight)} next!`, muscle: highlight };
-    return { mood: 'happy', line: `${ago} days rest`, muscle: highlight };
-  }
-  const hit = left !== null && left <= 0;
-  if (today?.gym) return { mood: hit ? 'flex' : 'proud', line: hit ? 'Week target hit' : left ? `Done, ${left} to go` : 'Done today', muscle: today.muscles[0] ?? null };
-  if (today) return { mood: 'sleepy', line: hit ? 'Rest, target hit' : left ? `Rest, ${left} to go` : 'Rest day', muscle: null };
-  if (hit) return { mood: 'flex', line: 'Week target hit', muscle: next };
-  if (left) return { mood: 'curious', line: `${left} to go`, muscle: next };
-  return { mood: 'happy', line: 'Load me up', muscle: next };
-}
 
 function barbellDays(s: FitStats, logs: FitLog[], today: string, unit: Unit): BarbellDay[] {
   const byDay = new Map(logs.map(l => [l.day, l]));
@@ -54,20 +31,16 @@ function barbellDays(s: FitStats, logs: FitLog[], today: string, unit: Unit): Ba
   });
 }
 
-/** The page title in two lines, with Dumbo standing on the card under it. Shared by Home and Coach. */
-export function Hero({ title, line, dumbo, children }: { title: [string, string]; line?: string; dumbo: ReactNode; children: ReactNode }) {
+/** The page title on one line, its second half quiet, over the week card. Shared by Home and Coach. */
+export function Hero({ title, line, children }: { title: [string, string]; line?: string; children: ReactNode }) {
   const t = useTheme();
   return (
-    <View style={{ flexGrow: 1 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
-        <View style={{ flex: 1, gap: 10, paddingBottom: 20 }}>
-          <View accessible accessibilityRole="header" accessibilityLabel={title.join(' ')}>
-            <Stamp size={46}>{title[0]}</Stamp>
-            <Stamp size={46} color={t.muted}>{title[1]}</Stamp>
-          </View>
-          {line ? <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.4} style={{ color: t.muted, fontFamily: t.bold, fontSize: 14, lineHeight: 20 }}>{line}</Text> : null}
-        </View>
-        {dumbo}
+    <View style={{ flexGrow: 1, gap: 14 }}>
+      <View style={{ gap: 2 }}>
+        <Text accessibilityRole="header" accessibilityLabel={title.join(' ')} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} maxFontSizeMultiplier={1.3} style={{ color: t.text, fontFamily: t.display, fontSize: 46, includeFontPadding: false, textTransform: 'uppercase' }}>
+          {title[0]} <Text style={{ color: t.muted }}>{title[1]}</Text>
+        </Text>
+        {line ? <Muted>{line}</Muted> : null}
       </View>
       {children}
     </View>
@@ -85,7 +58,12 @@ export function FitHomeScreen() {
   });
   const [highlight, setHighlight] = useState<Muscle | null>(null);
   const logs = useMemo(() => data?.logs ?? [], [data]);
-  const s = useMemo(() => analyze(logs, today, data?.gymBefore), [logs, today, data]);
+  const s = useMemo(() => {
+    const all = analyze(logs, today, data?.gymBefore);
+    // Arms is worked by biceps and triceps days as well, so it counts those.
+    const arms = analyze(logs.map(l => (worksOn(l.muscles, 'arms') ? { ...l, muscles: ['arms' as const] } : l)), today).muscles.find(m => m.muscle === 'arms')!;
+    return { ...all, muscles: all.muscles.map(m => (m.muscle === 'arms' ? arms : m)) };
+  }, [logs, today, data]);
   const open = (day?: string) => navigation.navigate('LogDay', { day });
 
   if (!data) return <Screen onRefresh={reload}>{stale ? <Offline stale /> : <ActivityIndicator color={t.accent} style={{ marginTop: 120 }} />}</Screen>;
@@ -94,11 +72,11 @@ export function FitHomeScreen() {
       <Screen onRefresh={reload}>
         <Offline stale={stale} />
         <View style={{ alignItems: 'center', gap: 20, paddingTop: 32 }}>
-          <Dumbo mood="curious" size={190} />
           <View style={{ alignItems: 'center' }}>
             <Stamp header size={46}>The bar</Stamp>
             <Stamp size={46} color={t.muted}>is empty</Stamp>
           </View>
+          <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={{ alignSelf: 'stretch' }}><WeekBarbell days={[]} onDay={() => undefined} /></View>
           <Muted style={{ textAlign: 'center' }}>Log a weigh-in and your gym days to start loading it.</Muted>
           <View style={{ alignSelf: 'stretch' }}><Btn label="Log today" onPress={() => open()} /></View>
         </View>
@@ -108,12 +86,12 @@ export function FitHomeScreen() {
 
   const n = s.gymWeekCount;
   const target = data.profile?.gym_days_target ?? null;
-  const left = target ? target - n : null;
   // Home and Coach give one answer: the plan's next session, else the group that has rested longest.
-  const due = data.plan ? mergeWeek(data.plan, logs, today).days.find(d => (d.status === 'today' || d.status === 'planned') && !d.rest && d.muscles.length) : undefined;
+  const week = data.plan ? mergeWeek(livePlan(data.plan, logs, today, gymTarget(target)).plan, logs, today).days : [];
+  const restToday = week.some(d => d.day === today && d.rest);
+  const due = week.find(d => (d.status === 'today' || d.status === 'planned') && !d.rest && d.muscles.length);
   const session = due ? { muscles: due.muscles, when: due.day === today ? 'Today' : due.day === addDays(today, 1) ? 'Tomorrow' : fullDay.format(new Date(`${due.day}T00:00:00Z`)).split(',')[0] } : null;
-  const next = session?.muscles[0] ?? rankMuscles(s.muscles).next;
-  const say = dumboSays({ today: logs.find(l => l.day === today) ?? null, highlight, muscles: s.muscles, next, left });
+  if (session && restToday) session.when += '. Today is rest';
 
   return (
     <Screen onRefresh={reload}>
@@ -121,18 +99,9 @@ export function FitHomeScreen() {
       <Cols>
         <>
           <Hero
-            title={n ? [`${n} ${n === 1 ? 'day' : 'days'}`, 'on the bar'] : ['Load', 'the bar']}
-            dumbo={
-              <View style={{ width: 132, alignItems: 'center' }}>
-                <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', marginBottom: 2 }}>
-                  <Big size={22}>{say.line}</Big>
-                </View>
-                {/* The drawing keeps empty floor under his plates; the negative margin stands him on the card. */}
-                <View style={{ marginBottom: -20 }}><Dumbo mood={say.mood} tint={say.muscle ? PLATE[say.muscle].fill : undefined} size={132} /></View>
-              </View>
-            }>
+            title={!n ? ['Load', 'the bar'] : target ? [`${n} of ${target}`, 'gym days'] : [String(n), n === 1 ? 'gym day' : 'gym days']}>
             <Slab label="This week">
-              {highlight ? <OnlyMuscle muscle={highlight} days={s.gymWeek.filter(d => d.muscles.includes(highlight)).length} onClear={() => setHighlight(null)} /> : null}
+              {highlight ? <OnlyMuscle muscle={highlight} days={s.gymWeek.filter(d => worksOn(d.muscles, highlight)).length} onClear={() => setHighlight(null)} /> : null}
               <View style={{ marginBottom: -4 }}>
                 <WeekBarbell
                   days={barbellDays(s, logs, today, unit)}

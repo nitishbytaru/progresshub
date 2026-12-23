@@ -31,7 +31,7 @@ type Props = { rows: DayRow[]; today: string };
 export function DailyGains({ rows, today }: Props) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
-  const week = gainWeeks(rows, today)[0];
+  const week = gainWeeks(rows, today, 5, true)[0];
   const byDate = new Map(rows.map(r => [r.date, r]));
   const lap = laps(rows);
   const gain = (d: string) => Math.max(0, byDate.get(d)?.delta ?? 0);
@@ -46,7 +46,7 @@ export function DailyGains({ rows, today }: Props) {
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 8 }}>
           <PitBoard total={week.total} turn={week.start} card={week.total >= 100_000 ? 30 : 34} />
-          {week.change === null ? null : <Change pct={week.change} size={26} />}
+          {week.change === null ? null : <View style={{ alignItems: 'flex-end' }}><Change pct={week.change} size={26} /><Muted style={{ fontSize: 13, lineHeight: 17 }}>vs week before</Muted></View>}
         </View>
         {/* A slot a day: how full says how much, the colour says how it went. Empty is a day without a gain. */}
         <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 4 }}>
@@ -71,7 +71,7 @@ export function DailyGains({ rows, today }: Props) {
 /** One week as tall bars with the exact number above each, and the last weeks to pick from. Same as the website's. */
 function GainDetails({ rows, today, onClose }: Props & { onClose: () => void }) {
   const t = useTheme();
-  const list = gainWeeks(rows, today);
+  const list = gainWeeks(rows, today, 5, true);
   const [picked, setPicked] = useState('');
   const week = list.find(w => w.start === picked) ?? list[0];
   const byDate = new Map(rows.map(r => [r.date, r]));

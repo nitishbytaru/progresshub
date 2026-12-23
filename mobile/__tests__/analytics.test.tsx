@@ -30,6 +30,14 @@ test('daily gains: the card says the week, its window has each day and the weeks
   expect(windows()).toBe(0);
 });
 
+test('daily gains: today only joins the comparison once it is logged', async () => {
+  // Thursday, not logged yet: three days against the same three, not four.
+  const steady = withDeltas(Array.from({ length: 10 }, (_, i) => ({ date: addDays('2026-11-30', i), total: 1000 * (i + 1) })));
+  await render(<DailyGains rows={steady} today="2026-12-10" />);
+  // The very first log has no gain, so the week before counts two of its three days.
+  expect(labels()).toContain('Daily gains, Dec 7 – 13: +3,000, up 50% on the week before. Show each day');
+});
+
 test('your road: the title opens the numbers behind the graph', async () => {
   await render(<Forecasts rows={rows} />);
   await press(/^Your road/);

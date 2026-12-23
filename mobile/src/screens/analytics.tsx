@@ -189,14 +189,17 @@ function LapHero({ total, rows, today }: { total: number; rows: DayRow[]; today:
       <Cols gap={wide ? 28 : 6}>
         <Circuit pct={pct} height={wide ? 190 : 156} />
         <View style={{ gap: 6 }}>
-        <Num size={86}>{fmt(total)}</Num>
+        <View>
+          <Num size={86}>{fmt(total)}</Num>
+          <Muted style={{ paddingHorizontal: 2, marginTop: -8 }}>impressions in total</Muted>
+        </View>
         <View style={{ flexDirection: 'row', gap: 20, paddingHorizontal: 6 }}>
           {/* One block is 50K. */}
           <Slant solid color={SUBJECT.distance} value={fmtPct(pct)} unit="of 500K">
             {recent.map((d, i) => <Block key={d}><View style={{ height: 10, width: `${Math.min(100, Math.max(0, pct * BLOCKS - i * 100))}%`, backgroundColor: SUBJECT.distance }} /></Block>)}
           </Slant>
           {/* One block is a day; the last one is today. */}
-          <Slant color={SUBJECT.days} value={fmt(rows.length)} unit={rows.length === 1 ? 'day' : 'days'}>
+          <Slant color={SUBJECT.days} value={fmt(rows.length)} unit={rows.length === 1 ? 'day logged' : 'days logged'}>
             {recent.map(d => <Block key={d} ring={d === today && !done.has(d)}>{done.has(d) ? <View style={{ height: 10, backgroundColor: SUBJECT.days }} /> : null}</Block>)}
           </Slant>
         </View>

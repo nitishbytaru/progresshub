@@ -2,13 +2,12 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { ChatTurn } from '../../../src/lib/fit-coach-chat';
 import { fallbackPlan, mergeWeek, musclesText, type MergedDay, type WeekPlanRow } from '../../../src/lib/fit-coach-plan';
-import type { Mood } from '../../../src/lib/fit-mascot';
 import { weekStart } from '../../../src/lib/fit-stats';
 import { askCoach } from '../api';
 import { OFFLINE, localToday, must, useLoad } from '../data';
-import { Dumbo } from '../dumbo';
 import { loadFitProfile, loadWeights } from '../fit-data';
-import { Big, PLATE, SectionHead, Slab, Slices, WeekBarbell, type BarbellDay } from '../fit-kit';
+import { Big, SectionHead, Slab, Slices, WeekBarbell, type BarbellDay } from '../fit-kit';
+import { gymTarget, livePlan } from '../week-plan';
 import { ArrowUp, Flag, Moon, X } from '../icons';
 import { ReportSheet } from '../report-sheet';
 import { supabase } from '../supabase';
@@ -16,7 +15,11 @@ import { STEEL, useTheme } from '../theme';
 import { Bar, Btn, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note, Cols } from '../ui';
 import { Hero, Offline } from './fit-home';
 
-type Turn = Pick<ChatTurn, 'role' | 'text'> & { mood?: Mood };
+type Turn = Pick<ChatTurn, 'role' | 'text'>;
+/** The server's coach still signs with the website's mascot name. */
+const plain = (text: string) => text.replace(/\b(Coach )?Dumbo\b/g, 'Coach');
+/** The coach's sign: a steel plate. */
+const CoachPlate = () => <Slices muscles={[]} size={32} />;
 
 function says(d: MergedDay, planned: boolean) {
   if (d.status === 'done') return `${d.muscles.length ? musclesText(d.muscles) : 'Gym'} done`;
@@ -64,7 +67,7 @@ export function CoachScreen() {
       loadWeights(id),
       loadFitProfile(id),
     ]);
-    return { turns: (must(chat)?.turns ?? []) as Turn[], plan: must(plan) as WeekPlanRow | null, logs: w.logs, gymDays: Math.max(0, Math.min(6, profile?.gym_days_target ?? 4)) };
+    return { turns: (must(chat)?.turns ?? []) as Turn[], plan: must(plan) as WeekPlanRow | null, logs: w.logs, gymDays: gymTarget(profile?.gym_days_target) };
   });
   const [planNote, setPlanNote] = useState<Note>(null);
   const [message, setMessage] = useState('');
@@ -75,37 +78,20 @@ export function CoachScreen() {
   const [open, setOpen] = useState<'week' | 'chat' | null>(null);
   if (!data) return <Screen onRefresh={reload}>{stale ? <Offline stale /> : <ActivityIndicator color={t.accent} style={{ marginTop: 120 }} />}</Screen>;
 
-  const { plan, turns } = data;
+  const { turns } = data;
+  const { plan, changed } = livePlan(data.plan, data.logs, today, data.gymDays);
   const week = mergeWeek(plan, data.logs, today);
   const now = week.days.find(d => d.day === today);
   const names = now?.muscles.length ? musclesText(now.muscles) : 'Gym';
-  // The title is today's session; Dumbo adds one line about what to do next.
-  let title: [string, string] = ['Rest', 'today'];
-  let mood: Mood = 'sleepy';
-  let line = 'Recover well. Eat, sleep, come back strong.';
-  if (now?.status === 'done') {
-    title = [names, 'done'];
-    mood = 'proud';
-    line = 'Good work. Now fuel it.';
-  } else if (!plan) {
-    title = ['Plan', 'your week'];
-    mood = 'curious';
-    line = "I'll pick what to train, Monday to Saturday.";
-  } else if (now && !now.rest && now.muscles.length) {
-    title = [names, 'today'];
-    mood = 'flex';
-    line = 'Warm up, then go load the bar.';
-  }
-  if (plan && week.needsUpdate) {
-    mood = 'thinking';
-    line = 'Your week changed. Update it and I\'ll fit the rest around it.';
-  }
+  // The title is today's session.
+  const title: [string, string] = now?.status === 'done' ? [names, 'done'] : !plan ? ['Plan', 'your week'] : now && !now.rest && now.muscles.length ? [names, 'today'] : ['Rest', 'today'];
 
+  const savePlan = (days: WeekPlanRow['days']) => supabase.from('coach_week_plans').upsert({ user_id: uid, week_start: monday, days, generated_at: new Date().toISOString() }, { onConflict: 'user_id,week_start' });
   async function makePlan() {
     if (!data) return;
     setPlanning(true);
     const days = fallbackPlan({ today, merged: week.days, logs: data.logs, gymLeft: Math.max(0, data.gymDays - week.completedGym) });
-    const { error } = await supabase.from('coach_week_plans').upsert({ user_id: uid, week_start: monday, days, generated_at: new Date().toISOString() }, { onConflict: 'user_id,week_start' });
+    const { error } = await savePlan(days);
     setPlanning(false);
     setPlanNote(error ? { text: `Plan not saved. ${OFFLINE}` } : null);
     reload();
@@ -117,16 +103,18 @@ export function CoachScreen() {
     setNote(null);
     setWaiting(text);
     try {
+      // Coach answers from the saved plan: give it the one on screen.
+      if (plan && changed) await savePlan(plan.days);
       await askCoach(text);
       await reload();
     } catch (e) {
       setMessage(text);
-      setNote({ text: e instanceof Error && !/network/i.test(e.message) ? e.message : OFFLINE });
+      setNote({ text: e instanceof Error && !/network/i.test(e.message) ? plain(e.message) : OFFLINE });
     }
     setWaiting(null);
   }
 
-  const act = !plan || week.needsUpdate;
+  const act = !plan;
   const spoken = (d: MergedDay) => `${d.day === today ? 'Today' : d.weekday}: ${says(d, Boolean(plan))}`;
   const bar = week.days.map((d): BarbellDay => {
     const done = d.status === 'done';
@@ -143,9 +131,9 @@ export function CoachScreen() {
   const reply = (turn: Turn, i: number) =>
     turn.role === 'dumbo' ? (
       <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-        <Dumbo coach mood={turn.mood ?? 'happy'} size={44} />
+        <CoachPlate />
         <View style={{ flex: 1, borderWidth: 1, borderColor: t.line, borderRadius: 18, borderBottomLeftRadius: 6, paddingLeft: 14, flexDirection: 'row', alignItems: 'flex-end' }}>
-          <View style={{ flex: 1, paddingVertical: 12 }}><Txt>{turn.text}</Txt></View>
+          <View style={{ flex: 1, paddingVertical: 12 }}><Txt>{plain(turn.text)}</Txt></View>
           <View><IconBtn label="Report this reply" onPress={() => setFlagged(turn.text)}><Flag size={15} color={t.muted} /></IconBtn></View>
         </View>
       </View>
@@ -160,7 +148,7 @@ export function CoachScreen() {
       <Offline stale={stale} />
       {flagged ? <ReportSheet title="Report this reply" line="It will be sent to us for review." kind="coach_reply" detail={flagged} onClose={() => setFlagged(null)} /> : null}
       <Cols gap={24}>
-        <Hero title={title} line={line} dumbo={<View style={{ marginBottom: -20 }}><Dumbo coach mood={mood} tint={now?.muscles.length ? PLATE[now.muscles[0]].fill : undefined} size={136} /></View>}>
+        <Hero title={title} line={plan ? undefined : 'Picks what to train, Monday to Saturday.'}>
           <Slab label="This week's training">
             <Pressable accessibilityRole="button" accessibilityLabel={`This week: ${week.completedGym} of ${data.gymDays} gym days done. ${week.days.map(spoken).join(', ')}. Show the week`} onPress={() => setOpen('week')} android_ripple={{ color: 'rgba(127,127,127,0.25)' }} style={{ margin: -16, padding: 16, paddingBottom: 4, gap: 24, borderRadius: 16, overflow: 'hidden' }}>
               <SectionHead title="This week">
@@ -172,12 +160,12 @@ export function CoachScreen() {
               <View pointerEvents="none" importantForAccessibility="no-hide-descendants"><WeekBarbell key={plan?.generated_at ?? 'none'} days={bar} onDay={() => undefined} /></View>
             </Pressable>
             {act ? <Notice note={planNote} /> : null}
-            {act ? <Btn label={plan ? 'Update my week' : 'Plan my week'} onPress={makePlan} busy={planning} /> : null}
+            {act ? <Btn label="Plan my week" onPress={makePlan} busy={planning} /> : null}
           </Slab>
         </Hero>
 
-        <Slab label="Talk to Coach Dumbo">
-          <SectionHead title="Ask Dumbo" />
+        <Slab label="Talk to Coach">
+          <SectionHead title="Ask Coach" />
           {asked ? (
             <Pressable accessibilityRole="button" accessibilityLabel={`${asked} earlier ${asked === 1 ? 'question' : 'questions'} today. Show the whole talk`} onPress={() => setOpen('chat')} android_ripple={{ color: 'rgba(127,127,127,0.25)' }} style={{ minHeight: 48, marginVertical: -8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Muted>Earlier today</Muted>
@@ -188,15 +176,15 @@ export function CoachScreen() {
           {waiting ? (
             <>
               {bubble(waiting, true)}
-              <View accessible accessibilityLabel="Dumbo is thinking" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Dumbo coach mood="thinking" size={44} />
+              <View accessible accessibilityLabel="Coach is thinking" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <CoachPlate />
                 <ActivityIndicator color={t.muted} />
               </View>
             </>
           ) : null}
           <Notice note={note} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: t.line, borderRadius: 28, padding: 4, paddingLeft: 16 }}>
-            <TextInput accessibilityLabel="Message Coach Dumbo" value={message} onChangeText={setMessage} maxLength={300} multiline placeholder={now && !now.rest && now.muscles.length ? `Why ${names.toLowerCase()} today?` : 'Ask me anything'} placeholderTextColor={t.muted} selectionColor={t.muted} cursorColor={t.accent} style={{ flex: 1, paddingVertical: 8, maxHeight: 140, color: t.text, fontFamily: t.body, fontSize: 16 }} />
+            <TextInput accessibilityLabel="Message Coach" value={message} onChangeText={setMessage} maxLength={300} multiline placeholder={now && !now.rest && now.muscles.length ? `Why ${names.toLowerCase()} today?` : 'Ask me anything'} placeholderTextColor={t.muted} selectionColor={t.muted} cursorColor={t.accent} style={{ flex: 1, paddingVertical: 8, maxHeight: 140, color: t.text, fontFamily: t.body, fontSize: 16 }} />
             <Pressable accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: !message.trim() || Boolean(waiting) }} disabled={!message.trim() || Boolean(waiting)} onPress={() => send(message)} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accent, opacity: message.trim() && !waiting ? 1 : 0.4 }}><ArrowUp size={20} color={t.accentInk} strokeWidth={2.5} /></Pressable>
           </View>
           {turns.length || waiting ? null : (
@@ -204,7 +192,7 @@ export function CoachScreen() {
               {['What should I train today?', 'High protein dinner ideas'].map(q => <Pressable key={q} accessibilityRole="button" onPress={() => send(q)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: t.line }}><Muted>{q}</Muted></Pressable>)}
             </ScrollView>
           )}
-          <Muted style={{ fontSize: 13 }}>Dumbo is an AI. He can be wrong, and he isn't a doctor.</Muted>
+          <Muted style={{ fontSize: 13 }}>Coach is an AI. It can be wrong, and it isn't a doctor.</Muted>
         </Slab>
       </Cols>
       {open === 'week' ? (
@@ -215,11 +203,11 @@ export function CoachScreen() {
           </View>
           <View>{week.days.map((d, i) => <View key={d.day}>{i ? <Rule /> : null}<DayLine d={d} today={today} planned={Boolean(plan)} /></View>)}</View>
           <Notice note={planNote} />
-          <Btn kind={act ? 'primary' : 'outline'} label={!plan ? 'Plan my week' : act ? 'Update my week' : 'Plan the rest again'} onPress={makePlan} busy={planning} />
+          <Btn kind={act ? 'primary' : 'outline'} label={act ? 'Plan my week' : 'Plan the rest again'} onPress={makePlan} busy={planning} />
         </Sheet>
       ) : null}
       {open === 'chat' ? (
-        <Sheet title="Today with Dumbo" onClose={() => setOpen(null)}>
+        <Sheet title="Today with Coach" onClose={() => setOpen(null)}>
           {turns.map(reply)}
           <Notice note={note} />
         </Sheet>

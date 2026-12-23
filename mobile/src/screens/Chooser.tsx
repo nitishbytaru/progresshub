@@ -112,7 +112,7 @@ export function ChooserScreen() {
           <Side theme={race} label="Open the X impressions tracker" onPress={() => choose('X')} total={`+${fmtCompact(HUB_GAIN)}`} unit="impressions" note="Daily gains, 500K date and leaderboard." button="Open X" pad={{ paddingRight: SPINE / 2 + 4 }}>
             {HUB_WEEK.map((d, i) => <GainRow key={d.day} i={i} />)}
           </Side>
-          <Side theme={plates} label="Open progresshub fit" onPress={() => choose('Fit')} total={String(HUB_GYM)} unit="gym days" note="Weight, sets, food and Dumbo, your AI coach." button="Open Fit" pad={{ paddingLeft: SPINE / 2 + 4 }}>
+          <Side theme={plates} label="Open progresshub fit" onPress={() => choose('Fit')} total={String(HUB_GYM)} unit="gym days" note="Weight, sets, food and an AI coach." button="Open Fit" pad={{ paddingLeft: SPINE / 2 + 4 }}>
             {HUB_WEEK.map((d, i) => <GymRow key={d.day} i={i} />)}
           </Side>
           <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', top: TOTAL, left: '50%', marginLeft: -SPINE / 2, width: SPINE }}>

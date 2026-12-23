@@ -79,11 +79,11 @@ test('Fit: a set that falls short goes on with less weight, and stays one set', 
   await press('Log set 1');
   await type(/^Reps/, '10');
   await press('Log set 2');
-  await tap('Drop, 2 left');
-  await press('Log the drop');
+  await tap('Finish 2 reps lighter');
+  await press('Log lighter reps');
   expect(app.root.findAll(n => /set 2: 5×10 \+ 2.5×2/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
   await press('Log set 3');
-  expect(says(/^Drop,/)).toBe(false);
+  expect(says(/^Finish \d/)).toBe(false);
   await press('Next exercise');
   expect(await stored()).toEqual(['1: 5×12', '2: 5×10', '2: 2.5×2', '3: 2.5×12']);
   // Nobody weighed in: the last weight is carried, and the badge still asks.
@@ -95,6 +95,7 @@ test('Fit: a set that falls short goes on with less weight, and stays one set', 
   expect((await dayRow()).kg).toBe(75.4);
   await press('Finish workout');
   expect(says('Bar loaded')).toBe(true);
+  expect(app.root.findAll(n => n.props.children === 'Body weight').length).toBeGreaterThan(0);
   expect(await stored()).toHaveLength(4);
   await press('Done');
   expect(app.root.findAll(n => /^Today is logged/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);

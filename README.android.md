@@ -2,7 +2,7 @@
 
 One Android app that holds both products: the X impressions tracker and progresshub fit. It is built in `mobile/`; this file is the plan it follows. To release it, see `mobile/RELEASE.md`.
 
-Version 1 leaves these on the website: meal prep, applying the coach's plan edits, adding your own exercises and foods, logging food for past days, logs older than 14 days, and WhatsApp.
+Version 1 leaves these on the website: meal prep, applying the coach's plan edits, adding your own exercises and foods, and WhatsApp.
 
 ## The app
 
@@ -37,8 +37,8 @@ Impressions, matching the signed-in site:
 
 Fit, matching the signed-in site:
 
-- Home: training board, this week (tap a day to edit it), weight trend
-- Log: weigh-in, gym day or rest day, muscles, sets
+- Home: this week on the bar (tap a day to edit it), what to train next, weight, gym streak and a calendar of gym days
+- Log: gym or rest, muscles, then sets logged live during the workout; weigh in at any time
 - Food: meals in plain words, calories and protein
 - Coach: the week plan and the chat
 - Me: unit, goal, clear data
@@ -95,13 +95,13 @@ Each step is usable on a device before the next one starts.
 - Logging on the phone shows up on the website after refresh, and the other way around.
 - A signed-out phone cannot read a private profile.
 - Impressions never use plate colours. Fit never uses lime.
-- Airplane mode shows the last loaded day and a clear “not saved” state. It does not pretend a log succeeded.
+- Airplane mode shows the last loaded day and a clear “not saved” state. It does not pretend a log succeeded. A workout is the exception: its sets stay on the phone and are sent later.
 
 ## Left until you ask
 
 - iOS
 - Push notifications as a replacement for the Telegram nudge
-- Offline logging that syncs later
+- Offline logging for impressions and food (workouts already sync later)
 - Home-screen widgets
 - A second Play Store listing
 

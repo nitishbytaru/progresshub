@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, Path, Text as SvgText, TextPath } from 'react-native-svg';
-import type { Mood } from '../../src/lib/fit-mascot';
 import type { Targets } from '../../src/lib/fit-nutrition';
 import { fmt } from '../../src/lib/format';
-import { Dumbo } from './dumbo';
 import { Big, Stamp } from './fit-kit';
 import { useReduceMotion } from './motion';
 import { MACRO, PLATE_BODY, useTheme } from './theme';
@@ -27,13 +25,6 @@ const pt = (r: number, deg: number) => {
 const arc = (r: number, sweep: number) => `M ${pt(r, -90)} A ${r} ${r} 0 ${sweep > 180 ? 1 : 0} 1 ${pt(r, -90 + sweep)}`;
 /** SVG text sits on its path, so the name's path runs a little inside the ring to look centred in it. */
 const gap = (r: number, drop: number) => `M ${pt(r - drop, -90 + SWEEP + 3)} A ${r - drop} ${r - drop} 0 0 1 ${pt(r - drop, 267)}`;
-
-function moodFor(t: Macros, goal: Targets | null): Mood {
-  if (t.kcal <= 0) return 'curious';
-  if (!goal) return 'happy';
-  if (t.kcal > goal.kcal * 1.15) return 'shocked';
-  return t.protein >= goal.protein ? 'proud' : 'happy';
-}
 
 const SIZE = 276;
 /** The day's fuel as a bumper plate: four rings filling toward their targets, what's left in the hub, protein under it. `loading` keeps the hub blank until the day is known. */
@@ -81,7 +72,6 @@ export function FuelPlate({ totals, targets, loading }: { totals: Macros; target
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: t.text, fontFamily: t.num, fontSize: 48, includeFontPadding: false }}>{loading ? '-' : fmt(Math.abs(left ?? totals.kcal))}</Text>
           <Text allowFontScaling={false} style={{ color: t.muted, fontFamily: t.bold, fontSize: 14 }}>{loading ? 'kcal' : left === null ? 'kcal eaten' : over ? 'kcal over' : 'kcal left'}</Text>
         </View>
-        <View style={{ position: 'absolute', right: -22, bottom: -8 }}><Dumbo mood={moodFor(totals, targets)} size={74} /></View>
       </View>
       <View style={{ minHeight: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: loading ? 0 : 1 }}>
         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: MACRO.protein }} />

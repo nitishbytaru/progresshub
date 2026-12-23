@@ -7,7 +7,7 @@ import { fmt, fmtAgo, fmtSigned } from '../../../src/lib/format';
 import { GOAL, isActive } from '../../../src/lib/progress';
 import { Avatar } from '../avatar';
 import { localToday, must, useLoad } from '../data';
-import { ArrowDown, Flag, Search, X } from '../icons';
+import { Flag, Search, X } from '../icons';
 import { useReduceMotion } from '../motion';
 import { StoppedIcon } from '../race-icons';
 import { supabase } from '../supabase';
@@ -58,6 +58,8 @@ function GroupSwitch({ counts, at, onPick }: { counts: Record<Group, number>; at
     </View>
   );
 }
+
+const ordinal = (n: number) => (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 
 export function LeaderboardScreen() {
   const navigation = useNavigation<any>();
@@ -164,8 +166,8 @@ export function LeaderboardScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel={`You are number ${place} of ${sets.racing.length}. Go to your row`} onPress={findMe} style={({ pressed }) => ({ height: 48, justifyContent: 'center', marginRight: 6, opacity: pressed ? 0.7 : 1 })}>
                 <View style={{ height: 44, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: SUBJECT.rank, transform: [{ skewX: '-12deg' }] }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, transform: [{ skewX: '12deg' }] }}>
-                    <Text allowFontScaling={false} style={{ color: t.bg, fontFamily: t.num, fontSize: 30, includeFontPadding: false }}>{`P${place}`}</Text>
-                    {seen ? null : <ArrowDown size={18} color={t.bg} strokeWidth={3} />}
+                    <Text allowFontScaling={false} style={{ color: t.bg, fontFamily: t.bold, fontSize: 15 }}>You</Text>
+                    <Text allowFontScaling={false} style={{ color: t.bg, fontFamily: t.num, fontSize: 30, includeFontPadding: false }}>{`${place}${ordinal(place)}`}</Text>
                   </View>
                 </View>
               </Pressable>

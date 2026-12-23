@@ -26,11 +26,20 @@ Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on 
 **Both**
 - The logo switches between the two products, with an animated crossing.
 
+**Android app (December 23)**
+- Every screen shows one main fact per card; the details open in a window behind a tap.
+- Workouts are logged live, set by set. Each set is a bumper plate you turn to set the reps, a short set can be finished lighter, and planks have a timer. Sets are kept on the phone without signal and sent later.
+- The gym streak is a steel chain, and gym days are a calendar of plates.
+- The week plan fits itself around swapped or skipped sessions.
+- Nine labels a first-time tester misread are now in plain words.
+- Dumbo is gone from the app; the AI is called Coach. The website still has him.
+
 ## To do
 
 **Play Store release, in this order** (details in [`mobile/RELEASE.md`](mobile/RELEASE.md))
 
-- [ ] Put the new start page live: merge `android-app` into `main`. It is finished and builds, but progresshub.space still shows the old one.
+- [x] Put the new start page live: `android-app` merged into `main` on 2026-12-23.
+- [ ] Retake the store screenshots of Fit and Ranks, then build the `.aab` again. The ones from December 21 show the old screens and Dumbo.
 - [ ] Back up the upload key off this laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Set up the support@progresshub.space mailbox, or pick another address. It can't receive mail now, and the live privacy page shows it.
 - [ ] Check the app on a phone with TalkBack on, and offline.
@@ -44,6 +53,9 @@ Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on 
 **Website and app**
 
 - [ ] Check the live site after the December 2026 release: sign in, sign out, the Back button after signing in, logging a workout, and the menus on a phone. The full test run was skipped for that release; Safari, Firefox and real phones were not tested.
+- [ ] Decide whether Dumbo goes from the website too. The coach's server prompt still calls itself Dumbo; the app shows "Coach" instead.
+- [ ] Smaller findings from the first-time tester, not done: the barbell picture means different things on different screens, exercise colours differ from their muscle's colour, a good day can be yellow, "Biceps + 2", and the floating tick covers values.
+- [ ] Bring the app's clearer screens to the website: the streak chain, the gym days calendar and the plain labels.
 - [ ] Fit logging: "Say it or paste it". Paste or speak a workout, AI fills in the sets, and the user reviews them before saving.
 - [ ] Fix the React hydration warning (#418) on Fit pages when reduced motion is on.
 

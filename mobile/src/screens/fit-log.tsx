@@ -1,21 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, AppState, BackHandler, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, Vibration, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, AppState, BackHandler, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, Vibration, View, useWindowDimensions } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Exercise } from '../../../src/lib/fit-exercises';
 import { buildBlocks, bySet, inUnit, repeatable, rowGap, rowKg, numText, scoreOf, withoutRow, type DaySheet, type Row, type Session } from '../../../src/lib/fit-sheet';
-import { alertLine, muscleAlert, say, weightVerdict, type FlowGoal, type Mood } from '../../../src/lib/fit-mascot';
+import { muscleAlert, weightVerdict, type FlowGoal } from '../../../src/lib/fit-mascot';
 import { addDays, weekStart, type FitLog } from '../../../src/lib/fit-stats';
 import { MUSCLES, fmtWeight, fromKg, isMuscle, muscleLabel, overlaps, parseWeight, unitRange, withArmParts, type Muscle, type Unit } from '../../../src/lib/fit-units';
 import { MonthPicker } from '../calendar';
 import { localToday, useLoad } from '../data';
-import { Dumbo } from '../dumbo';
 import { ExercisePicker } from '../exercise-picker';
 import { MAX_BACK, keepAim, keepUnit, loadFitProfile, loadSheet, loadWeights, readAim, readUnit, savedSheet, type Aim } from '../fit-data';
-import { Big, ExercisePic, LIBRARY, PLATE, SectionHead, SessionBar, Slices, Stamp, Tap, WeekBarbell, goalDir, ownExercises } from '../fit-kit';
+import { Big, ExercisePic, LIBRARY, PLATE, SLAM_MS, SectionHead, SessionBar, Slices, Stamp, Tap, WeekBarbell, goalDir, ownExercises, worksOn } from '../fit-kit';
 import { AimSheet, HOLD_CUTS, HoldTimer, SetSheet, Stepper, holdText, lighter, setText, stepOf, type HoldHandle } from '../fit-log-set';
-import { DumboSays, GymStep, ScaleStep } from '../fit-log-steps';
-import { ArrowLeft, CalendarDays, Check, ChevronLeft, ChevronRight, Plus, Repeat2, Scale, X } from '../icons';
+import { Ask, GymStep, ScaleStep } from '../fit-log-steps';
+import { ArrowLeft, CalendarDays, Check, ChevronLeft, ChevronRight, Moon, Plus, Repeat2, Scale, X } from '../icons';
+import { useReduceMotion } from '../motion';
 import { MiniPlates, PlateRack, RepDial, RepPlate } from '../rep-plate';
 import { supabase } from '../supabase';
 import { STEEL, useTheme } from '../theme';
@@ -27,6 +27,11 @@ const dDay = new Intl.DateTimeFormat('en', { weekday: 'short', day: 'numeric', m
 const dayName = (d: string) => dDay.format(new Date(`${d}T00:00:00Z`));
 const names = (ms: Muscle[]) => ms.map(muscleLabel).join(' + ');
 /** On a button: at most three names, so they stay readable. */
+/** The muscle alert in plain words. */
+const headsUp = ({ muscle, kind }: NonNullable<ReturnType<typeof muscleAlert>>) => {
+  const m = muscleLabel(muscle);
+  return { yesterday: `${m} was trained yesterday`, twice: `${m} was already trained this week`, thrice: `${m} was already trained twice this week`, first: `First ${m.toLowerCase()} session`, comeback: `${m}: first time in two weeks or more` }[kind];
+};
 const short = (ms: Muscle[]) => (ms.length > 3 ? `${names(ms.slice(0, 2))} + ${ms.length - 2}` : names(ms));
 const s = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /** Exercises offered before "All exercises". */
@@ -154,7 +159,8 @@ function LogDay({ uid, day, today, logs, gymBefore, goal, plan, start, sheet, su
     const gym = start.w?.gym ?? saved?.gym;
     return !gym ? 'ask' : start.w && !start.w.muscles.length && !start.w.blocks.length ? 'muscles' : 'session';
   });
-  const [speech, setSpeech] = useState<{ mood: Mood; text: string; tint: string }>({ mood: 'curious', text: say('muscles', day), tint: STEEL });
+  /** Worth knowing about the muscle just picked: trained yesterday, or often this week. */
+  const [heads, setHeads] = useState('');
   const [window, setWindow] = useState<Window | null>(null);
   const [all, setAll] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -249,7 +255,6 @@ function LogDay({ uid, day, today, logs, gymBefore, goal, plan, start, sheet, su
   const pickGym = (g: boolean) => {
     if (g) {
       update(() => ({ gym: true, open: true, live: day === today }));
-      setSpeech({ mood: 'flex', text: say('gymYes', day, { n: gymDay }), tint: STEEL });
       return setPage('muscles');
     }
     if (saved && !saved.gym && !w) return onClose();
@@ -264,10 +269,8 @@ function LogDay({ uid, day, today, logs, gymBefore, goal, plan, start, sheet, su
   const toggle = (m: Muscle) => {
     const on = muscles.includes(m);
     update(() => ({ muscles: on ? muscles.filter(x => x !== m) : [...muscles, m] }));
-    const found = on ? null : muscleAlert(logs, day, m);
-    const warn = found && found.kind !== 'first' && found.kind !== 'comeback';
-    if (on) setSpeech(x => ({ ...x, mood: 'curious', tint: STEEL }));
-    else setSpeech({ mood: warn ? 'sore' : found?.mood ?? 'flex', text: found ? alertLine(found, `${day}${m}`) : say(`pick_${m}` as const, `${day}${m}`), tint: PLATE[m].fill });
+    const found = on ? null : muscleAlert(m === 'arms' ? logs.map(l => (worksOn(l.muscles, m) ? { ...l, muscles: [...new Set([...l.muscles, m])] } : l)) : logs, day, m);
+    setHeads(found ? headsUp(found) : '');
   };
   const withMuscles = (now: Muscle[], add: Muscle[]) => [...now, ...add.filter(m => !overlaps(now, m))];
 
@@ -415,7 +418,7 @@ function LogDay({ uid, day, today, logs, gymBefore, goal, plan, start, sheet, su
     return (
       <View style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 20, padding: 16, paddingBottom: 24 + insets.bottom }}>
-          <DumboSays mood={answered === false ? 'sleepy' : speech.mood} text={answered === false ? say('rest', day) : day === today ? 'Gym or rest today?' : say('gymAsk', day)} small={false} />
+          <Ask title={day === today ? 'Gym or rest today?' : 'Gym or rest?'} />
           <GymStep gym={answered} gymDay={gymDay} onPick={g => !busy && pickGym(g)} />
           {busy ? <ActivityIndicator accessibilityLabel="Saving" color={t.accent} /> : answered !== null ? <View style={{ alignItems: 'center' }}>{badge}</View> : null}
         </ScrollView>
@@ -430,7 +433,7 @@ function LogDay({ uid, day, today, logs, gymBefore, goal, plan, start, sheet, su
       <View style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 16, paddingBottom: 16 }}>
           <View style={{ paddingHorizontal: 16, alignItems: 'flex-end' }}>{badge}</View>
-          <DumboSays mood={speech.mood} tint={speech.tint} text={speech.text} small />
+          <View style={{ paddingHorizontal: 16 }}><Ask title="What are you training?" line={heads || 'Pick all that apply'} /></View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, paddingHorizontal: 16 }}>
             {MUSCLES.map(m => {
               const on = muscles.includes(m);
@@ -503,7 +506,7 @@ function LogDay({ uid, day, today, logs, gymBefore, goal, plan, start, sheet, su
                 const pr = rows.some(x => isPr(ex.key, x));
                 return { id: rows[0].id, parts, lines, pr, label: `${ex.name}, set ${k + 1}: ${lines.join(' + ')}${pr ? ', new record' : ''}. Change it`, onPress: () => { Keyboard.dismiss(); setWindow({ kind: 'set', no: k + 1, rows }); } };
               })}
-              offer={w?.short?.key === ex.key && !entry.drop ? { label: `Drop, ${w.short.left} left`, onPress: drop } : undefined}
+              offer={w?.short?.key === ex.key && !entry.drop ? { label: `Finish ${w.short.left} ${w.short.left === 1 ? 'rep' : 'reps'} lighter`, onPress: drop } : undefined}
             />
           ) : null}
           <View style={{ marginTop: 'auto', marginBottom: timer ? 'auto' : 0, gap: 8, paddingHorizontal: 16 }}>
@@ -516,7 +519,7 @@ function LogDay({ uid, day, today, logs, gymBefore, goal, plan, start, sheet, su
               <>
                 <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Stamp size={28}>{entry.drop ? `Set ${no}, lighter` : `Set ${no}`}</Stamp>
-                  {entry.drop ? <Link label="Don't drop" onPress={() => setEntry(null)} /> : ex.timed ? null : (
+                  {entry.drop ? <Link label="Skip" onPress={() => setEntry(null)} /> : ex.timed ? null : (
                     <Pressable accessibilityRole="button" accessibilityLabel={`${aims.reps} reps per set. Change it for every exercise`} onPress={() => { Keyboard.dismiss(); setWindow({ kind: 'aim', aim: 'reps' }); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
                       <Muted>{`of ${aims.reps} reps`}</Muted><ChevronRight size={16} color={t.muted} />
                     </Pressable>
@@ -542,7 +545,7 @@ function LogDay({ uid, day, today, logs, gymBefore, goal, plan, start, sheet, su
         <View {...aside} style={{ opacity: holding ? 0 : 1 }}>{bottom(
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}><Btn kind={timer && sets.length ? 'primary' : 'outline'} label={sets.length ? 'Next exercise' : 'Other exercise'} onPress={leave} /></View>
-            {timer || sets.length >= 30 ? null : <View style={{ flex: 1 }}><Btn label={entry.drop ? 'Log the drop' : `Log set ${no}`} onPress={() => { if (logSet()) Vibration.vibrate(12); }} /></View>}
+            {timer || sets.length >= 30 ? null : <View style={{ flex: 1 }}><Btn label={entry.drop ? 'Log lighter reps' : `Log set ${no}`} onPress={() => { if (logSet()) Vibration.vibrate(12); }} /></View>}
           </View>,
         )}</View>
         {windows}
@@ -561,7 +564,7 @@ function LogDay({ uid, day, today, logs, gymBefore, goal, plan, start, sheet, su
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 18, paddingHorizontal: 16, paddingBottom: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${names(muscles) || 'No muscles picked'}. Change muscles`} onPress={() => { setSpeech({ mood: 'curious', text: say('muscles', day), tint: STEEL }); setPage('muscles'); }} android_ripple={{ color: t.soft }} style={{ flexShrink: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${names(muscles) || 'No muscles picked'}. Change muscles`} onPress={() => { setHeads(''); setPage('muscles'); }} android_ripple={{ color: t.soft }} style={{ flexShrink: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Slices muscles={muscles} size={34} />
             <View style={{ flexShrink: 1 }}><Stamp size={22} lines={1}>{muscles.length > 2 ? `${muscleLabel(muscles[0])} + ${muscles.length - 1}` : names(muscles) || 'Muscles'}</Stamp></View>
             <More />
@@ -776,32 +779,42 @@ function AboutSheet({ ex, aim, unit, last, best, onRemove, onClose }: { ex: Exer
 }
 
 type Done = { sets: React.ComponentProps<typeof SessionBar>['sets']; count: number; prs: number; /** Null: nobody weighed in. */ kg: number | null; gym: boolean; muscles: Muscle[] };
-/** The payoff: Dumbo, the day's numbers, and the week with the new plate on it. */
+/** The payoff: today's plate slams onto the week's bar, and the day's numbers. */
 function Saved({ day, today, logs, unit, done, offline, onRetry, onEdit, onClose }: { day: string; today: string; logs: FitLog[]; unit: Unit; done: Done; offline: string | null; onRetry: () => void; onEdit: () => void; onClose: () => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const reduce = useReduceMotion();
+  const [jolt] = useState(() => new Animated.Value(0));
+  // The bar dips and the phone buzzes as the plate lands.
+  useEffect(() => {
+    if (!done.gym || reduce) return;
+    const hit = setTimeout(() => {
+      Vibration.vibrate(35);
+      Animated.sequence([Animated.timing(jolt, { toValue: 9, duration: 60, useNativeDriver: true }), Animated.spring(jolt, { toValue: 0, stiffness: 320, damping: 9, useNativeDriver: true })]).start();
+    }, SLAM_MS + 130);
+    return () => clearTimeout(hit);
+  }, [done.gym, reduce, jolt]);
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart(day), i)).map(d => {
     const l = logs.find(x => x.day === d);
     return { day: d, muscles: l?.muscles ?? [], state: l?.gym ? ('done' as const) : l ? ('rest' as const) : ('future' as const), isToday: d === today, text: `${dayName(d)}: ${l?.gym ? names(l.muscles) || 'gym' : l ? 'rest day' : 'not logged'}` };
   });
-  const stats = [...(done.kg === null ? [] : [[unit, fmtWeight(done.kg, unit)]]), ...(done.count ? [['Sets', String(done.count)]] : []), ...(done.prs ? [[done.prs === 1 ? 'PR' : 'PRs', String(done.prs)]] : [])];
+  const stats: [string, string, string?][] = [...(done.count ? [['Sets', String(done.count)] as [string, string]] : []), ...(done.prs ? [[done.prs === 1 ? 'PR' : 'PRs', String(done.prs)] as [string, string]] : []), ...(done.kg === null ? [] : [['Body weight', fmtWeight(done.kg, unit), unit] as [string, string, string]])];
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 24, padding: 20 }}>
-        <Dumbo mood={done.prs ? 'flex' : done.gym ? 'proud' : 'sleepy'} tint={done.muscles.length ? PLATE[done.muscles[0]].fill : undefined} size={190} />
+        {done.gym ? <Animated.View pointerEvents="none" style={{ alignSelf: 'stretch', transform: [{ translateY: jolt }] }}><WeekBarbell days={week} slam={day} onDay={() => undefined} /></Animated.View> : <Moon size={72} color={STEEL} />}
         <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', gap: 6 }}>
           <Stamp header size={40}>{done.gym ? 'Bar loaded' : 'Logged'}</Stamp>
           {offline ? <View style={{ flexDirection: 'row', alignItems: 'center' }}><Muted>No signal. Kept on this phone.</Muted><Link label="Try again" onPress={onRetry} /></View> : null}
         </View>
         <View style={{ flexDirection: 'row', gap: 32 }}>
-          {stats.map(([label, v]) => (
+          {stats.map(([label, v, of]) => (
             <View key={label} accessible style={{ alignItems: 'center' }}>
-              <Big size={46}>{v}</Big>
+              <Big size={46} unit={of}>{v}</Big>
               <Muted>{label}</Muted>
             </View>
           ))}
         </View>
-        {done.gym ? <View pointerEvents="none" style={{ alignSelf: 'stretch' }}><WeekBarbell days={week} onDay={() => undefined} /></View> : null}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 8, padding: 16, paddingTop: 12, paddingBottom: 12 + insets.bottom, borderTopWidth: 1, borderColor: t.line }}>
         <View style={{ flex: 1 }}><Btn kind="outline" label="Edit" onPress={onEdit} /></View>

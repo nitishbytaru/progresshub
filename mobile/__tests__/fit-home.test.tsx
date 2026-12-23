@@ -3,7 +3,9 @@ import { Modal } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { analyze, type FitLog } from '../../src/lib/fit-stats';
 import { rankMuscles } from '../src/fit-home-cards';
-import { FitHomeScreen, dumboSays } from '../src/screens/fit-home';
+import { mergeWeek } from '../../src/lib/fit-coach-plan';
+import { FitHomeScreen } from '../src/screens/fit-home';
+import { livePlan } from '../src/week-plan';
 
 const TODAY = '2026-12-23'; // a Wednesday
 let mockData: any;
@@ -79,7 +81,7 @@ test('the streak window shows a month of plates, turns to another month and open
   await p.close();
 });
 
-test('the longest wait comes first, and Dumbo does not repeat the title or the card', () => {
+test('the longest wait comes first', () => {
   const every = (day: string, ...m: FitLog['muscles']) => log(day, 80, m);
   const s = analyze([every('2026-12-22', 'legs', 'abs', 'arms', 'triceps'), every('2026-12-15', 'back', 'biceps', 'shoulders'), every('2026-12-01', 'back'), every('2026-12-09', 'chest')], TODAY);
   const ranked = rankMuscles(s.muscles).ranked.map(m => m.muscle);
@@ -88,11 +90,6 @@ test('the longest wait comes first, and Dumbo does not repeat the title or the c
   const next = (logs: FitLog[]) => rankMuscles(analyze(logs, TODAY).muscles).next;
   expect(next([every('2026-12-22', 'biceps', 'back', 'abs'), every('2026-12-21', 'chest', 'triceps', 'shoulders'), every('2026-12-18', 'legs')])).toBe('legs'); // never ticked arms, but they worked yesterday
   expect(next([])).toBe(null);
-  const says = (o: object) => dumboSays({ today: null, highlight: null, muscles: s.muscles, next: 'chest', left: 3, ...o }).line;
-  expect(says({})).toBe('3 to go');
-  expect(says({ left: null })).toBe('Load me up');
-  expect(says({ left: 0 })).toBe('Week target hit');
-  expect(says({ highlight: 'chest' })).toBe('Chest next!');
 });
 
 test('with a plan for the week, Home names the same next session as Coach', async () => {
@@ -101,6 +98,23 @@ test('with a plan for the week, Home names the same next session as Coach', asyn
   mockData.plan = { week_start: '2026-12-21', generated_at: TODAY, days: [{ day: TODAY, muscles: [], rest: true, note: '' }, { day: '2026-12-24', muscles: ['back', 'biceps'], rest: false, note: '' }] };
   let app!: ReactTestRenderer.ReactTestRenderer;
   await act(async () => { app = ReactTestRenderer.create(<FitHomeScreen />); });
-  expect(app.root.findAll(n => /^Train next: Back \+ Biceps\. Tomorrow\./.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
+  expect(app.root.findAll(n => /^Train next: Back \+ Biceps\. Tomorrow\. Today is rest\./.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
   await act(async () => app.unmount());
+});
+
+test('a plan fits itself around what was really done, and arms count biceps days', async () => {
+  // Legs were planned for tomorrow, but trained today instead of resting.
+  const plan = { week_start: '2026-12-21', generated_at: TODAY, days: [{ day: TODAY, muscles: [], rest: true, note: '' }, { day: '2026-12-24', muscles: ['legs' as const], rest: false, note: '' }] };
+  const logs = [log(TODAY, 80, ['legs']), log('2026-12-22', 80, ['back', 'biceps'])];
+  const live = livePlan(plan, logs, TODAY, 4);
+  const week = mergeWeek(live.plan, logs, TODAY);
+  expect(live.changed).toBe(true);
+  expect(week.needsUpdate).toBe(false);
+  expect(week.days.find(d => d.day === '2026-12-24')!.muscles).not.toContain('legs');
+  expect(livePlan(plan, [log('2026-12-22', 80, ['back'])], TODAY, 4).plan!.days).toBeDefined();
+  const p = await show(logs, { goal: 'lose', target_kg: 78, gym_days_target: 4 });
+  expect(p.has(/^2 of 4 gym days$/)).toBe(true);
+  await p.press(/^Train next:/);
+  expect(p.has(/^Arms: 1 day in 30, trained yesterday/)).toBe(true);
+  await p.close();
 });

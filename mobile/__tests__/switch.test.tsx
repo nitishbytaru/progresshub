@@ -30,7 +30,7 @@ const cross = async (label: string, at = 0) => {
 };
 const TO_FIT = 'progresshub X. Switch to Fit';
 const TO_X = 'progresshub FIT. Switch to X';
-const message = () => app.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'Message Coach Dumbo')!;
+const message = () => app.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'Message Coach')!;
 
 beforeEach(() => AsyncStorage.clear());
 afterEach(() => act(async () => app.unmount()));

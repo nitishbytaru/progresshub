@@ -9,8 +9,10 @@ npm run android      # debug build on a connected phone
 npm test && npm run lint && npx tsc --noEmit
 ```
 
-- `src/screens/x.tsx`, `src/screens/fit.tsx`: the two products. `src/theme.tsx`: their two palettes, never mixed.
+- `src/screens/`: `x*.tsx`, `analytics.tsx`, `leaderboard.tsx` and `profile.tsx` are X; `fit-*.tsx`, `food.tsx`, `coach.tsx` and `me.tsx` are Fit. `src/theme.tsx`: their two palettes, never mixed.
 - `src/data.ts`: loading, with the last good result kept for offline.
+- `src/workout.ts`: the workout in progress, kept on the phone and sent after each exercise. `src/rep-plate.tsx` draws a set as a plate.
+- `src/week-plan.ts`: fits the saved week plan around what was really done, for Home and Coach.
 - `src/auth.tsx`: Google sign-in inside the app. A build signed with a key that has no Android OAuth client in Google Cloud can't sign in (`RELEASE.md`).
 - `SAMPLE_DATA=1` fills a build with made-up data for store screenshots.
 - Releasing: `RELEASE.md`.

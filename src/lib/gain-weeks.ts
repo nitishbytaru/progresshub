@@ -13,8 +13,11 @@ export function weekLabel(start: string) {
 
 export type GainWeek = { start: string; days: string[]; total: number; perDay: number; /** Percent on the week before. */ change: number | null };
 
-/** Newest first, ending with the week of the last log and never starting before the first one. */
-export function gainWeeks(rows: DayRow[], today: string, weeks = 5): GainWeek[] {
+/**
+ * Newest first, ending with the week of the last log and never starting before the first one.
+ * `finishedDays`: today only joins the comparison once it is logged, so an open day doesn't look like a crash.
+ */
+export function gainWeeks(rows: DayRow[], today: string, weeks = 5, finishedDays = false): GainWeek[] {
   const byDate = new Map(rows.map((r) => [r.date, r]));
   const sum = (start: string, days = 7) =>
     Array.from({ length: days }, (_, i) => Math.max(0, byDate.get(addDays(start, i))?.delta ?? 0)).reduce((a, b) => a + b, 0);
@@ -26,7 +29,7 @@ export function gainWeeks(rows: DayRow[], today: string, weeks = 5): GainWeek[] 
       const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
       const total = sum(start);
       // A week still running is compared with the same days of the week before.
-      const before = sum(addDays(start, -7), days.filter((d) => d <= today).length);
+      const before = sum(addDays(start, -7), days.filter((d) => d < today || (d === today && (!finishedDays || byDate.has(d)))).length);
       const timed = days.filter((d) => byDate.get(d)?.delta != null).length;
       return { start, days, total, perDay: timed ? total / timed : 0, change: before > 0 ? Math.round(((total - before) / before) * 100) : null };
     });

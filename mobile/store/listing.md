@@ -24,7 +24,7 @@ PROGRESSHUB FIT
 • Sets, reps and weight for every exercise, starting from last time's numbers
 • A food diary with a built-in list of everyday and Indian foods
 • Calorie and protein targets from your own details
-• A weekly plan, and Dumbo, an AI coach you can ask about it
+• A weekly plan, and an AI coach you can ask about it
 
 YOUR DATA
 You type in every number; progresshub never connects to your X account. Make your profile private at any time. Delete your account and all its data from inside the app. No ads.

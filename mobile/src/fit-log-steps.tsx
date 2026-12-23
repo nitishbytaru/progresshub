@@ -1,35 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, Text, TextInput, View } from 'react-native';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
-import type { Mood, WeightVerdict } from '../../src/lib/fit-mascot';
+import type { WeightVerdict } from '../../src/lib/fit-mascot';
 import type { Unit } from '../../src/lib/fit-units';
-import { Dumbo } from './dumbo';
 import { Big, Stamp, Tap, toneColor, type GoalDir } from './fit-kit';
 import { ArrowLeftRight, Minus, Moon, Plus } from './icons';
 import { useReduceMotion } from './motion';
 import { useTheme } from './theme';
-import { IconBtn } from './ui';
+import { IconBtn, Muted } from './ui';
 
-/** Dumbo and what he says. He asks the step's question himself, so it needs no title. Large while he asks, beside the table once there are sets to fill in. */
-export function DumboSays({ mood, tint, text, small }: { mood: Mood; tint?: string; text: string; small: boolean }) {
-  const t = useTheme();
+/** The step's question, with one quiet line under it. */
+export function Ask({ title, line }: { title: string; line?: string }) {
   return (
-    <View style={{ flexDirection: small ? 'row' : 'column', alignItems: 'center', gap: small ? 14 : 8, paddingHorizontal: 16, paddingTop: small ? 6 : 10 }}>
-      <Dumbo key={small ? 's' : 'l'} mood={mood} tint={tint} size={small ? 84 : 164} />
-      <View accessibilityLiveRegion="polite" style={{ minHeight: small ? 44 : 78, justifyContent: 'center', flexShrink: 1 }}>
-        <View style={{ borderWidth: 1, borderColor: t.line, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 9 }}>
-          <Text maxFontSizeMultiplier={1.3} style={{ color: t.text, fontFamily: small ? t.bold : t.display, fontSize: small ? 14 : 24, lineHeight: small ? 19 : 29, textAlign: small ? 'left' : 'center' }}>{text}</Text>
-        </View>
-      </View>
+    <View style={{ gap: 4 }}>
+      <Stamp header size={34}>{title}</Stamp>
+      {line ? <View accessibilityLiveRegion="polite"><Muted>{line}</Muted></View> : null}
     </View>
   );
 }
 
-/** Gym or rest: two big plates. Picking one moves on by itself. */
+/** Gym or rest: two big buttons that fill the page, easy to hit mid-workout. Picking one moves on by itself. */
 export function GymStep({ gym, gymDay, onPick }: { gym: boolean | null; gymDay: number; onPick: (g: boolean) => void }) {
   const t = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Gym or rest day" style={{ flexDirection: 'row', gap: 12 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Gym or rest day" style={{ flexGrow: 1, gap: 12 }}>
       {[
         { v: true, label: 'Gym', sub: `Gym day ${gymDay}` },
         { v: false, label: 'Rest', sub: 'No gym today' },
@@ -37,18 +31,18 @@ export function GymStep({ gym, gymDay, onPick }: { gym: boolean | null; gymDay: 
         const on = gym === v;
         const ink = on ? t.accentInk : t.text;
         return (
-          <Tap key={label} on={on} label={`${label}. ${sub}`} onPress={() => onPick(v)} style={{ flex: 1, height: 190 }}>
-            <View style={{ flex: 1, justifyContent: 'space-between', padding: 16, borderRadius: 24, borderWidth: 1, borderColor: on ? t.accent : t.line, backgroundColor: on ? t.accent : 'transparent' }}>
+          <Tap key={label} on={on} label={`${label}. ${sub}`} onPress={() => onPick(v)} style={{ flexGrow: 1, flexBasis: 170, maxHeight: 340 }}>
+            <View style={{ flex: 1, justifyContent: 'space-between', padding: 20, borderRadius: 24, borderWidth: 1, borderColor: on ? t.accent : t.line, backgroundColor: on ? t.accent : 'transparent' }}>
               {v ? (
-                <Svg width={48} height={48} viewBox="0 0 32 32">
+                <Svg width={76} height={76} viewBox="0 0 32 32">
                   {[6, 13, 20].map((x, i) => <Rect key={x} x={x} y={4 + i * 2} width={5} height={24 - i * 4} rx={1.5} fill={ink} opacity={1 - i * 0.25} />)}
                   <Rect x={2} y={15} width={28} height={2} rx={1} fill={ink} />
                 </Svg>
               ) : (
-                <Moon size={44} color={ink} />
+                <Moon size={68} color={ink} />
               )}
               <View style={{ gap: 2 }}>
-                <Stamp size={38} color={ink}>{label}</Stamp>
+                <Stamp size={56} color={ink}>{label}</Stamp>
                 <Text maxFontSizeMultiplier={1.2} style={{ color: on ? ink : t.muted, fontFamily: t.body, fontSize: 14 }}>{sub}</Text>
               </View>
             </View>
