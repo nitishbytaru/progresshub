@@ -6,10 +6,11 @@ import { signInWithGoogle } from '../auth';
 import { Mark } from '../brand';
 import { API_URL } from '../env';
 import { race } from '../theme';
-import { Btn, Muted, Notice } from '../ui';
+import { Btn, Muted, Notice, useLayout } from '../ui';
 
 export function SignInScreen() {
   const insets = useSafeAreaInsets();
+  const { short } = useLayout();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -33,7 +34,7 @@ export function SignInScreen() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: race.bg }} contentContainerStyle={{ flexGrow: 1, gap: 32, padding: 24, paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24, justifyContent: 'space-between' }}>
+    <ScrollView style={{ backgroundColor: race.bg }} contentContainerStyle={{ flexGrow: 1, gap: 32, width: '100%', maxWidth: 640, alignSelf: 'center', padding: 24, paddingLeft: 24 + insets.left, paddingRight: 24 + insets.right, paddingTop: insets.top + (short ? 12 : 48), paddingBottom: insets.bottom + 24, justifyContent: 'space-between' }}>
       <View style={{ gap: 20 }}>
         <Mark />
         <Text accessibilityRole="header" style={{ color: race.text, fontFamily: race.display, fontSize: 56, lineHeight: 64 }}>progresshub</Text>

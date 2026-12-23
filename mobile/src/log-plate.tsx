@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, Pressable, Text, View } from 'react-native';
+import { Keyboard, Pressable, Text, View, type ViewStyle } from 'react-native';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useUid } from './auth';
 import { localToday, must, useLoad } from './data';
@@ -7,7 +8,7 @@ import { ExercisePic, LIBRARY, ownExercises } from './fit-kit';
 import { Check, Dumbbell, Plus } from './icons';
 import { supabase } from './supabase';
 import { STEEL, SUBJECT, plates, race } from './theme';
-import { PlateSpace } from './ui';
+import { PlateSpace, useLayout } from './ui';
 import { bySet } from '../../src/lib/fit-sheet';
 import { flushWorkouts, isLive, listWorkouts, type Workout } from './workout';
 
@@ -56,11 +57,11 @@ function LiveFace({ w }: { w: Workout }) {
 }
 
 /**
- * Logging happens once a day, so it is a button in the corner of every tab, as on the websites, and not a tab.
+ * Logging happens once a day, so it is a button and not a tab: in the corner of every page, or on the rail.
  * X: a race number plate. Fit: a bumper plate. Filled until today is logged, then a small black one with a tick.
  * A workout still open wins over both: it shows the exercise and goes straight back to it.
  */
-export function WithLogPlate({ on, children }: { on: 'X' | 'Fit'; children: ReactNode }) {
+export function LogButton({ on, style }: { on: 'X' | 'Fit'; style?: ViewStyle }) {
   const navigation = useNavigation<any>();
   const today = localToday();
   const { data, reload } = useLoad(`logged:${on}:${today}`, async uid => {
@@ -80,28 +81,38 @@ export function WithLogPlate({ on, children }: { on: 'X' | 'Fit'; children: Reac
     }, [on, uid, reload]),
   );
   const workout = waiting.find(isLive);
+  const done = (data?.done || waiting.some(w => w.day === today && !w.open)) ?? false;
+  const t = on === 'X' ? race : plates;
+  const open = () => navigation.navigate(on === 'X' ? 'LogTotal' : 'LogDay', workout ? { day: workout.day } : {});
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={workout ? 'Back to your workout' : done ? 'Today is logged. Change it or log another day' : on === 'X' ? "Log today's impressions" : "Log today's weight and training"}
+      onPress={open}
+      style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.95 : 1 }], borderWidth: 4, borderColor: t.bg, borderRadius: on === 'X' ? 12 : 38, backgroundColor: t.bg }, style]}>
+      {workout ? <LiveFace w={workout} /> : <PlateFace on={on} done={done} />}
+    </Pressable>
+  );
+}
+
+/** Around every tab: the log button in its corner. With the rail, the button is there and covers nothing here. */
+export function WithLogPlate({ on, children }: { on: 'X' | 'Fit'; children: ReactNode }) {
+  const { rail } = useLayout();
+  const insets = useSafeAreaInsets();
   const [typing, setTyping] = useState(false);
   useEffect(() => {
     const subs = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];
     return () => subs.forEach(s => s.remove());
   }, []);
-  const done = (data?.done || waiting.some(w => w.day === today && !w.open)) ?? false;
-  const t = on === 'X' ? race : plates;
-  const open = () => navigation.navigate(on === 'X' ? 'LogTotal' : 'LogDay', workout ? { day: workout.day } : {});
   return (
-    <PlateSpace.Provider value={80}>
-      <View style={{ flex: 1 }}>
-        {children}
-        {typing ? null : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={workout ? 'Back to your workout' : done ? 'Today is logged. Change it or log another day' : on === 'X' ? "Log today's impressions" : "Log today's weight and training"}
-            onPress={open}
-            style={({ pressed }) => ({ position: 'absolute', right: 16, bottom: 16, transform: [{ scale: pressed ? 0.95 : 1 }], borderWidth: 4, borderColor: t.bg, borderRadius: on === 'X' ? 12 : 38, backgroundColor: t.bg })}>
-            {workout ? <LiveFace w={workout} /> : <PlateFace on={on} done={done} />}
-          </Pressable>
-        )}
-      </View>
+    <PlateSpace.Provider value={rail ? 0 : 80}>
+      {/* The rail already stands clear of a camera on the left. */}
+      <SafeAreaInsetsContext.Provider value={rail ? { ...insets, left: 0 } : insets}>
+        <View style={{ flex: 1 }}>
+          {children}
+          {rail ? null : <LogButton on={on} style={{ display: typing ? 'none' : 'flex', position: 'absolute', right: 16 + insets.right, bottom: 16 }} />}
+        </View>
+      </SafeAreaInsetsContext.Provider>
     </PlateSpace.Provider>
   );
 }

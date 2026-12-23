@@ -39,7 +39,7 @@ export function ExercisePicker({ all, unit, muscles, last, sets, onPick, onDone,
         <IconBtn label="Back to the day" onPress={onDone}><ArrowLeft size={22} color={t.text} /></IconBtn>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: t.line }}>
           <Search size={20} color={t.muted} />
-          <TextInput accessibilityLabel="Search exercises" value={q} onChangeText={setQ} maxLength={60} placeholder="Search exercises" placeholderTextColor={t.muted} selectionColor={t.muted} cursorColor={t.accent} autoCorrect={false} returnKeyType="search" style={{ flex: 1, paddingVertical: 8, color: t.text, fontFamily: t.body, fontSize: 16 }} />
+          <TextInput disableFullscreenUI accessibilityLabel="Search exercises" value={q} onChangeText={setQ} maxLength={60} placeholder="Search exercises" placeholderTextColor={t.muted} selectionColor={t.muted} cursorColor={t.accent} autoCorrect={false} returnKeyType="search" style={{ flex: 1, paddingVertical: 8, color: t.text, fontFamily: t.body, fontSize: 16 }} />
           {q ? <View style={{ marginRight: -12 }}><IconBtn label="Clear search" onPress={() => setQ('')}><X size={18} color={t.muted} /></IconBtn></View> : null}
         </View>
       </View>
@@ -55,7 +55,7 @@ export function ExercisePicker({ all, unit, muscles, last, sets, onPick, onDone,
         keyExtractor={e => e.key}
         keyboardShouldPersistTaps="handled"
         initialNumToRender={10}
-        contentContainerStyle={{ paddingBottom: bottom }}
+        contentContainerStyle={{ width: '100%', maxWidth: 760, alignSelf: 'center', paddingBottom: bottom }}
         ListEmptyComponent={<View style={{ padding: 24 }}><Muted style={{ textAlign: 'center' }}>No exercise by that name. You can make your own on fit.progresshub.space.</Muted></View>}
         renderItem={({ item: e }) => {
           const n = sets.get(e.key) ?? 0;

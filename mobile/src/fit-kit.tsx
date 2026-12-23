@@ -8,6 +8,7 @@ import { muscleLabel, overlaps, type Muscle } from '../../src/lib/fit-units';
 import { Dumbbell, Moon, Plus, X } from './icons';
 import { useReduceMotion } from './motion';
 import { STEEL, VIZ, useTheme } from './theme';
+import { useLayout } from './ui';
 
 /** Fit's shared pieces: plates, the barbell, section titles. Plate colours only ever mean a muscle. */
 export const PLATE: Record<Muscle, { fill: string; ink: string }> = {
@@ -118,19 +119,19 @@ export const SLAM_MS = 500;
 const GRIP = 0.16;
 
 /** A plate from the side: one band per muscle with its name stamped down it. Outlined while it's still to do. */
-function SidePlate({ d, width, from, delay, dim }: { d: BarbellDay; width: number; from: number; delay: number; dim: boolean }) {
+function SidePlate({ d, width, tall, from, delay, dim }: { d: BarbellDay; width: number; tall: number; from: number; delay: number; dim: boolean }) {
   const t = useTheme();
   // The plate that slams on stops dead against the others, never through them.
   const x = useClank(0, from, delay, delay === SLAM_MS);
   const bands: (Muscle | null)[] = d.muscles.length ? d.muscles : [null];
-  const h = (BAR_H - (bands.length - 1) * 2) / bands.length;
+  const h = (tall - (bands.length - 1) * 2) / bands.length;
   const solid = d.state === 'done';
   return (
-    <Animated.View style={{ width, height: BAR_H, gap: solid ? 0 : 2, opacity: dim ? 0.2 : 1, borderRadius: 6, overflow: 'hidden', backgroundColor: t.bg, transform: [{ translateX: x }] }}>
+    <Animated.View style={{ width, height: tall, gap: solid ? 0 : 2, opacity: dim ? 0.2 : 1, borderRadius: 6, overflow: 'hidden', backgroundColor: t.bg, transform: [{ translateX: x }] }}>
       {bands.map(m => {
         const c = m ? PLATE[m] : { fill: STEEL, ink: '#000000' };
         const name = m ? muscleLabel(m) : 'Gym';
-        const size = Math.min(17, width * 0.62, (h - 10) / (name.length * 0.56));
+        const size = Math.min((17 * tall) / BAR_H, width * 0.62, (h - 10) / (name.length * 0.56));
         return (
           <View key={name} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: solid ? 0 : 6, backgroundColor: solid ? c.fill : t.bg, borderWidth: solid ? 0 : 3, borderColor: c.fill }}>
             {size >= 9 ? <Text allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', width: h, textAlign: 'center', color: solid ? c.ink : t.text, fontFamily: t.display, fontSize: size, includeFontPadding: false, textTransform: 'uppercase', transform: [{ rotate: '-90deg' }] }}>{name}</Text> : null}
@@ -162,21 +163,25 @@ function Mark({ d }: { d: BarbellDay }) {
  */
 export function WeekBarbell({ days, highlight = null, empty, slam, onDay }: { days: BarbellDay[]; /** This day's plate waits, then slams on from off the screen. */ slam?: string; highlight?: Muscle | null; empty?: ReactNode; onDay: (day: string) => void }) {
   const t = useTheme();
+  const { rail, short } = useLayout();
   const [width, setWidth] = useState(0);
   const loaded = days.filter(d => d.state === 'done' || (d.state === 'planned' && d.isToday));
   const faded = (d: BarbellDay) => highlight !== null && !worksOn(d.muscles, highlight);
   const sleeve = (width * (1 - GRIP)) / 2 - 18;
-  const plate = Math.max(0, Math.min(46, (sleeve - loaded.length * 3) / Math.max(1, loaded.length)));
+  // On a tablet the whole bar grows with its card. A phone on its side has no height for that.
+  const k = rail && !short ? Math.max(1, Math.min(1.7, width / 340)) : 1;
+  const tall = Math.round(BAR_H * k);
+  const plate = Math.max(0, Math.min(46 * k, (sleeve - loaded.length * 3) / Math.max(1, loaded.length)));
   const side = (dir: 1 | -1) => (
-    <View style={{ flex: 1, height: BAR_H, gap: 3, alignItems: 'center', overflow: 'hidden', flexDirection: dir < 0 ? 'row-reverse' : 'row' }}>
-      <View style={{ width: 8, height: 48, borderRadius: 2, backgroundColor: STEEL }} />
-      {width ? loaded.map((d, i) => <SidePlate key={d.day} d={d} width={plate} from={dir * (d.day === slam ? 420 : 160)} delay={d.day === slam ? SLAM_MS : i * 60} dim={faded(d)} />) : null}
+    <View style={{ flex: 1, height: tall, gap: 3, alignItems: 'center', overflow: 'hidden', flexDirection: dir < 0 ? 'row-reverse' : 'row' }}>
+      <View style={{ width: 8 * k, height: 48 * k, borderRadius: 2, backgroundColor: STEEL }} />
+      {width ? loaded.map((d, i) => <SidePlate key={d.day} d={d} width={plate} tall={tall} from={dir * (d.day === slam ? 420 : 160)} delay={d.day === slam ? SLAM_MS : i * 60} dim={faded(d)} />) : null}
     </View>
   );
   const cap = <View style={{ width: 6, height: 26, borderRadius: 2, backgroundColor: STEEL }} />;
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ height: BAR_H, justifyContent: 'center' }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+      <View style={{ height: tall, justifyContent: 'center' }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ position: 'absolute', left: 3, right: 3, height: 10, borderRadius: 5, backgroundColor: STEEL }} />
           {cap}

@@ -15,7 +15,7 @@ import { FuelPlate, MacroSheet, fuelLabel } from '../fuel-plate';
 import { Apple, CakeSlice, Check, CalendarDays, ChevronLeft, ChevronRight, Cookie, Copy, Drumstick, Dumbbell, Egg, GlassWater, Milk, Minus, Moon, Nut, Plus, Salad, Soup, Sun, Sunrise, UtensilsCrossed, Wheat, X } from '../icons';
 import { supabase } from '../supabase';
 import { MACRO, STEEL, useTheme } from '../theme';
-import { Btn, Cols, Field, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note } from '../ui';
+import { Btn, Cols, Field, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note, useLayout } from '../ui';
 import { Offline } from './fit-home';
 
 type IconType = typeof Sun;
@@ -80,11 +80,15 @@ export function FoodScreen() {
   };
   const inMeal = open && open !== 'macros' ? rows.filter(r => r.meal === open) : [];
 
+  // Beside the plate when there is room, so the page needs no scroll.
+  const { short, tall, wide } = useLayout();
+  const side = short || wide;
+  const strip = <WeekStrip mon={mon} day={day} today={today} kcal={d => week.reduce((n, r) => n + (r.day === d ? r.kcal : 0), 0)} target={goal?.kcal ?? null} onPick={d => { setDay(d); setNote(null); }} />;
   return (
     <Screen onRefresh={reload}>
       <Offline stale={stale} />
-      <WeekStrip mon={mon} day={day} today={today} kcal={d => week.reduce((n, r) => n + (r.day === d ? r.kcal : 0), 0)} target={goal?.kcal ?? null} onPick={d => { setDay(d); setNote(null); }} />
-      <Cols>
+      {side ? null : strip}
+      <Cols stack={tall}>
         <Slab gap={12}>
           <Pressable accessibilityRole="button" disabled={!ready} accessibilityLabel={ready ? `${fuelLabel(totals, goal)}. Show all macros` : 'Loading'} onPress={() => setOpen('macros')}>
             <FuelPlate key={day} totals={totals} targets={goal} loading={!ready} />
@@ -92,6 +96,8 @@ export function FoodScreen() {
           </Pressable>
           {ready && !goal ? <Btn kind="outline" label="Set up targets" onPress={() => navigation.navigate('Me')} /> : null}
         </Slab>
+        <>
+        {side ? strip : null}
         <Slab label="Meals" gap={0}>
           {!open && note ? <View style={{ paddingBottom: 12 }}><Notice note={note} /></View> : null}
           {!ready && !stale ? <ActivityIndicator color={t.accent} style={{ paddingBottom: 12 }} /> : null}
@@ -104,7 +110,7 @@ export function FoodScreen() {
             const count = `${items.length} ${items.length === 1 ? 'food' : 'foods'}`;
             const again = ready && !some && week.some(r => r.day === addDays(day, -1) && r.meal === meal);
             return (
-              <View key={meal} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', borderTopWidth: i ? 1 : 0, borderColor: t.line, marginVertical: i ? 0 : -4 }}>
+              <View key={meal} style={{ minHeight: short ? 54 : side ? 92 : tall ? 76 : 60, flexDirection: 'row', alignItems: 'center', borderTopWidth: i ? 1 : 0, borderColor: t.line, marginVertical: i ? 0 : -4 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={some ? `${name}: ${sum} kcal, ${count}. Show them` : `${name}: nothing yet. Add food`} onPress={() => { if (!some) return add(meal); setNote(null); setOpen(meal); }} style={{ flex: 1, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderColor: some ? t.accent : STEEL, backgroundColor: some ? t.accent : 'transparent' }}><Icon size={17} color={some ? t.accentInk : t.muted} /></View>
                   <View style={{ flex: 1 }}>
@@ -127,6 +133,7 @@ export function FoodScreen() {
             );
           })}
         </Slab>
+        </>
       </Cols>
       {open === 'macros' ? <MacroSheet totals={totals} targets={goal} onClose={() => setOpen(null)} /> : null}
       {open && open !== 'macros' ? (
@@ -323,7 +330,7 @@ export function AddFoodScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <Screen gap={12}>
+      <Screen max={720} gap={12}>
         <View>
           <Field label={where} accessibilityLabel={`Search food for ${where}`} value={query} onChangeText={v => { setQuery(v); setNote(null); }} placeholder="Search: dal, roti, eggs" autoCorrect={false} style={{ paddingRight: 52 }} />
           {query ? <View style={{ position: 'absolute', right: 2, bottom: 2 }}><IconBtn label="Clear search" onPress={() => setQuery('')}><X size={18} color={t.muted} /></IconBtn></View> : null}
@@ -357,7 +364,7 @@ export function AddFoodScreen() {
       {/* Outside the scroll, so a failed add far down the list is still seen. */}
       {!sheet && note ? <View style={{ paddingHorizontal: 16, paddingVertical: 12, paddingBottom: total ? 12 : 12 + insets.bottom }}><Notice note={note} /></View> : null}
       {total ? (
-        <View style={{ borderTopWidth: 1, borderColor: t.line, padding: 12, paddingHorizontal: 16, paddingBottom: 12 + insets.bottom }}>
+        <View style={{ borderTopWidth: 1, borderColor: t.line, padding: 12, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: 12 + insets.bottom }}>
           <Btn label={`Done, ${total} added`} onPress={() => navigation.goBack()} />
         </View>
       ) : null}

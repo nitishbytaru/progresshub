@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import App from '../App';
 import { localToday } from '../src/data';
+import { flushWorkouts, putWorkout, readWorkout, type Workout } from '../src/workout';
 import { supabase } from '../store/sample-supabase';
 
 // Made-up account, no network.
@@ -85,7 +86,8 @@ test('Fit: a set that falls short goes on with less weight, and stays one set', 
   await press('Log set 3');
   expect(says(/^Finish \d/)).toBe(false);
   await press('Next exercise');
-  expect(await stored()).toEqual(['1: 5×12', '2: 5×10', '2: 2.5×2', '3: 2.5×12']);
+  // The next set is back at the working weight, not the lighter one.
+  expect(await stored()).toEqual(['1: 5×12', '2: 5×10', '2: 2.5×2', '3: 5×12']);
   // Nobody weighed in: the last weight is carried, and the badge still asks.
   expect(await dayRow()).toMatchObject({ gym: true, muscles: ['chest'] });
   await press('Weigh in. Not done yet');
@@ -228,4 +230,15 @@ test('with no answer from the server, a page shows its saved copy within a secon
   } finally {
     supabase.from = from;
   }
+});
+
+test('Fit: a past day with no sets yet is kept while it is fresh, and forgotten hours later', async () => {
+  await open('Fit');
+  const w: Workout = { day: '2026-01-05', at: Date.now(), rev: 'a', unit: 'kg', gym: true, muscles: ['chest'], kept: [], blocks: [], removed: [], queue: [], kg: null, carry: null, own: [], cur: null, entries: {}, short: null, live: false, open: true, pending: true };
+  putWorkout('me', w);
+  await flushWorkouts('me');
+  expect((await readWorkout('me', w.day))?.muscles).toEqual(['chest']);
+  putWorkout('me', { ...w, at: Date.now() - 5 * 3_600_000 });
+  await flushWorkouts('me');
+  expect(await readWorkout('me', w.day)).toBeNull();
 });

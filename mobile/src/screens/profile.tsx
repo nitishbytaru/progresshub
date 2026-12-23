@@ -14,7 +14,7 @@ import { supabase } from '../supabase';
 import { TelegramRow } from '../telegram-row';
 import { SUBJECT, race as t } from '../theme';
 import { TOUR_EVENT } from '../tour';
-import { Bar, Btn, Field, More, Muted, Notice, Rule, Screen, Sheet, Stat, type Note, Cols } from '../ui';
+import { Bar, Btn, Field, More, Muted, Notice, Rule, Screen, Sheet, Stat, type Note, Cols, useLayout } from '../ui';
 import { Offline, loadBoard, loadProfile, loadRows } from './x';
 
 type Profile = Awaited<ReturnType<typeof loadProfile>>;
@@ -109,6 +109,7 @@ function RaceNumbers({ rows, total, pct, today, onClose }: { rows: DayRow[]; tot
 const PUBLIC = ['Your page', 'Your leaderboard place', 'Links on your share cards'];
 
 export function ProfileScreen() {
+  const { tall } = useLayout();
   const today = localToday();
   const { uid, data, stale, reload } = useLoad('licence', async id => {
     const [profile, rows, board] = await Promise.all([loadProfile(id), loadRows(id), loadBoard(today)]);
@@ -154,7 +155,7 @@ export function ProfileScreen() {
   return (
     <Screen onRefresh={reload}>
       <Offline stale={stale} />
-      <Cols top>
+      <Cols top stack={tall}>
         {data && p?.handle ? <Licence p={data.profile} rows={data.rows} place={p.is_public ? data.place : null} today={today} /> : null}
         <View style={{ borderWidth: 1, borderColor: t.line, borderRadius: 16, overflow: 'hidden' }}>
           <SettingRow icon={UserRound} label="Name" value={p?.display_name} onPress={p ? () => show('name') : undefined} />

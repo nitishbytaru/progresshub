@@ -7,7 +7,7 @@ import { Big, Stamp, Tap, toneColor, type GoalDir } from './fit-kit';
 import { ArrowLeftRight, Minus, Moon, Plus } from './icons';
 import { useReduceMotion } from './motion';
 import { useTheme } from './theme';
-import { IconBtn, Muted } from './ui';
+import { IconBtn, Muted, useLayout } from './ui';
 
 /** The step's question, with one quiet line under it. */
 export function Ask({ title, line }: { title: string; line?: string }) {
@@ -22,8 +22,10 @@ export function Ask({ title, line }: { title: string; line?: string }) {
 /** Gym or rest: two big buttons that fill the page, easy to hit mid-workout. Picking one moves on by itself. */
 export function GymStep({ gym, gymDay, onPick }: { gym: boolean | null; gymDay: number; onPick: (g: boolean) => void }) {
   const t = useTheme();
+  const { rail, short } = useLayout();
+  const art = short ? 64 : rail ? 120 : 76;
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Gym or rest day" style={{ flexGrow: 1, gap: 12 }}>
+    <View key={rail ? 'row' : 'column'} accessibilityRole="radiogroup" accessibilityLabel="Gym or rest day" style={{ flexGrow: rail && !short ? 0 : 1, flexDirection: rail ? 'row' : 'column', gap: rail ? 16 : 12 }}>
       {[
         { v: true, label: 'Gym', sub: `Gym day ${gymDay}` },
         { v: false, label: 'Rest', sub: 'No gym today' },
@@ -31,18 +33,18 @@ export function GymStep({ gym, gymDay, onPick }: { gym: boolean | null; gymDay: 
         const on = gym === v;
         const ink = on ? t.accentInk : t.text;
         return (
-          <Tap key={label} on={on} label={`${label}. ${sub}`} onPress={() => onPick(v)} style={{ flexGrow: 1, flexBasis: 170, maxHeight: 340 }}>
-            <View style={{ flex: 1, justifyContent: 'space-between', padding: 20, borderRadius: 24, borderWidth: 1, borderColor: on ? t.accent : t.line, backgroundColor: on ? t.accent : 'transparent' }}>
+          <Tap key={label} on={on} label={`${label}. ${sub}`} onPress={() => onPick(v)} style={rail ? { flex: 1, minHeight: short ? 200 : 380 } : { flexGrow: 1, minHeight: 210, maxHeight: 340 }}>
+            <View style={{ flex: 1, justifyContent: 'space-between', padding: rail && !short ? 28 : 20, borderRadius: 24, borderWidth: 1, borderColor: on ? t.accent : t.line, backgroundColor: on ? t.accent : 'transparent' }}>
               {v ? (
-                <Svg width={76} height={76} viewBox="0 0 32 32">
+                <Svg width={art} height={art} viewBox="0 0 32 32">
                   {[6, 13, 20].map((x, i) => <Rect key={x} x={x} y={4 + i * 2} width={5} height={24 - i * 4} rx={1.5} fill={ink} opacity={1 - i * 0.25} />)}
                   <Rect x={2} y={15} width={28} height={2} rx={1} fill={ink} />
                 </Svg>
               ) : (
-                <Moon size={68} color={ink} />
+                <Moon size={Math.round(art * 0.9)} color={ink} />
               )}
               <View style={{ gap: 2 }}>
-                <Stamp size={56} color={ink}>{label}</Stamp>
+                <Stamp size={rail && !short ? 80 : 56} color={ink}>{label}</Stamp>
                 <Text maxFontSizeMultiplier={1.2} style={{ color: on ? ink : t.muted, fontFamily: t.body, fontSize: 14 }}>{sub}</Text>
               </View>
             </View>
@@ -147,7 +149,7 @@ export function ScaleStep({ text, value, unit, min, max, revealed, verdict, delt
   return (
     <View style={{ alignItems: 'center', gap: 14 }}>
       <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, transform: [{ scale: bounce }] }}>
-        <TextInput
+        <TextInput disableFullscreenUI
           accessibilityLabel={`Body weight in ${unit}`}
           value={text}
           placeholder="0.0"

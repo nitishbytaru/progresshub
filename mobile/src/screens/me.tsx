@@ -22,7 +22,7 @@ import { SettingRow } from '../setting-row';
 import { supabase } from '../supabase';
 import { TelegramRow } from '../telegram-row';
 import { MACRO, PLATE_BODY, STEEL, useTheme } from '../theme';
-import { Bar, Btn, Field, More, Muted, Notice, Rule, Screen, Sheet, type Note, Cols } from '../ui';
+import { Bar, Btn, Field, More, Muted, Notice, Rule, Screen, Sheet, type Note, Cols, useLayout } from '../ui';
 import { Offline } from './fit-home';
 
 const pt = (r: number, deg: number) => {
@@ -35,6 +35,8 @@ const RIM = 2 * Math.PI * 122;
 function LifterPlate({ me, logs, today, unit, profile }: { me: Me | null; logs: FitLog[]; today: string; unit: Unit; profile: FitProfile | null }) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
+  const { short, tall, wide } = useLayout();
+  const size = short ? 200 : wide ? 340 : 300;
   const name = me?.display_name || me?.handle || 'Lifter';
   const recent = logs.filter(l => l.gym && l.day >= addDays(today, -29));
   const split = MUSCLES.map(m => ({ m, n: recent.filter(l => l.muscles.includes(m)).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
@@ -43,9 +45,10 @@ function LifterPlate({ me, logs, today, unit, profile }: { me: Me | null; logs: 
   const ring = split.map((x, i) => ({ ...x, from: (split.slice(0, i).reduce((n, y) => n + y.n, 0) / total) * 360, size: (x.n / total) * 360 }));
   return (
     <View style={{ gap: 24 }}>
+      <Cols gap={24} stack={!tall}>
       <Pressable accessible accessibilityRole={split.length ? 'button' : 'header'} accessibilityLabel={split.length ? `${name}. Trained in the last 30 days: ${split.map(x => `${muscleLabel(x.m)} ${x.n}`).join(', ')}. Show details` : name} disabled={!split.length} onPress={() => setOpen(true)} style={{ alignSelf: 'center', alignItems: 'center', gap: 8 }}>
-      <View style={{ width: 300, height: 300, alignItems: 'center', justifyContent: 'center' }}>
-        <Svg width={300} height={300} viewBox="0 0 400 400" style={{ position: 'absolute' }}>
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={size} height={size} viewBox="0 0 400 400" style={{ position: 'absolute' }}>
           <Defs>
             <Path id="rim-name" d={`M ${pt(160, 195)} A 160 160 0 0 1 ${pt(160, -15)}`} />
             <Path id="rim-handle" d={`M ${pt(176, 145)} A 176 176 0 0 0 ${pt(176, 35)}`} />
@@ -65,11 +68,12 @@ function LifterPlate({ me, logs, today, unit, profile }: { me: Me | null; logs: 
           {ring.map(x => <Circle key={x.m} cx={200} cy={200} r={122} fill="none" stroke={PLATE[x.m].fill} strokeWidth={26} strokeDasharray={`${(Math.max(x.size - gap, 1) / 360) * RIM} ${RIM}`} transform={`rotate(${x.from - 90} 200 200)`} />)}
           <Circle cx={200} cy={200} r={103} fill={t.bg} />
         </Svg>
-        <View style={{ borderWidth: 4, borderColor: STEEL, borderRadius: 74 }}><Avatar src={me?.avatar_url ?? null} name={name} size={136} theme={t} /></View>
+        <View style={{ borderWidth: 4, borderColor: STEEL, borderRadius: size / 4 }}><Avatar src={me?.avatar_url ?? null} name={name} size={Math.round(size * 0.453)} theme={t} /></View>
       </View>
       {split.length ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 8 }}><Muted>Last 30 days</Muted><More /></View> : null}
       </Pressable>
-      <ToGo kg={logs[0]?.kg ?? null} profile={profile} unit={unit} />
+      <View style={{ flexGrow: 1, justifyContent: 'center' }}><ToGo kg={logs[0]?.kg ?? null} profile={profile} unit={unit} /></View>
+      </Cols>
       {open ? (
         <Sheet title="Last 30 days" onClose={() => setOpen(false)}>
           <Big size={44} unit={recent.length === 1 ? 'gym day' : 'gym days'}>{recent.length}</Big>
@@ -127,6 +131,7 @@ const CLEARED = ['workout_sets', 'food_logs', 'fit_days', 'weight_logs', 'custom
 type Edit = Partial<{ sex: Sex; goal: Goal; diet: Diet; activity: Activity; birth: string; height: string; gymDays: number; rate: string; target: string }>;
 
 export function MeScreen() {
+  const { tall } = useLayout();
   const t = useTheme();
   const today = localToday();
   const me = useMe();
@@ -308,7 +313,7 @@ export function MeScreen() {
   return (
     <Screen onRefresh={reload} gap={24}>
       <Offline stale={stale} />
-      <Cols top gap={24}>
+      <Cols top gap={24} stack={tall}>
         <LifterPlate me={me} logs={data.logs} today={today} unit={savedUnit} profile={p} />
         <>
           {setup ? <Btn label="Set up your profile" onPress={() => openPart(0)} /> : null}

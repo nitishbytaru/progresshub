@@ -18,7 +18,7 @@ import type { SettingIcon } from '../setting-row';
 import { ShareCard } from '../share-card';
 import { supabase } from '../supabase';
 import { useTheme } from '../theme';
-import { Btn, Card, Field, H, Muted, Notice, Pick, Screen, Sheet, type Note, Cols, useWide } from '../ui';
+import { Btn, Card, Field, H, Muted, Notice, Pick, Screen, Sheet, type Note, Cols, useLayout } from '../ui';
 
 export async function loadRows(uid: string): Promise<DayRow[]> {
   const data = must(await supabase.from('progress_entries').select('entry_date, total').eq('user_id', uid).order('entry_date'));
@@ -97,7 +97,7 @@ export function useTarget(uid: string) {
 }
 
 export function ShareScreen() {
-  const wide = useWide();
+  const { rail, tall, wide } = useLayout();
   const navigation = useNavigation<any>();
   const today = localToday();
   const { uid, data, stale, reload } = useLoad('share', async id => {
@@ -160,8 +160,8 @@ export function ShareScreen() {
   return (
     <Screen onRefresh={reload} gap={24}>
       <Offline stale={stale} />
-      <Cols top gap={24}>
-        <Stage garage={garage} at={at} onSwipe={i => setKind(SHARE_KINDS[i])} bleed={!wide} />
+      <Cols top gap={24} stack={tall} split={wide ? [2, 1] : undefined}>
+        <Stage garage={garage} at={at} onSwipe={i => setKind(SHARE_KINDS[i])} bleed={!rail} />
         <>
           <Plates garage={garage} kind={kind} onPick={setKind} />
           <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -205,7 +205,7 @@ function Stage({ garage, at, onSwipe, bleed }: { garage: Garage; at: number; onS
   }, [at, width, reduce]);
   return (
     <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ marginHorizontal: bleed ? -16 : 0, borderTopWidth: 1, borderBottomWidth: 1, borderColor: t.line }}>
-      <ScrollView ref={road} horizontal pagingEnabled showsHorizontalScrollIndicator={false} overScrollMode="never" onMomentumScrollEnd={e => width && onSwipe(Math.max(0, Math.min(garage.length - 1, Math.round(e.nativeEvent.contentOffset.x / width))))}>
+      <ScrollView ref={road} onContentSizeChange={() => road.current?.scrollTo({ x: at * width, animated: false })} horizontal pagingEnabled showsHorizontalScrollIndicator={false} overScrollMode="never" onMomentumScrollEnd={e => width && onSwipe(Math.max(0, Math.min(garage.length - 1, Math.round(e.nativeEvent.contentOffset.x / width))))}>
         {garage.map(({ kind, card, rich }, i) => (
           <View key={kind} style={{ width }} importantForAccessibility={i === at ? 'auto' : 'no-hide-descendants'}>
             {rich ? <ShareCard p={rich} label={card.title} /> : (
@@ -263,7 +263,7 @@ function PostBox({ drafts, onDrafts, url }: { drafts: string[]; onDrafts: (d: st
   const length = text.length + 24;
   return (
     <>
-      <TextInput accessibilityLabel="Post text" multiline value={text} onChangeText={v => onDrafts(drafts.map((d, i) => (i === picked ? v : d)))} selectionColor={t.accent} cursorColor={t.accent} style={{ minHeight: 150, textAlignVertical: 'top', borderWidth: 1, borderColor: t.line, borderRadius: t.radius, padding: 14, color: t.text, fontFamily: t.body, fontSize: 16, lineHeight: 23 }} />
+      <TextInput disableFullscreenUI accessibilityLabel="Post text" multiline value={text} onChangeText={v => onDrafts(drafts.map((d, i) => (i === picked ? v : d)))} selectionColor={t.accent} cursorColor={t.accent} style={{ minHeight: 150, textAlignVertical: 'top', borderWidth: 1, borderColor: t.line, borderRadius: t.radius, padding: 14, color: t.text, fontFamily: t.body, fontSize: 16, lineHeight: 23 }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <Muted style={{ fontSize: 13 }}>{length > 280 ? `${length - 280} too long for X` : `${length}/280`}</Muted>
         <Btn kind="outline" label={`Another text  ${picked + 1}/${drafts.length}`} onPress={() => setPicked((picked + 1) % drafts.length)} />

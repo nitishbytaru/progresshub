@@ -119,7 +119,7 @@ export function RepDial({ size, color, aim, before, kg, text, label, inputRef, p
           <View pointerEvents="none"><RepPlate size={size} parts={[...before, { reps, kg }]} dim={before.length} of={aim} color={color} print={print} /></View>
         </View>
         <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-          <TextInput
+          <TextInput disableFullscreenUI
             ref={inputRef}
             accessibilityLabel={label}
             value={text}

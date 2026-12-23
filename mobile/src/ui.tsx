@@ -14,6 +14,7 @@ import {
   type TextInputProps,
   type TextStyle,
   type ViewStyle, useWindowDimensions } from 'react-native';
+import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { HeaderHeightContext } from '@react-navigation/elements';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Lap } from '../../src/lib/progress';
@@ -21,15 +22,28 @@ import { ChevronRight, X } from './icons';
 import { useReduceMotion } from './motion';
 import { DANGER, LAP, useTheme } from './theme';
 
-/** Tablets, and phones on their side: room for two columns. Pages always fill the screen's width. */
-export const useWide = () => useWindowDimensions().width >= 700;
+/**
+ * The shape of the window, asked in one place. A phone held upright is the plain page. Everything wider has the rail on
+ * the left (`rail`): `short` is a phone on its side, `tall` a tablet upright, `wide` a tablet on its side.
+ */
+export function useLayout() {
+  const { width, height } = useWindowDimensions();
+  const rail = width >= 600;
+  const short = rail && height < 480;
+  return { width, height, rail, short, tall: rail && !short && width < 840, wide: !short && width >= 840 };
+}
 
-/** Two groups of cards: under each other on a phone, side by side on a wide screen. Both are as tall as the taller one, unless `top`. */
-export function Cols({ children, gap = 16, top }: { children: ReactNode; gap?: number; top?: boolean }) {
-  const wide = useWide();
+/**
+ * Two groups of cards: under each other on a phone, side by side on a wide screen. Both are as tall as the taller one,
+ * unless `top`. `split` shares the width out, `stack` keeps them under each other.
+ */
+export function Cols({ children, gap = 16, top, split = [1, 1], stack }: { children: ReactNode; gap?: number; top?: boolean; split?: [number, number]; stack?: boolean }) {
+  const { rail } = useLayout();
+  const row = rail && !stack;
   return (
-    <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide && top ? 'flex-start' : 'stretch', gap }}>
-      {React.Children.toArray(children).map((group, i) => <View key={i} style={[{ gap }, wide ? { flex: 1 } : null]}>{group}</View>)}
+    // Widths, never `flex: 1`: after a rotation Android would keep each group's old height as its new width.
+    <View style={{ flexDirection: row ? 'row' : 'column', alignItems: row && top ? 'flex-start' : 'stretch', gap: row ? 0 : gap, marginHorizontal: row ? -gap / 2 : 0 }}>
+      {React.Children.toArray(children).map((group, i) => <View key={i} style={{ gap, width: row ? `${(split[i] / (split[0] + split[1])) * 100}%` : '100%', paddingHorizontal: row ? gap / 2 : 0 }}>{group}</View>)}
     </View>
   );
 }
@@ -48,12 +62,16 @@ export function usePull(reload?: () => unknown) {
   return { refreshing, onRefresh };
 }
 
-export function Screen({ children, onRefresh: reload, gap = 16 }: { children: ReactNode; onRefresh?: () => unknown; gap?: number }) {
+export function Screen({ children, onRefresh: reload, gap = 16, max = 1240 }: { children: ReactNode; onRefresh?: () => unknown; gap?: number; /** Widest the page gets. Lists stay narrow, so a row's name and its button are close. */ max?: number }) {
   const t = useTheme();
   const plate = useContext(PlateSpace);
-  const { top, left, right } = useSafeAreaInsets();
+  const { top, bottom, left, right } = useSafeAreaInsets();
+  const { rail, short } = useLayout();
+  const side = rail && !short ? 24 : 16;
   const { refreshing, onRefresh } = usePull(reload);
-  const header = useContext(HeaderHeightContext) ?? top;
+  const header = useContext(HeaderHeightContext) || top;
+  const bare = !useContext(HeaderHeightContext);
+  const tabs = useContext(BottomTabBarHeightContext);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const content = useRef<React.ComponentRef<typeof View>>(null);
   // Lift the field being typed in to the top, so its results and button show above the keyboard.
@@ -70,7 +88,7 @@ export function Screen({ children, onRefresh: reload, gap = 16 }: { children: Re
         ref={scroll}
         keyboardShouldPersistTaps="handled"
         refreshControl={reload ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.accent} colors={[t.accentInk]} progressBackgroundColor={t.accent} /> : undefined}>
-        <View ref={content} style={{ padding: 16, paddingLeft: 16 + left, paddingRight: 16 + right, paddingBottom: 40 + plate, gap }}>{children}</View>
+        <View ref={content} style={{ width: '100%', maxWidth: max, alignSelf: 'center', paddingTop: (short ? 12 : side) + (bare ? top : 0), paddingLeft: side + left, paddingRight: side + right, paddingBottom: (short ? 16 : 40) + plate + (tabs ? 0 : bottom), gap }}>{children}</View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -114,7 +132,7 @@ export function Field({ label, style, ...props }: TextInputProps & { label: stri
   return (
     <View style={{ gap: 6, flexGrow: 1 }}>
       <Muted>{label}</Muted>
-      <TextInput
+      <TextInput disableFullscreenUI
         accessibilityLabel={label}
         placeholderTextColor={t.muted}
         selectionColor={t.accent}
@@ -256,18 +274,23 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
+  const { rail, short, height } = useLayout();
+  const pad = rail && !short ? 24 : 16;
   return (
     <Modal visible transparent animationType={reduce ? 'none' : 'fade'} statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'center', padding: 16, paddingTop: 16 + insets.top, paddingBottom: 16 + insets.bottom, backgroundColor: 'rgba(0,0,0,0.88)' }}>
+      {/* On its side a phone has no height to give away: the window is a panel down the right edge. */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'center', padding: short ? 0 : 16, paddingTop: short ? 0 : 16 + insets.top, paddingBottom: short ? 0 : 16 + insets.bottom, backgroundColor: 'rgba(0,0,0,0.88)' }}>
         <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={StyleSheet.absoluteFill} />
-        <ScrollView accessibilityViewIsModal keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, width: '100%', maxWidth: 440, alignSelf: 'center', borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: -8, marginRight: -12 }}>
+        <View accessibilityViewIsModal style={{ flexGrow: short ? 1 : 0, flexShrink: 1, width: '100%', maxWidth: short ? 440 + insets.right : rail ? 560 : 440, maxHeight: rail && !short ? height * 0.85 : undefined, alignSelf: short ? 'flex-end' : 'center', borderRadius: short ? 0 : 16, borderWidth: short ? 0 : 1, borderLeftWidth: 1, borderColor: t.line, backgroundColor: t.bg, paddingRight: short ? insets.right : 0, overflow: 'hidden' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: pad, paddingRight: 4, paddingTop: short ? 4 : 8 }}>
             {/* Fit stamps its titles in capitals, X writes them. */}
             <H style={t.display === 'Barlow-Bold' ? { flexShrink: 1, fontFamily: t.display, fontSize: 26, lineHeight: 32, textTransform: 'uppercase' } : { flexShrink: 1 }}>{title}</H>
             <IconBtn label="Close" onPress={onClose}><X size={20} color={t.text} /></IconBtn>
           </View>
-          {children}
-        </ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: pad, paddingTop: 6, paddingBottom: pad + (short ? insets.bottom : 0), gap: 14 }}>
+            {children}
+          </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );

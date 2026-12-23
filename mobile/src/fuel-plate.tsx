@@ -6,7 +6,7 @@ import { fmt } from '../../src/lib/format';
 import { Big, Stamp } from './fit-kit';
 import { useReduceMotion } from './motion';
 import { MACRO, PLATE_BODY, useTheme } from './theme';
-import { Bar, Muted, Rule, Sheet } from './ui';
+import { Bar, Muted, Rule, Sheet, useLayout } from './ui';
 
 export type Macros = { kcal: number; protein: number; carbs: number; fiber: number };
 type Key = keyof Macros;
@@ -45,10 +45,13 @@ export function FuelPlate({ totals, targets, loading }: { totals: Macros; target
   const left = targets ? Math.round(targets.kcal - totals.kcal) : null;
   const over = left !== null && left < 0;
   const protein = targets ? Math.round(targets.protein - totals.protein) : null;
+  const { short, tall, wide } = useLayout();
+  const size = short ? 236 : tall ? 400 : wide ? 420 : SIZE;
+  const k = size / SIZE;
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ width: SIZE, height: SIZE, alignSelf: 'center' }}>
-        <Svg width={SIZE} height={SIZE} viewBox="0 0 200 200">
+      <View style={{ width: size, height: size, alignSelf: 'center' }}>
+        <Svg width={size} height={size} viewBox="0 0 200 200">
           <Defs>{RINGS.map(g => <Path key={g.k} id={`ring-${g.k}`} d={gap(g.r, g.k === 'kcal' ? 2.6 : 2.4)} />)}</Defs>
           <Circle cx={100} cy={100} r={99} fill={PLATE_BODY} />
           {Array.from({ length: 24 }, (_, i) => i * 15).map(a => <Line key={a} x1={100} y1={3} x2={100} y2={a % 90 ? 6 : 9} stroke={t.line} strokeWidth={a % 90 ? 0.8 : 1.6} transform={`rotate(${a} 100 100)`} />)}
@@ -68,9 +71,9 @@ export function FuelPlate({ totals, targets, loading }: { totals: Macros; target
           })}
           <Circle cx={100} cy={100} r={46} fill={t.bg} stroke={t.line} />
         </Svg>
-        <View style={{ position: 'absolute', left: 84, right: 84, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: t.text, fontFamily: t.num, fontSize: 48, includeFontPadding: false }}>{loading ? '-' : fmt(Math.abs(left ?? totals.kcal))}</Text>
-          <Text allowFontScaling={false} style={{ color: t.muted, fontFamily: t.bold, fontSize: 14 }}>{loading ? 'kcal' : left === null ? 'kcal eaten' : over ? 'kcal over' : 'kcal left'}</Text>
+        <View style={{ position: 'absolute', left: 84 * k, right: 84 * k, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: t.text, fontFamily: t.num, fontSize: 48 * k, includeFontPadding: false }}>{loading ? '-' : fmt(Math.abs(left ?? totals.kcal))}</Text>
+          <Text allowFontScaling={false} style={{ color: t.muted, fontFamily: t.bold, fontSize: 14 * k }}>{loading ? 'kcal' : left === null ? 'kcal eaten' : over ? 'kcal over' : 'kcal left'}</Text>
         </View>
       </View>
       <View style={{ minHeight: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: loading ? 0 : 1 }}>

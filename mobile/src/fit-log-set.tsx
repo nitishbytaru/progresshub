@@ -9,7 +9,7 @@ import { ChevronRight, Minus, Plus, X } from './icons';
 import { RepPlate } from './rep-plate';
 import NativeSounds from './specs/NativeSounds';
 import { useTheme } from './theme';
-import { Btn, IconBtn, Muted, Pick, Rule, Sheet } from './ui';
+import { Btn, IconBtn, Muted, Pick, Rule, Sheet, useLayout } from './ui';
 import { uuid } from './uuid';
 
 /** 45 s, 2:05. */
@@ -41,7 +41,7 @@ export function Stepper({ label, text, step, max, decimal, empty = '–', small,
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <IconBtn label={`${label}: ${step} less`} onPress={() => bump(-1)}><Minus size={22} color={t.text} /></IconBtn>
-        <TextInput
+        <TextInput disableFullscreenUI
           ref={inputRef}
           accessibilityLabel={label}
           value={text}
@@ -63,7 +63,7 @@ export function Stepper({ label, text, step, max, decimal, empty = '–', small,
   );
 }
 
-const RING = 236;
+const RING_MAX = 236;
 /** A hold has no reps to cut the plate into: twelve slices, filled by the clock. */
 export const HOLD_CUTS = 12;
 const READY = 3;
@@ -73,6 +73,9 @@ export type HoldHandle = { stop: () => void };
  * counting, so a longer hold can be added. It reads the clock, not its own ticks, so a paused screen can't shorten a hold.
  */
 export function HoldTimer({ target, color, handle, onRun, onLog, onLonger, onTarget }: { target: number; color: string; handle: React.RefObject<HoldHandle | null>; onRun: (on: boolean) => void; onLog: (sec: number) => void; onLonger: (sec: number) => void; onTarget: () => void }) {
+  const { short, rail, height } = useLayout();
+  // A phone on its side still shows the whole ring and its button.
+  const RING = short ? Math.max(150, Math.min(210, height * 0.46)) : rail ? 320 : RING_MAX;
   const t = useTheme();
   const [from, setFrom] = useState<number | null>(null);
   const [now, setNow] = useState(0);
@@ -112,7 +115,7 @@ export function HoldTimer({ target, color, handle, onRun, onLog, onLonger, onTar
     <View style={{ alignItems: 'center', gap: 14 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={from === null ? `Hold for ${holdText(target)}. Change it` : `${big}`} disabled={from !== null} onPress={onTarget} style={{ width: RING, height: RING, alignItems: 'center', justifyContent: 'center' }}>
         <RepPlate size={RING} parts={[{ reps: Math.max(0, Math.min(target, sec)), kg: 0 }]} of={target} cuts={HOLD_CUTS} color={color}>
-          <Big size={42}>{big}</Big>
+          <Big size={Math.round((42 * RING) / RING_MAX)}>{big}</Big>
         </RepPlate>
       </Pressable>
       <View style={{ minHeight: 24, justifyContent: 'center' }}>

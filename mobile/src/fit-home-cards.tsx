@@ -7,7 +7,7 @@ import { fmtDateShort } from '../../src/lib/format';
 import { Big, PLATE, SectionHead, Slices, Stamp, goalDir, toneColor, type GoalDir } from './fit-kit';
 import { Pencil } from './icons';
 import { STEEL, useTheme } from './theme';
-import { Bar, More, Muted, Rule, Scrub, Sheet, Stat, TapCard } from './ui';
+import { Bar, More, Muted, Rule, Scrub, Sheet, Stat, TapCard, useLayout } from './ui';
 
 /** Home's calm cards (the streak has its own file). Each shows one fact as a piece of gym kit; a tap opens the rest. */
 
@@ -53,6 +53,8 @@ export type Session = { muscles: Muscle[]; when: string };
 export function NextCard({ muscles, session, onPick }: { muscles: Split; session: Session | null; onPick: (m: Muscle) => void }) {
   const [open, setOpen] = useState(false);
   const t = useTheme();
+  const { wide } = useLayout();
+  const face = wide ? 116 : 76;
   const split = rankMuscles(muscles);
   const nextUp = session?.muscles ?? (split.next ? [split.next] : []);
   const ranked = [...split.ranked].sort((a, b) => Number(nextUp.includes(b.muscle)) - Number(nextUp.includes(a.muscle)));
@@ -63,12 +65,12 @@ export function NextCard({ muscles, session, onPick }: { muscles: Split; session
   const spoken = why.map(m => `${muscleLabel(m.muscle)}: ${agoText(m.daysAgo).toLowerCase()}`).join(', ');
   return (
     <>
-      <TapCard label={`Train next: ${name}. ${line}. ${spoken ? `${spoken}. ` : ''}Show all muscles`} onPress={() => setOpen(true)} style={{ flexGrow: 1, gap: 16 }}>
+      <TapCard label={`Train next: ${name}. ${line}. ${spoken ? `${spoken}. ` : ''}Show all muscles`} onPress={() => setOpen(true)} style={{ flexGrow: 1, gap: 16, justifyContent: 'space-between' }}>
         <SectionHead title="Train next"><More /></SectionHead>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          {nextUp.length > 1 ? <Slices muscles={nextUp} size={76} /> : <Face muscle={nextUp[0] ?? null} size={76} />}
+          {nextUp.length > 1 ? <Slices muscles={nextUp} size={face} /> : <Face muscle={nextUp[0] ?? null} size={face} />}
           <View style={{ flex: 1 }}>
-            <Stamp size={nextUp.length > 1 ? 34 : 50} lines={2}>{name}</Stamp>
+            <Stamp size={(nextUp.length > 1 ? 34 : 50) * (wide ? 1.2 : 1)} lines={2}>{name}</Stamp>
             <Muted lines={1}>{line}</Muted>
           </View>
         </View>

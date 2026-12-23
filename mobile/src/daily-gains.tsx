@@ -7,7 +7,7 @@ import { ArrowDown, ArrowUp, Crown } from './icons';
 import { PitBoard } from './pit-board';
 import { CarIcon } from './race-icons';
 import { LAP, useTheme } from './theme';
-import { H, LAP_NAMES, LapKey, More, Muted, Num, Rule, Sheet, TapCard } from './ui';
+import { H, LAP_NAMES, LapKey, More, Muted, Num, Rule, Sheet, TapCard, useLayout } from './ui';
 
 const BARS = 96;
 
@@ -29,6 +29,7 @@ type Props = { rows: DayRow[]; today: string };
 
 /** The whole "Daily gains" card: the newest week's total, how it compares, and its seven days. A tap opens the exact numbers and the weeks before. */
 export function DailyGains({ rows, today }: Props) {
+  const { tall } = useLayout();
   const t = useTheme();
   const [open, setOpen] = useState(false);
   const week = gainWeeks(rows, today, 5, true)[0];
@@ -45,7 +46,7 @@ export function DailyGains({ rows, today }: Props) {
           <More />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 8 }}>
-          <PitBoard total={week.total} turn={week.start} card={week.total >= 100_000 ? 30 : 34} />
+          <PitBoard total={week.total} turn={week.start} card={week.total >= 100_000 || tall ? 28 : 34} />
           {week.change === null ? null : <View style={{ alignItems: 'flex-end' }}><Change pct={week.change} size={26} /><Muted style={{ fontSize: 13, lineHeight: 17 }}>vs week before</Muted></View>}
         </View>
         {/* A slot a day: how full says how much, the colour says how it went. Empty is a day without a gain. */}
