@@ -21,15 +21,23 @@ export function LogTotalScreen() {
   const insets = useSafeAreaInsets();
   const { uid, data, stale, reload } = useLoad('rows', loadRows, true);
   const close = () => navigation.goBack();
+  const { short } = useLayout();
+  // On a phone's side the keyboard leaves room for Save, the number and its gain: the title and the rest step aside.
+  const [keys, setKeys] = useState(false);
+  useEffect(() => {
+    const subs = [Keyboard.addListener('keyboardDidShow', () => setKeys(true)), Keyboard.addListener('keyboardDidHide', () => setKeys(false))];
+    return () => subs.forEach(sub => sub.remove());
+  }, []);
+  const tight = short && keys;
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16, paddingRight: 4 }}>
+        {tight && data ? null : <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16, paddingRight: 4 }}>
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ color: t.text, fontFamily: t.display, fontSize: 32, includeFontPadding: false, textTransform: 'uppercase' }}>Daily log</Text>
           <IconBtn label="Close" onPress={close}><X size={22} color={t.text} /></IconBtn>
-        </View>
+        </View>}
         {data ? (
-          <LogForm uid={uid} entries={data} bottom={insets.bottom} onDone={close} onChange={reload} onShare={() => navigation.popTo('Main', { screen: 'X', params: { screen: 'Share' } })} />
+          <LogForm tight={tight} uid={uid} entries={data} bottom={insets.bottom} onDone={close} onChange={reload} onShare={() => navigation.popTo('Main', { screen: 'X', params: { screen: 'Share' } })} />
         ) : stale ? (
           <View style={{ padding: 16, gap: 12 }}>
             <Muted>Couldn't load your logs, and a new one is checked against them. Check your connection.</Muted>
@@ -43,16 +51,9 @@ export function LogTotalScreen() {
   );
 }
 
-type FormProps = { uid: string; entries: Entry[]; bottom: number; onDone: () => void; onChange: () => void; onShare: () => void };
-function LogForm({ uid, entries, bottom, onDone, onChange, onShare }: FormProps) {
+type FormProps = { tight: boolean; uid: string; entries: Entry[]; bottom: number; onDone: () => void; onChange: () => void; onShare: () => void };
+function LogForm({ tight, uid, entries, bottom, onDone, onChange, onShare }: FormProps) {
   const { rail, short } = useLayout();
-  // On a phone's side the keyboard leaves room for the number, its gain and Save, so the rest steps aside.
-  const [keys, setKeys] = useState(false);
-  useEffect(() => {
-    const subs = [Keyboard.addListener('keyboardDidShow', () => setKeys(true)), Keyboard.addListener('keyboardDidHide', () => setKeys(false))];
-    return () => subs.forEach(sub => sub.remove());
-  }, []);
-  const tight = short && keys;
   const today = localToday();
   const wanted = (useRoute().params as { day?: string } | undefined)?.day;
   const [date, setDate] = useState(wanted ?? today);
@@ -92,6 +93,7 @@ function LogForm({ uid, entries, bottom, onDone, onChange, onShare }: FormProps)
     const result = await saveEntryFor(supabase, uid, date, value, today).catch(() => ({ ok: false as const, error: 'No connection. Your number is still here: try again in a moment.' }));
     setBusy(false);
     if (!result.ok) return setFailed(result.error);
+    Keyboard.dismiss();
     setSaved({ total: value, gain: before ? value - before.total : null, days: before ? daysBetween(before.date, date) : 0, crossed });
     onChange();
   }
@@ -127,18 +129,24 @@ function LogForm({ uid, entries, bottom, onDone, onChange, onShare }: FormProps)
   );
   return (
     <View style={{ flex: 1 }}>
+      {tight ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 16, paddingRight: 4, paddingTop: 4 }}>
+          <View style={{ flex: 1 }}>{actions}</View>
+          <IconBtn label="Close" onPress={onDone}><X size={22} color={t.text} /></IconBtn>
+        </View>
+      ) : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: 1000, alignSelf: 'center', padding: rail && !short ? 24 : 16, paddingTop: rail && !short ? 28 : 4, paddingBottom: rail ? 16 + bottom : 16 }}>
         <Cols gap={rail && !short ? 48 : 24}>
         <View style={{ gap: short ? 10 : 18 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {tight ? null : <Pressable accessibilityRole="button" accessibilityLabel={`${date === today ? 'Today, ' : ''}${fmtDate(date)}. Pick another day`} accessibilityState={{ expanded: open }} onPress={() => { Keyboard.dismiss(); setOpen(true); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: t.radius, borderWidth: 1, borderColor: t.line }}>
+        {tight ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${date === today ? 'Today, ' : ''}${fmtDate(date)}. Pick another day`} accessibilityState={{ expanded: open }} onPress={() => { Keyboard.dismiss(); setOpen(true); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: t.radius, borderWidth: 1, borderColor: t.line }}>
             <CalendarDays size={18} color={t.muted} />
             <Text style={{ color: t.text, fontFamily: t.bold, fontSize: 15 }}>{`${date === today ? 'Today, ' : ''}${date.slice(0, 4) === today.slice(0, 4) ? fmtDateShort(date) : fmtDate(date)}`}</Text>
-          </Pressable>}
-          {date === today || tight ? null : <Pressable accessibilityRole="button" onPress={() => pickDate(today)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 }}><Muted>Back to today</Muted></Pressable>}
+          </Pressable>
+          {date === today ? null : <Pressable accessibilityRole="button" onPress={() => pickDate(today)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 }}><Muted>Back to today</Muted></Pressable>}
           {/* Beside the day on a phone's side, where the keyboard would cover it further down. */}
           {short ? <View style={{ flex: 1, minWidth: 150 }}>{actions}</View> : null}
-        </View>
+        </View>}
         {open ? <Sheet title="Pick a day" onClose={() => setOpen(false)}><MonthPicker value={date} min={addDays(today, -LIMITS.maxBackfillDays)} max={today} onPick={pickDate} /></Sheet> : null}
 
         <View>
@@ -179,7 +187,7 @@ function LogForm({ uid, entries, bottom, onDone, onChange, onShare }: FormProps)
         </View>
         {rail && !short ? actions : null}
         </View>
-        <LogGain entries={entries} date={date} value={error ? null : value} milestone={crossed} />
+        <LogGain tight={tight} entries={entries} date={date} value={error ? null : value} milestone={crossed} />
         </Cols>
       </ScrollView>
       {rail ? null : <View style={foot}>{actions}</View>}
@@ -189,7 +197,7 @@ function LogForm({ uid, entries, bottom, onDone, onChange, onShare }: FormProps)
 
 const BAR = 64;
 /** What the number being typed is worth: the gain on a pit board in its timing colour, how it compares, and its bar beside the days before. */
-function LogGain({ entries, date, value, milestone }: { entries: Entry[]; date: string; value: number | null; milestone: number | null }) {
+function LogGain({ tight, entries, date, value, milestone }: { tight: boolean; entries: Entry[]; date: string; value: number | null; milestone: number | null }) {
   const { rows, lap } = useMemo(() => {
     const others = entries.filter(e => e.date !== date).map(e => ({ date: e.date, total: e.total }));
     const all = withDeltas((value === null ? others : [...others, { date, total: value }]).sort((a, b) => a.date.localeCompare(b.date)));
@@ -229,17 +237,17 @@ function LogGain({ entries, date, value, milestone }: { entries: Entry[]; date: 
   return (
     <View style={{ gap: 16 }}>
       <View accessibilityLiveRegion="polite" style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 }}>
+        {tight ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 }}>
           <Text style={{ color: t.text, fontFamily: t.bold, fontSize: 15 }}>Gained</Text>
           <Muted>{gap > 1 ? `in ${gap} days${mine === null ? '' : `, ${fmt(mine)} a day`}` : `since ${fmtDateShort(before.date)}`}</Muted>
-        </View>
+        </View>}
         <PitBoard total={value === null ? null : value - before.total} color={timing ? LAP[timing] : value === null ? t.muted : t.text} card={38} />
         <View style={{ minHeight: 22, flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4 }}>
           {timing ? line(Icon as typeof Flag, LAP[timing], verdict) : null}
           {milestone === null ? null : line(Flag, t.text, `Passes ${fmtCompact(milestone)}`)}
         </View>
       </View>
-      {bars.length ? (
+      {bars.length && !tight ? (
         <View importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: 6 }}>
           {bars.map(r => day(r.date, <View style={{ height: h(r.delta ?? 0), opacity: 0.45, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: LAP[lap.get(r.date) ?? 'slower'] }} />))}
           {day(date, timing ? <View style={{ height: h(mine ?? 0), borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: LAP[timing] }} /> : <View style={{ height: BAR, borderTopLeftRadius: 3, borderTopRightRadius: 3, borderWidth: 1, borderStyle: 'dashed', borderColor: t.muted }} />, true)}
