@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, FlatList, ScrollView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,7 @@ import { StoppedIcon } from '../race-icons';
 import { supabase } from '../supabase';
 import { DANGER, PODIUM, SUBJECT, race as t } from '../theme';
 import { ReportSheet } from '../report-sheet';
-import { Bar, Btn, IconBtn, Muted, Notice, PlateSpace, usePull, type Note } from '../ui';
+import { Bar, Btn, IconBtn, Muted, Notice, PlateSpace, usePull, type Note, useLayout } from '../ui';
 import { Offline } from './x';
 
 type Racer = { user_id: string; handle: string; display_name: string; avatar_url: string | null; total: number; pace7: number; streak: number; last_logged_on: string };
@@ -71,7 +71,9 @@ export function LeaderboardScreen() {
     return (rows ?? []).map(r => ({ ...r, total: Number(r.total), pace7: Math.round(Number(r.pace7)), streak: Number(r.streak ?? 0) }) as Racer);
   });
   const pull = usePull(reload);
-  const { left, right } = useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
+  const { rail, short, wide } = useLayout();
+  const side = short || wide;
   const [group, setGroup] = useState<Group>('racing');
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
@@ -139,28 +141,11 @@ export function LeaderboardScreen() {
   }
 
 
-  return (
-    <>
-    {flagged ? (
-      <ReportSheet title={`@${flagged.handle}`} line="Report an offensive name, or hide this creator from your leaderboard." label="Report name" kind="creator" detail={`@${flagged.handle} · ${flagged.display_name}`} id={flagged.user_id} onClose={() => setFlagged(null)}>
-        <Btn kind="outline" label="Hide from my list" onPress={() => { hide([...hidden, flagged.user_id]); setNote({ ok: true, text: `@${flagged.handle} is hidden on this phone.` }); setFlagged(null); }} />
-      </ReportSheet>
-    ) : null}
-    <FlatList
-      ref={list}
-      windowSize={5}
-      onViewableItemsChanged={onView}
-      getItemLayout={(_, index) => ({ length: ROW, offset: PAD + top + ROW * index, index })}
-      style={{ backgroundColor: t.bg }}
-      contentContainerStyle={{ padding: PAD, paddingLeft: PAD + left, paddingRight: PAD + right, paddingBottom: 40 + plate }}
-      data={shown}
-      keyExtractor={r => r.user_id}
-      keyboardShouldPersistTaps="handled"
-      {...pull}
-      ListHeaderComponent={
-        <View onLayout={e => setTop(e.nativeEvent.layout.height)} style={{ gap: 10, paddingBottom: 10 }}>
+  // Beside the list when there is width, so your place and the switch stay in sight.
+  const head = (
+        <View onLayout={e => setTop(side ? 0 : e.nativeEvent.layout.height)} style={{ gap: 10, paddingBottom: 10 }}>
           <Offline stale={stale} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: side ? 'wrap' : 'nowrap', justifyContent: 'space-between', gap: 12 }}>
             <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={{ flexShrink: 1, color: t.text, fontFamily: t.display, fontSize: 40, includeFontPadding: false, textTransform: 'uppercase' }}>Race to 500K</Text>
             {place ? (
               <Pressable accessibilityRole="button" accessibilityLabel={`You are number ${place} of ${sets.racing.length}. Go to your row`} onPress={findMe} style={({ pressed }) => ({ height: 48, justifyContent: 'center', marginRight: 6, opacity: pressed ? 0.7 : 1 })}>
@@ -180,7 +165,7 @@ export function LeaderboardScreen() {
             </IconBtn>
           </View>
           {searching ? (
-            <TextInput autoFocus accessibilityLabel="Name or handle" value={query} onChangeText={search} placeholder="Name or @handle" placeholderTextColor={t.muted} selectionColor="rgba(255,255,255,0.4)" cursorColor={t.accent} autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={{ minHeight: 48, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1, borderColor: t.accent, borderRadius: t.radius, color: t.text, fontFamily: t.body, fontSize: 16 }} />
+            <TextInput disableFullscreenUI autoFocus accessibilityLabel="Name or handle" value={query} onChangeText={search} placeholder="Name or @handle" placeholderTextColor={t.muted} selectionColor="rgba(255,255,255,0.4)" cursorColor={t.accent} autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={{ minHeight: 48, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1, borderColor: t.accent, borderRadius: t.radius, color: t.text, fontFamily: t.body, fontSize: 16 }} />
           ) : null}
           {off ? (
             <Pressable accessibilityRole="button" accessibilityLabel={`You're off the race: your last log was ${fmtAgo(off.last_logged_on, today)}. Log to rejoin`} onPress={() => navigation.navigate('LogTotal', {})} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: t.muted }}>
@@ -194,7 +179,29 @@ export function LeaderboardScreen() {
           ) : null}
           <Notice note={note} />
         </View>
-      }
+  );
+  const padTop = PAD + (rail ? insets.top : 0);
+  return (
+    <>
+    {flagged ? (
+      <ReportSheet title={`@${flagged.handle}`} line="Report an offensive name, or hide this creator from your leaderboard." label="Report name" kind="creator" detail={`@${flagged.handle} · ${flagged.display_name}`} id={flagged.user_id} onClose={() => setFlagged(null)}>
+        <Btn kind="outline" label="Hide from my list" onPress={() => { hide([...hidden, flagged.user_id]); setNote({ ok: true, text: `@${flagged.handle} is hidden on this phone.` }); setFlagged(null); }} />
+      </ReportSheet>
+    ) : null}
+    <View key={side ? 'side' : 'top'} style={{ flex: 1, flexDirection: side ? 'row' : 'column', backgroundColor: t.bg }}>
+    {side ? <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0, width: short ? 300 : 360 }} contentContainerStyle={{ paddingTop: padTop, paddingLeft: short ? 16 : 24, paddingRight: 8, paddingBottom: 16 + insets.bottom }}>{head}</ScrollView> : null}
+    <FlatList
+      ref={list}
+      windowSize={5}
+      onViewableItemsChanged={onView}
+      getItemLayout={(_, index) => ({ length: ROW, offset: padTop + (side ? 0 : top) + ROW * index, index })}
+      style={{ flex: 1, backgroundColor: t.bg }}
+      contentContainerStyle={{ paddingTop: padTop, paddingLeft: PAD + insets.left, paddingRight: PAD + insets.right, paddingBottom: 40 + plate + (rail ? insets.bottom : 0) }}
+      data={shown}
+      keyExtractor={r => r.user_id}
+      keyboardShouldPersistTaps="handled"
+      {...pull}
+      ListHeaderComponent={side ? undefined : head}
       ListEmptyComponent={data ? <View style={{ paddingVertical: 32 }}><Muted style={{ textAlign: 'center' }}>{q ? `No creators match “${query}”.` : GROUPS.find(g => g.value === group)!.empty}</Muted></View> : stale ? undefined : <ActivityIndicator color={t.accent} style={{ marginTop: 40 }} />}
       ListFooterComponent={hidden.length ? <View style={{ paddingTop: 16 }}><Btn kind="outline" label={`Show ${hidden.length} hidden`} onPress={() => hide([])} /></View> : undefined}
       renderItem={({ item: r }) => {
@@ -237,6 +244,7 @@ export function LeaderboardScreen() {
         );
       }}
     />
+    </View>
     </>
   );
 }

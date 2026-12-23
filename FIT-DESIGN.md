@@ -450,3 +450,14 @@ Dumbo was removed from the Android app (user decision, 2026-12-23: he felt low e
 - **Don't** set a weight or count in Archivo, or a page headline in anything but uppercase Barlow Condensed.
 - **Don't** stack a second small label above a rim-label title.
 - **Do** colour only the ▲/▼ of a change, never its number (user-approved, 2026-11-17): toward your goal green `--viz-good`, away coral `--viz-bad`, no goal (or kcal) blue down / violet up, no change steel. One helper for all of fit: `Tri` / `toneColor` in `src/components/fit/tri.tsx` (weight block, week rack, weigh-in ladder, log flow, trend stats, coach chat deltas; protein up = good).
+
+## Android: wide and short windows
+
+One hook, `useLayout()` in `mobile/src/ui.tsx`, names the window's shape: a phone held upright is the plain page; `short` is a phone on its side, `tall` a tablet upright, `wide` a tablet on its side. `rail` is true for the last three.
+
+- **Rail:** the header and tab bar give way to an 84dp rail on the left: switch product, Log, the tabs, your account. Log never floats over a number there, and a phone on its side keeps its height.
+- **Columns:** `Cols` puts groups side by side by width, never with `flex: 1` (after a rotation Android keeps the old height as the new width). `stack` keeps them under each other, for a tablet upright.
+- **Drawn objects grow, text doesn't:** the barbell, the fuel plate, the plate you turn and the muscle discs are sized from the shape. A card is never stretched into an empty box.
+- **Windows:** centred and at most 560dp on a tablet; a panel down the right edge on a phone's side.
+- **Buttons** stay at most 440dp wide and sit with what they act on, not in a bar across the screen.
+- Rotating must never lose a running hold, a typed number or an open window's data.

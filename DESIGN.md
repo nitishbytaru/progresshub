@@ -238,3 +238,14 @@ User request, 2026-12-20: the app looked only white. Each subject takes the colo
 - **Deadline** (`src/components/progress/target-date-card.tsx`): last on Analytics (user decision, 2026-12-20). The date is the headline, in race type, and opens the calendar. Under it two lanes race to a chequered line: the pace the day needs and your 7-day pace. The faster one stands at the line; your lane says how far short or how many days early. The needed lane is coral, yours is blue.
 - **One deadline:** the Target card on Share carries the same date button as Analytics. Both use `useTarget` (`src/components/progress/use-target.ts`), so there is one saved date and a change on either page shows on the other (user request, 2026-12-20).
 - **Result messages:** beside the control that caused them, never at the top of a long page.
+
+## Android: wide and short windows
+
+One hook, `useLayout()` in `mobile/src/ui.tsx`, names the window's shape: a phone held upright is the plain page; `short` is a phone on its side, `tall` a tablet upright, `wide` a tablet on its side. `rail` is true for the last three.
+
+- **Rail:** the header and tab bar give way to an 84dp rail on the left: switch product, Log, the tabs, your account. Log never floats over a number there, and a phone on its side keeps its height.
+- **Columns:** `Cols` puts groups side by side by width, never with `flex: 1` (after a rotation Android keeps the old height as the new width). `stack` keeps them under each other, for a tablet upright.
+- **Drawn objects grow, text doesn't:** the circuit, the share card and the start page week are sized from the shape. A card is never stretched into an empty box.
+- **Windows:** centred and at most 560dp on a tablet; a panel down the right edge on a phone's side.
+- **Buttons** stay at most 440dp wide and sit with what they act on, not in a bar across the screen.
+- Rotating must never lose a running hold, a typed number or an open window's data.

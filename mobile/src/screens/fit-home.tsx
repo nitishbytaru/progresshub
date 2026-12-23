@@ -13,7 +13,7 @@ import { gymTarget, livePlan } from '../week-plan';
 import { Slab, Stamp, WeekBarbell, worksOn, type BarbellDay } from '../fit-kit';
 import { supabase } from '../supabase';
 import { useTheme } from '../theme';
-import { Btn, Muted, Notice, Screen, Cols } from '../ui';
+import { Btn, Muted, Notice, Screen, Cols, useLayout } from '../ui';
 
 const fullDay = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
 export const Offline = ({ stale }: { stale: boolean }) => (stale ? <Notice note={{ text: 'Offline. Showing the last loaded logs.' }} /> : null);
@@ -34,10 +34,11 @@ function barbellDays(s: FitStats, logs: FitLog[], today: string, unit: Unit): Ba
 /** The page title on one line, its second half quiet, over the week card. Shared by Home and Coach. */
 export function Hero({ title, line, children }: { title: [string, string]; line?: string; children: ReactNode }) {
   const t = useTheme();
+  const { rail, short } = useLayout();
   return (
-    <View style={{ flexGrow: 1, gap: 14 }}>
+    <View style={{ flexGrow: 1, gap: short ? 8 : 14 }}>
       <View style={{ gap: 2 }}>
-        <Text accessibilityRole="header" accessibilityLabel={title.join(' ')} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} maxFontSizeMultiplier={1.3} style={{ color: t.text, fontFamily: t.display, fontSize: 46, includeFontPadding: false, textTransform: 'uppercase' }}>
+        <Text accessibilityRole="header" accessibilityLabel={title.join(' ')} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} maxFontSizeMultiplier={1.3} style={{ color: t.text, fontFamily: t.display, fontSize: short ? 36 : rail ? 60 : 46, includeFontPadding: false, textTransform: 'uppercase' }}>
           {title[0]} <Text style={{ color: t.muted }}>{title[1]}</Text>
         </Text>
         {line ? <Muted>{line}</Muted> : null}
@@ -49,6 +50,7 @@ export function Hero({ title, line, children }: { title: [string, string]; line?
 
 export function FitHomeScreen() {
   const t = useTheme();
+  const { tall } = useLayout();
   const navigation = useNavigation<any>();
   const today = localToday();
   const [unit] = useUnit();
@@ -96,8 +98,7 @@ export function FitHomeScreen() {
   return (
     <Screen onRefresh={reload}>
       <Offline stale={stale} />
-      <Cols>
-        <>
+      <Cols split={[3, 2]} stack={tall}>
           <Hero
             title={!n ? ['Load', 'the bar'] : target ? [`${n} of ${target}`, 'gym days'] : [String(n), n === 1 ? 'gym day' : 'gym days']}>
             <Slab label="This week">
@@ -112,12 +113,11 @@ export function FitHomeScreen() {
               </View>
             </Slab>
           </Hero>
-        </>
-        <>
           <NextCard muscles={s.muscles} session={session} onPick={setHighlight} />
+      </Cols>
+      <Cols>
           <WeightCard s={s} today={today} unit={unit} goal={data.profile?.goal ?? null} targetKg={data.profile?.target_kg ?? null} onEdit={open} />
           <StreakCard s={streakStats(logs, today)} logs={logs} today={today} onDay={open} />
-        </>
       </Cols>
     </Screen>
   );

@@ -11,7 +11,7 @@ import { Lane } from './screens/analytics';
 import { ShareCard } from './share-card';
 import { supabase } from './supabase';
 import { PODIUM, SUBJECT, race as t } from './theme';
-import { Bar, Btn, Muted } from './ui';
+import { Bar, Btn, Muted, useLayout } from './ui';
 
 export const TOUR_EVENT = 'progresshub:tour';
 /** How long a new creator uses the app before the tour is offered. */
@@ -88,6 +88,7 @@ const STEPS: { title: string; meaning: string; Demo: () => ReactNode }[] = [
 export function Tour({ offer }: { offer: boolean }) {
   const { session } = useSession();
   const insets = useSafeAreaInsets();
+  const { rail } = useLayout();
   const uid = session?.user.id ?? '';
   const done = session?.user.user_metadata?.tutorial_done === true;
   const [step, setStep] = useState<number | null>(null);
@@ -116,7 +117,7 @@ export function Tour({ offer }: { offer: boolean }) {
   return (
     <>
       {asking && offer && step === null ? (
-        <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 16, right: 16, bottom: 16, maxWidth: 440, gap: 12, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: TOUR, backgroundColor: t.bg }}>
+        <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: rail ? 100 + insets.left : 16, right: 16 + insets.right, bottom: 16 + (rail ? insets.bottom : 0), maxWidth: 440, gap: 12, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: TOUR, backgroundColor: t.bg }}>
           <Text style={{ color: t.text, fontFamily: t.bold, fontSize: 17 }}>Want a quick tour?</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}><Btn label="Show me" onPress={() => { setAsking(false); setStep(0); }} /></View>

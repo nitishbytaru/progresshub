@@ -12,7 +12,7 @@ import { ArrowUp, Flag, Moon, X } from '../icons';
 import { ReportSheet } from '../report-sheet';
 import { supabase } from '../supabase';
 import { STEEL, useTheme } from '../theme';
-import { Bar, Btn, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note, Cols } from '../ui';
+import { Bar, Btn, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note, Cols, useLayout } from '../ui';
 import { Hero, Offline } from './fit-home';
 
 type Turn = Pick<ChatTurn, 'role' | 'text'>;
@@ -57,6 +57,7 @@ function DayLine({ d, today, planned }: { d: MergedDay; today: string; planned: 
 }
 
 export function CoachScreen() {
+  const { rail, tall } = useLayout();
   const t = useTheme();
   const today = localToday();
   const monday = weekStart(today);
@@ -144,10 +145,10 @@ export function CoachScreen() {
   const lastAsk = waiting ? turns.length : Math.max(0, turns.map(x => x.role).lastIndexOf('user'));
   const asked = turns.slice(0, lastAsk).filter(x => x.role === 'user').length;
   return (
-    <Screen onRefresh={reload} gap={24}>
+    <Screen onRefresh={reload} gap={rail ? 16 : 24}>
       <Offline stale={stale} />
       {flagged ? <ReportSheet title="Report this reply" line="It will be sent to us for review." kind="coach_reply" detail={flagged} onClose={() => setFlagged(null)} /> : null}
-      <Cols gap={24}>
+      <Cols gap={rail ? 16 : 24} stack={tall}>
         <Hero title={title} line={plan ? undefined : 'Picks what to train, Monday to Saturday.'}>
           <Slab label="This week's training">
             <Pressable accessibilityRole="button" accessibilityLabel={`This week: ${week.completedGym} of ${data.gymDays} gym days done. ${week.days.map(spoken).join(', ')}. Show the week`} onPress={() => setOpen('week')} android_ripple={{ color: 'rgba(127,127,127,0.25)' }} style={{ margin: -16, padding: 16, paddingBottom: 4, gap: 24, borderRadius: 16, overflow: 'hidden' }}>
@@ -184,7 +185,7 @@ export function CoachScreen() {
           ) : null}
           <Notice note={note} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: t.line, borderRadius: 28, padding: 4, paddingLeft: 16 }}>
-            <TextInput accessibilityLabel="Message Coach" value={message} onChangeText={setMessage} maxLength={300} multiline placeholder={now && !now.rest && now.muscles.length ? `Why ${names.toLowerCase()} today?` : 'Ask me anything'} placeholderTextColor={t.muted} selectionColor={t.muted} cursorColor={t.accent} style={{ flex: 1, paddingVertical: 8, maxHeight: 140, color: t.text, fontFamily: t.body, fontSize: 16 }} />
+            <TextInput disableFullscreenUI accessibilityLabel="Message Coach" value={message} onChangeText={setMessage} maxLength={300} multiline placeholder={now && !now.rest && now.muscles.length ? `Why ${names.toLowerCase()} today?` : 'Ask me anything'} placeholderTextColor={t.muted} selectionColor={t.muted} cursorColor={t.accent} style={{ flex: 1, paddingVertical: 8, maxHeight: 140, color: t.text, fontFamily: t.body, fontSize: 16 }} />
             <Pressable accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: !message.trim() || Boolean(waiting) }} disabled={!message.trim() || Boolean(waiting)} onPress={() => send(message)} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accent, opacity: message.trim() && !waiting ? 1 : 0.4 }}><ArrowUp size={20} color={t.accentInk} strokeWidth={2.5} /></Pressable>
           </View>
           {turns.length || waiting ? null : (

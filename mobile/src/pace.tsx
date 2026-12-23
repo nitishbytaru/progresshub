@@ -72,7 +72,7 @@ export function PaceDials({ rows }: { rows: DayRow[] }) {
             onPress={() => setOpen(value)}
             android_ripple={{ color: 'rgba(127,127,127,0.35)' }}
             style={{ flex: 1, gap: 2, minHeight: 64, paddingHorizontal: 8, paddingVertical: 6, borderWidth: 1, borderColor: t.line, borderRadius: t.radius, overflow: 'hidden' }}>
-            <Muted lines={1} style={{ fontSize: 13, lineHeight: 17 }}>{`At last ${value} days' pace`}</Muted>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: t.muted, fontFamily: t.body, fontSize: 13, lineHeight: 17 }}>{`At last ${value} days' pace`}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Dial small perDay={pace} best={best} color={COLOR[value]} />
               <View style={{ flex: 1 }}>

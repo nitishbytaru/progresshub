@@ -44,7 +44,7 @@ const WORD = { X: { fontFamily: race.display, fontSize: 22 }, Fit: { fontFamily:
  * The logo and name are the way to the other app, as in the website's header. While it is held, the last word is
  * the app it opens. Takes its theme as a prop because stack headers render outside the ThemeProvider.
  */
-export function ProductSwitch({ on, theme: t, page, onPick }: { on: Product; theme: Theme; /** The open page, in small type under the name. */ page?: string; onPick: (p: Product) => void }) {
+export function ProductSwitch({ on, theme: t, page, compact, onPick }: { on: Product; theme: Theme; /** On the rail: the mark over the app's own word. */ compact?: boolean; /** The open page, in small type under the name. */ page?: string; onPick: (p: Product) => void }) {
   const cross = useCross();
   const to: Product = on === 'X' ? 'Fit' : 'X';
   return (
@@ -55,8 +55,16 @@ export function ProductSwitch({ on, theme: t, page, onPick }: { on: Product; the
         Keyboard.dismiss();
         cross(to, () => onPick(to));
       }}
-      style={{ height: 48, marginHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      {({ pressed }) => (
+      style={compact ? { width: 72, height: 60, alignItems: 'center', justifyContent: 'center', gap: 2 } : { height: 48, marginHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      {({ pressed }) => compact ? (
+        <>
+          <Mark size={32} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <Text allowFontScaling={false} style={{ color: t.text, includeFontPadding: false, ...WORD[pressed ? to : on], fontSize: 17 }}>{NAME[pressed ? to : on]}</Text>
+            <ArrowLeftRight size={12} color={t.muted} strokeWidth={2.25} />
+          </View>
+        </>
+      ) : (
         <>
           <Mark size={30} />
           <View>

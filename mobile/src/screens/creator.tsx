@@ -9,7 +9,7 @@ import { ArrowUpRight, Crown, Flame } from '../icons';
 import { CarIcon, Finish, FinishIcon, StoppedIcon } from '../race-icons';
 import { supabase } from '../supabase';
 import { LAP, SUBJECT, race as t } from '../theme';
-import { Bar, Btn, Card, H, More, Muted, Num, Rule, Screen, Sheet, Stat, TapCard } from '../ui';
+import { Bar, Btn, Card, H, More, Muted, Num, Rule, Screen, Sheet, Stat, TapCard, Cols, useLayout } from '../ui';
 import { fmtSoon } from '../pace';
 import { ReportSheet } from '../report-sheet';
 import { Trajectory } from './analytics';
@@ -25,6 +25,7 @@ const big = { color: t.text, fontFamily: t.num, includeFontPadding: false } as c
 /** Another creator's public page, the same one the website shows at /u/handle. */
 export function CreatorScreen() {
   const seen = useRoute<any>().params as CreatorParams;
+  const { tall } = useLayout();
   const today = localToday();
   const { uid, data, stale, reload } = useLoad(`creator:${seen.id}`, async () => {
     const [profile, rows, board] = await Promise.all([
@@ -61,7 +62,11 @@ export function CreatorScreen() {
   return (
     <Screen onRefresh={reload} gap={24}>
       {data ? <Offline stale={stale} /> : null}
+      <Cols top gap={24} stack={!last || tall}>
+      <>
       <Intro name={name} handle={handle} photo={photo} place={data?.place ?? null} />
+      {data && last ? <Road rows={rows} total={last.total} /> : null}
+      </>
       {!data ? (
         stale ? (
           <>
@@ -73,7 +78,6 @@ export function CreatorScreen() {
         <Card><Muted>{`@${handle} hasn't logged any impressions yet.`}</Muted></Card>
       ) : (
         <>
-          <Road rows={rows} total={last.total} />
           <View style={{ flexDirection: 'row', gap: 10, marginBottom: -8 }}>
             <View style={{ flex: 1 }}><Grid place={data.place} finished={last.total >= GOAL} lastLogged={last.date} /></View>
             <View style={{ flex: 1 }}><Form rows={rows} today={today} /></View>
@@ -81,6 +85,7 @@ export function CreatorScreen() {
           {rows.length > 1 ? <DailyGains rows={rows} today={today} /> : null}
         </>
       )}
+      </Cols>
       {data && seen.id !== uid ? <Report id={seen.id} handle={handle} name={name} /> : null}
     </Screen>
   );

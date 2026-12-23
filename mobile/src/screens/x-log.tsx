@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import { ArrowDown, ArrowUp, CalendarDays, Check, Crown, Flag, X } from '../icon
 import { PitBoard } from '../pit-board';
 import { supabase } from '../supabase';
 import { LAP, race as t } from '../theme';
-import { Btn, IconBtn, Muted, Sheet, Cols } from '../ui';
+import { Btn, IconBtn, Muted, Sheet, Cols, useLayout } from '../ui';
 import { loadRows } from './x';
 
 /** The daily log on its own screen: the day, the total, and what that total gained while it is typed. */
@@ -45,6 +45,14 @@ export function LogTotalScreen() {
 
 type FormProps = { uid: string; entries: Entry[]; bottom: number; onDone: () => void; onChange: () => void; onShare: () => void };
 function LogForm({ uid, entries, bottom, onDone, onChange, onShare }: FormProps) {
+  const { rail, short } = useLayout();
+  // On a phone's side the keyboard leaves room for the number, its gain and Save, so the rest steps aside.
+  const [keys, setKeys] = useState(false);
+  useEffect(() => {
+    const subs = [Keyboard.addListener('keyboardDidShow', () => setKeys(true)), Keyboard.addListener('keyboardDidHide', () => setKeys(false))];
+    return () => subs.forEach(sub => sub.remove());
+  }, []);
+  const tight = short && keys;
   const today = localToday();
   const wanted = (useRoute().params as { day?: string } | undefined)?.day;
   const [date, setDate] = useState(wanted ?? today);
@@ -111,29 +119,37 @@ function LogForm({ uid, entries, bottom, onDone, onChange, onShare }: FormProps)
     );
   }
 
+  const actions = (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+        {text !== (existing ? String(existing.total) : '') ? <Btn kind="outline" label="Reset" onPress={() => pickDate(date)} /> : null}
+        <View style={{ flex: 1 }}><Btn label={existing ? 'Update log' : 'Save log'} onPress={save} busy={busy} /></View>
+    </View>
+  );
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: 4 }}>
-        <Cols gap={24}>
-        <View style={{ gap: 18 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: 1000, alignSelf: 'center', padding: rail && !short ? 24 : 16, paddingTop: rail && !short ? 28 : 4, paddingBottom: rail ? 16 + bottom : 16 }}>
+        <Cols gap={rail && !short ? 48 : 24}>
+        <View style={{ gap: short ? 10 : 18 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${date === today ? 'Today, ' : ''}${fmtDate(date)}. Pick another day`} accessibilityState={{ expanded: open }} onPress={() => { Keyboard.dismiss(); setOpen(true); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: t.radius, borderWidth: 1, borderColor: t.line }}>
+          {tight ? null : <Pressable accessibilityRole="button" accessibilityLabel={`${date === today ? 'Today, ' : ''}${fmtDate(date)}. Pick another day`} accessibilityState={{ expanded: open }} onPress={() => { Keyboard.dismiss(); setOpen(true); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: t.radius, borderWidth: 1, borderColor: t.line }}>
             <CalendarDays size={18} color={t.muted} />
             <Text style={{ color: t.text, fontFamily: t.bold, fontSize: 15 }}>{`${date === today ? 'Today, ' : ''}${date.slice(0, 4) === today.slice(0, 4) ? fmtDateShort(date) : fmtDate(date)}`}</Text>
-          </Pressable>
-          {date === today ? null : <Pressable accessibilityRole="button" onPress={() => pickDate(today)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 }}><Muted>Back to today</Muted></Pressable>}
+          </Pressable>}
+          {date === today || tight ? null : <Pressable accessibilityRole="button" onPress={() => pickDate(today)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 }}><Muted>Back to today</Muted></Pressable>}
+          {/* Beside the day on a phone's side, where the keyboard would cover it further down. */}
+          {short ? <View style={{ flex: 1, minWidth: 150 }}>{actions}</View> : null}
         </View>
         {open ? <Sheet title="Pick a day" onClose={() => setOpen(false)}><MonthPicker value={date} min={addDays(today, -LIMITS.maxBackfillDays)} max={today} onPick={pickDate} /></Sheet> : null}
 
         <View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 }}>
+          {tight ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 }}>
             <Text style={{ color: t.text, fontFamily: t.bold, fontSize: 15 }}>Total impressions</Text>
             {before ? <Muted>{`${fmtDateShort(before.date)}: ${fmt(before.total)}`}</Muted> : null}
-          </View>
+          </View>}
           {/* No box: the number stands on the start line. */}
-          <TextInput
+          <TextInput disableFullscreenUI
             accessibilityLabel={`Total impressions on ${fmtDate(date)}`}
-            autoFocus={!existing}
+            autoFocus={!existing && !short}
             value={/^\d+$/.test(text) ? fmt(Number(text)) : text}
             onChangeText={typed => {
               setFailed(null);
@@ -154,21 +170,19 @@ function LogForm({ uid, entries, bottom, onDone, onChange, onShare }: FormProps)
           />
           <View style={{ marginTop: 10 }} accessibilityLiveRegion="polite">
             {problem ? <Text accessibilityRole="alert" style={{ color: t.text, fontFamily: t.bold, fontSize: 14, lineHeight: 20 }}>{problem}</Text> : after ? <Muted>{`Up to ${fmt(after.total)}, your total on ${fmtDateShort(after.date)}.`}</Muted> : null}
-            {existing || problem ? null : (
+            {existing || problem || tight ? null : (
               <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://x.com/i/account_analytics')} style={{ minHeight: 40, justifyContent: 'center', alignSelf: 'flex-start' }}>
                 <Muted style={{ textDecorationLine: 'underline' }}>Open X analytics</Muted>
               </Pressable>
             )}
           </View>
         </View>
+        {rail && !short ? actions : null}
         </View>
         <LogGain entries={entries} date={date} value={error ? null : value} milestone={crossed} />
         </Cols>
       </ScrollView>
-      <View style={[foot, { flexDirection: 'row' }]}>
-        {text !== (existing ? String(existing.total) : '') ? <Btn kind="outline" label="Reset" onPress={() => pickDate(date)} /> : null}
-        <View style={{ flex: 1 }}><Btn label={existing ? 'Update log' : 'Save log'} onPress={save} busy={busy} /></View>
-      </View>
+      {rail ? null : <View style={foot}>{actions}</View>}
     </View>
   );
 }

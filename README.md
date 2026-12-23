@@ -33,6 +33,7 @@ Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on 
 - The week plan fits itself around swapped or skipped sessions.
 - Nine labels a first-time tester misread are now in plain words.
 - Dumbo is gone from the app; the AI is called Coach. The website still has him.
+- Tablets and sideways phones have their own layout: a rail on the left with Log in it, cards side by side, and bigger plates. A finished set at a lighter weight no longer lowers the next set.
 
 ## To do
 

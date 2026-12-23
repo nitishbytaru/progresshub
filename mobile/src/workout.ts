@@ -142,7 +142,9 @@ export async function flushWorkouts(uid: string): Promise<Workout[]> {
     if (!w.open || isLive(w)) continue;
     await write(async () => {
       const now = parse(await AsyncStorage.getItem(prefix(uid) + w.day));
-      if (now && !now.pending && !isLive(now)) await AsyncStorage.removeItem(prefix(uid) + w.day);
+      // Only "Gym" was tapped, hours ago: it would wait to be sent for ever.
+      const empty = now && Date.now() - now.at >= OVER_MS && now.kg === null && !now.removed.length && !now.blocks.some(b => b.rows.length);
+      if (now && (!now.pending || empty) && !isLive(now)) await AsyncStorage.removeItem(prefix(uid) + w.day);
     }).catch(() => undefined);
   }
   return listWorkouts(uid);

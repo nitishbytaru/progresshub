@@ -14,7 +14,7 @@ import { PaceDials, fmtSoon } from '../pace';
 import { CarIcon, Finish } from '../race-icons';
 import { RangeSwitch, ShiftLights } from '../range-switch';
 import { LAP, SUBJECT, race as t } from '../theme';
-import { Btn, Card, H, More, Muted, Num, Rule, Screen, Scrub, Sheet, TapCard, Cols, useWide } from '../ui';
+import { Btn, Card, H, More, Muted, Num, Rule, Screen, Scrub, Sheet, TapCard, Cols, useLayout } from '../ui';
 import { Offline, loadRows, useTarget } from './x';
 
 export function AnalyticsScreen() {
@@ -180,15 +180,15 @@ const PLOT = 200;
 const BLOCKS = 10;
 /** Where you are on the lap to 500K. */
 function LapHero({ total, rows, today }: { total: number; rows: DayRow[]; today: string }) {
-  const wide = useWide();
+  const { rail, short, tall } = useLayout();
   const pct = (total / GOAL) * 100;
   const done = new Set(rows.map(r => r.date));
   const recent = Array.from({ length: BLOCKS }, (_, i) => addDays(today, i - BLOCKS + 1));
   return (
     <View accessible accessibilityLabel={`${fmt(total)} of 500,000 impressions, ${rows.length} ${rows.length === 1 ? 'day' : 'days'} logged since ${fmtDate(rows[0].date)}`} style={{ gap: 6, paddingBottom: 6 }}>
-      <Cols gap={wide ? 28 : 6}>
-        <Circuit pct={pct} height={wide ? 190 : 156} />
-        <View style={{ gap: 6 }}>
+      <Cols gap={rail ? 24 : 6} stack={tall}>
+        <Circuit pct={pct} height={short ? 180 : tall ? 290 : rail ? 220 : 156} />
+        <Cols gap={rail ? 24 : 6} stack={!tall} split={[2, 3]}>
         <View>
           <Num size={86}>{fmt(total)}</Num>
           <Muted style={{ paddingHorizontal: 2, marginTop: -8 }}>impressions in total</Muted>
@@ -203,7 +203,7 @@ function LapHero({ total, rows, today }: { total: number; rows: DayRow[]; today:
             {recent.map(d => <Block key={d} ring={d === today && !done.has(d)}>{done.has(d) ? <View style={{ height: 10, backgroundColor: SUBJECT.days }} /> : null}</Block>)}
           </Slant>
         </View>
-        </View>
+        </Cols>
       </Cols>
     </View>
   );
