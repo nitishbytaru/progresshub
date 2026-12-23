@@ -1,21 +1,24 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import { fmt, fmtCompact, fmtDate, fmtDateShort, fmtPct, fmtSigned } from '../../../src/lib/format';
-import { GOAL, MILESTONE_STEP, addDays, forecast, milestones, paceOver, streak, type DayRow } from '../../../src/lib/progress';
+import { GOAL, MILESTONE_STEP, addDays, daysBetween, forecast, milestones, paceOver, streak, type DayRow } from '../../../src/lib/progress';
 import { DailyGains } from '../daily-gains';
-import { OFFLINE, localToday, must, report, useLoad } from '../data';
-import { ArrowUpRight, Crown, Flag, Flame } from '../icons';
+import { OFFLINE, localToday, must, useLoad } from '../data';
+import { ArrowUpRight, Crown, Flame } from '../icons';
 import { CarIcon, Finish, FinishIcon, StoppedIcon } from '../race-icons';
 import { supabase } from '../supabase';
 import { LAP, SUBJECT, race as t } from '../theme';
-import { Btn, Card, Cols, H, Muted, Notice, Num, Rule, Screen, type Note } from '../ui';
+import { Bar, Btn, Card, H, More, Muted, Num, Rule, Screen, Sheet, Stat, TapCard } from '../ui';
+import { fmtSoon } from '../pace';
+import { ReportSheet } from '../report-sheet';
 import { Trajectory } from './analytics';
 import { PlacePlate, SlantPhoto, nameSize } from './profile';
 import { Offline, loadBoard, loadRows } from './x';
 
 export type CreatorParams = { id: string; handle: string; name: string; photo: string | null };
-type Place = { rank: number; of: number; toNext: number | null; lead: number | null };
+type Rival = { handle: string; gap: number } | null;
+type Place = { rank: number; of: number; ahead: Rival; behind: Rival };
 
 const big = { color: t.text, fontFamily: t.num, includeFontPadding: false } as const;
 
@@ -33,8 +36,8 @@ export function CreatorScreen() {
     const place: Place | null = at < 0 ? null : {
       rank: at + 1,
       of: board.length,
-      toNext: at ? board[at - 1].total - board[at].total : null,
-      lead: board[at + 1] ? board[at].total - board[at + 1].total : null,
+      ahead: at ? { handle: board[at - 1].handle, gap: board[at - 1].total - board[at].total } : null,
+      behind: board[at + 1] ? { handle: board[at + 1].handle, gap: board[at].total - board[at + 1].total } : null,
     };
     return { profile: profile as { handle: string; display_name: string; avatar_url: string | null } | null, rows, place };
   });
@@ -55,8 +58,6 @@ export function CreatorScreen() {
   const photo = data?.profile ? data.profile.avatar_url : seen.photo;
   const rows = data?.rows ?? [];
   const last = rows.at(-1);
-  const pace = paceOver(rows, 7);
-  const eta = last ? forecast(last.total, pace, last.date) : null;
   return (
     <Screen onRefresh={reload} gap={24}>
       {data ? <Offline stale={stale} /> : null}
@@ -72,24 +73,12 @@ export function CreatorScreen() {
         <Card><Muted>{`@${handle} hasn't logged any impressions yet.`}</Muted></Card>
       ) : (
         <>
-          <Road rows={rows} total={last.total} pace={pace} />
-          <Cols>
-            <Grid place={data.place} finished={last.total >= GOAL} lastLogged={last.date} />
-            <Form rows={rows} today={today} />
-          </Cols>
-          {rows.length > 1 ? (
-            <Cols>
-              <Card style={{ gap: 18 }}>
-                <H>Total impressions</H>
-                <Trajectory rows={rows} eta={eta} pace={pace} etaSlow={null} paceSlow={0} />
-              </Card>
-              <Card style={{ gap: 18 }}>
-                <H>Daily gains</H>
-                <DailyGains rows={rows} today={today} />
-              </Card>
-            </Cols>
-          ) : null}
-          <Muted style={{ fontSize: 13, textAlign: 'center' }}>Totals are self-reported from X analytics.</Muted>
+          <Road rows={rows} total={last.total} />
+          <View style={{ flexDirection: 'row', gap: 10, marginBottom: -8 }}>
+            <View style={{ flex: 1 }}><Grid place={data.place} finished={last.total >= GOAL} lastLogged={last.date} /></View>
+            <View style={{ flex: 1 }}><Form rows={rows} today={today} /></View>
+          </View>
+          {rows.length > 1 ? <DailyGains rows={rows} today={today} /> : null}
         </>
       )}
       {data && seen.id !== uid ? <Report id={seen.id} handle={handle} name={name} /> : null}
@@ -117,32 +106,35 @@ function Intro({ name, handle, photo, place }: { name: string; handle: string; p
 }
 
 const ROAD = 44;
-/** The total, when 500K lands, and one slanted block per 25K milestone with the car at the head of the blue. */
-function Road({ rows, total, pace }: { rows: DayRow[]; total: number; pace: number }) {
+const SKEW = [{ skewX: '-12deg' }];
+/** The total, when 500K lands, and one slanted block per 25K milestone with the car at the head of the blue. A tap opens the numbers and the graph behind it. */
+function Road({ rows, total }: { rows: DayRow[]; total: number }) {
+  const [open, setOpen] = useState(false);
+  const last = rows[rows.length - 1];
+  const pace = paceOver(rows, 7);
   const steps = milestones(rows, pace);
   const pct = Math.min((total / GOAL) * 100, 100);
-  const reached = steps.filter(m => m.reachedOn).length;
-  const next = steps.find(m => !m.reachedOn);
   const goal = steps[steps.length - 1];
-  const [when, day] = goal.reachedOn ? ['500K reached', goal.reachedOn] : goal.estimatedOn ? ['500K around', goal.estimatedOn] : ['Last logged', rows[rows.length - 1].date];
+  const [when, day] = goal.reachedOn ? ['500K reached', goal.reachedOn] : goal.estimatedOn ? ['500K around', goal.estimatedOn] : ['Last logged', last.date];
   // Near the line there is no open road left for the car, so it stands on the blue instead.
   const ahead = pct <= 85;
+  const reached = steps.filter(m => m.reachedOn);
+  const latest = reached.at(-1);
+  const next = steps.find(m => !m.reachedOn);
   return (
-    <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: 20, rowGap: 8 }}>
-        <View accessible accessibilityLabel={`${fmt(total)} of 500,000 impressions`} style={{ flexShrink: 1 }}>
-          <Num size={68}>{fmt(total)}</Num>
-        </View>
-        <View accessible accessibilityLabel={`${when} ${fmtDate(day)}`} style={{ paddingBottom: 10 }}>
-          <Muted style={{ fontSize: 13 }}>{when}</Muted>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-            <Text maxFontSizeMultiplier={1.2} style={[big, { fontSize: 32, textTransform: 'uppercase' }]}>{fmtDateShort(day)}</Text>
-            <Muted style={{ fontSize: 13 }}>{day.slice(0, 4)}</Muted>
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${fmt(total)} of 500,000 impressions, ${fmtPct(pct)} of the way. ${when} ${fmtDate(day)}. Show milestones and graph`} onPress={() => setOpen(true)} style={({ pressed }) => ({ gap: 14, opacity: pressed ? 0.7 : 1 })}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: 20, rowGap: 8 }}>
+          <View style={{ flexShrink: 1 }}><Num size={68}>{fmt(total)}</Num></View>
+          <View style={{ paddingBottom: 10 }}>
+            <Muted style={{ fontSize: 13 }}>{when}</Muted>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+              <Text maxFontSizeMultiplier={1.2} style={[big, { fontSize: 32, textTransform: 'uppercase' }]}>{fmtDateShort(day)}</Text>
+              <Muted style={{ fontSize: 13 }}>{day.slice(0, 4)}</Muted>
+            </View>
           </View>
         </View>
-      </View>
-      <View accessible accessibilityLabel={`${fmtPct(pct)} of the way. ${reached} of ${steps.length} milestones reached${next ? `, next ${fmtCompact(next.target)}${next.estimatedOn ? ` around ${fmtDate(next.estimatedOn)}` : ''}` : ''}`} style={{ gap: 10 }}>
-        <View style={{ height: ROAD, marginHorizontal: 5, transform: [{ skewX: '-12deg' }] }}>
+        <View style={{ height: ROAD, marginHorizontal: 5, transform: SKEW }}>
           <View style={{ flex: 1, flexDirection: 'row', gap: 3 }}>
             {steps.map(m => {
               const fill = Math.min(Math.max((total - (m.target - MILESTONE_STEP)) / MILESTONE_STEP, 0), 1) * 100;
@@ -157,134 +149,179 @@ function Road({ rows, total, pace }: { rows: DayRow[]; total: number; pace: numb
             <CarIcon size={32} color={ahead ? t.text : t.bg} />
           </View>
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
             <Num size={22}>{fmtPct(pct)}</Num>
             <Muted style={{ fontSize: 13 }}>of 500K</Muted>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-            <Num size={22}>{reached}</Num>
-            <Muted style={{ fontSize: 13 }}>{`/${steps.length} milestones`}</Muted>
-          </View>
-          {next ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Flag size={14} color={t.muted} />
-              <Num size={22}>{fmtCompact(next.target)}</Num>
-            </View>
-          ) : null}
+          <More />
         </View>
-      </View>
-    </View>
+      </Pressable>
+      {open ? (
+        <Sheet title="Road to 500K" onClose={() => setOpen(false)}>
+          {rows.length > 1 ? (
+            <>
+              <Trajectory rows={rows} eta={forecast(total, pace, last.date)} pace={pace} etaSlow={null} paceSlow={0} />
+              <Rule />
+            </>
+          ) : null}
+          <Stat label="7-day pace" value={`${fmtSigned(pace)} a day`} main />
+          <Stat label="Milestones" value={`${reached.length}/${steps.length}`}>
+            <View style={{ flexDirection: 'row', gap: 3, marginHorizontal: 2, transform: SKEW }}>
+              {steps.map(m => <View key={m.target} style={{ flex: 1, height: 10, backgroundColor: m.reachedOn ? SUBJECT.distance : t.track }} />)}
+            </View>
+          </Stat>
+          {latest ? <Stat label={`${fmtCompact(latest.target)} reached`} value={fmtSoon(latest.reachedOn!, last.date)} /> : null}
+          {next ? <Stat label={`${fmtCompact(next.target)} next${next.estimatedOn ? ', around' : ''}`} value={next.estimatedOn ? fmtSoon(next.estimatedOn, last.date) : `${fmt(next.target - total)} to go`} /> : null}
+          <Muted style={{ fontSize: 13 }}>Self-reported from X analytics.</Muted>
+        </Sheet>
+      ) : null}
+    </>
   );
 }
 
+const half = { flexGrow: 1, padding: 14, gap: 8 } as const;
+/** The title row of a small card. */
+const Head = ({ title, more }: { title: string; more?: boolean }) => (
+  <View style={{ minHeight: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Muted lines={1}>{title}</Muted>
+    {more ? <More /> : null}
+  </View>
+);
+
 const SLOTS = 5;
-/** Their place on the board as a starting grid seen from above, the leader out in front on the right. */
-function Grid({ place, finished, lastLogged }: { place: Place | null; finished: boolean; lastLogged: string }) {
-  if (finished || !place) {
-    const Icon = finished ? FinishIcon : StoppedIcon;
-    return (
-      <Card style={{ gap: 16 }}>
-        <H>{finished ? 'Race' : 'On the grid'}</H>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <Icon size={52} />
-          <Text maxFontSizeMultiplier={1.2} style={[big, { flexShrink: 1, fontSize: 44, textTransform: 'uppercase' }]}>{finished ? 'Finished' : 'Off track'}</Text>
-        </View>
-        {finished ? null : <Muted style={{ fontSize: 13 }}>{`Last log ${fmtDate(lastLogged)}`}</Muted>}
-      </Card>
-    );
-  }
-  const { rank, of, toNext, lead } = place;
+/** A starting grid seen from above, the leader out in front on the right. `small` drops the place numbers. */
+function Slots({ rank, of, small }: { rank: number; of: number; small?: boolean }) {
   const n = Math.min(of, SLOTS);
   // `n` places that include this creator, as close to the front as possible.
   const first = Math.min(Math.max(rank - Math.floor(n / 2), 1), Math.max(1, of - n + 1));
-  const gap = toNext ?? lead;
+  const step = small ? 8 : 24;
   return (
-    <Card style={{ gap: 16 }}>
-      <View accessible accessibilityLabel={`On the grid: place ${rank} of ${of}${gap === null ? '' : toNext === null ? `, leads by ${fmt(gap)}` : `, ${fmt(gap)} to place ${rank - 1}`}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 }}>
-        <H>On the grid</H>
-        {gap === null ? null : (
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-            {toNext === null ? <Muted style={{ fontSize: 13 }}>leads by</Muted> : null}
-            <Num size={24}>{`+${fmtCompact(gap)}`}</Num>
-            {toNext === null ? null : <Muted style={{ fontSize: 13 }}>{`to P${rank - 1}`}</Muted>}
-          </View>
-        )}
-      </View>
-      <View importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: 6, paddingBottom: n > 1 ? 24 : 0 }}>
-        {Array.from({ length: n }, (_, i) => first + n - 1 - i).map(p => {
-          const on = p === rank;
-          return (
-            // Two staggered files, as on a real grid: even places stand a row back.
-            <View key={p} style={{ flex: 1, gap: 6, transform: [{ translateY: p % 2 ? 0 : 24 }] }}>
-              <View style={{ height: 60, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderLeftWidth: 0, borderColor: on ? SUBJECT.rank : t.line, backgroundColor: on ? SUBJECT.rank : t.bg }}>
-                <CarIcon size={38} color={on ? t.bg : 'rgba(255,255,255,0.45)'} />
-              </View>
-              <Text allowFontScaling={false} style={[big, { fontSize: 18, textAlign: 'right', color: on ? t.text : t.muted }]}>{`P${p}`}</Text>
+    <View importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: small ? 4 : 6, paddingBottom: n > 1 ? step : 0 }}>
+      {Array.from({ length: n }, (_, i) => first + n - 1 - i).map(p => {
+        const on = p === rank;
+        return (
+          // Two staggered files, as on a real grid: even places stand a row back.
+          <View key={p} style={{ flex: 1, gap: 6, transform: [{ translateY: p % 2 ? 0 : step }] }}>
+            <View style={{ height: small ? 24 : 60, alignItems: 'center', justifyContent: 'center', borderWidth: small ? 1 : 2, borderLeftWidth: 0, borderColor: on ? SUBJECT.rank : t.line, backgroundColor: on ? SUBJECT.rank : t.bg }}>
+              <CarIcon size={small ? 18 : 38} color={on ? t.bg : 'rgba(255,255,255,0.45)'} />
             </View>
-          );
-        })}
-      </View>
-    </Card>
+            {small ? null : <Text allowFontScaling={false} style={[big, { fontSize: 18, textAlign: 'right', color: on ? t.text : t.muted }]}>{`P${p}`}</Text>}
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
-const DAYS = 14;
-/** Best day on a purple plate, and the streak over the last two weeks of logs. */
+/** How far to the next place. The whole grid and both rivals open on a tap. */
+function Grid({ place, finished, lastLogged }: { place: Place | null; finished: boolean; lastLogged: string }) {
+  const [open, setOpen] = useState(false);
+  if (finished || !place) {
+    const Icon = finished ? FinishIcon : StoppedIcon;
+    return (
+      <View accessible accessibilityLabel={finished ? 'Race finished' : `Off track. Last log ${fmtDate(lastLogged)}`} style={{ flexGrow: 1 }}>
+        <Card style={half}>
+          <Head title="Race" />
+          <Num size={34}>{finished ? 'FINISHED' : 'OFF TRACK'}</Num>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon size={28} />
+            {finished ? null : <Muted lines={1} style={{ fontSize: 13 }}>{`Last log ${fmtDateShort(lastLogged)}`}</Muted>}
+          </View>
+        </Card>
+      </View>
+    );
+  }
+  const { rank, of, ahead, behind } = place;
+  const near = ahead ?? behind;
+  const says = `On the grid: place ${rank} of ${of}${!near ? '' : ahead ? `, ${fmt(near.gap)} to place ${rank - 1}` : `, leads by ${fmt(near.gap)}`}`;
+  const widest = Math.max(1, ahead?.gap ?? 0, behind?.gap ?? 0);
+  return (
+    <>
+      <TapCard label={`${says}. Show the grid`} onPress={() => setOpen(true)} style={half}>
+        <Head title={!near ? 'On the grid' : ahead ? `To P${rank - 1}` : 'Leads by'} more />
+        <Num size={34}>{near ? fmtCompact(near.gap) : `P${rank}`}</Num>
+        <Slots small rank={rank} of={of} />
+      </TapCard>
+      {open ? (
+        <Sheet title="On the grid" onClose={() => setOpen(false)}>
+          <View accessible accessibilityLabel={says}><Slots rank={rank} of={of} /></View>
+          <Rule />
+          <Stat label="Place" value={`${rank} of ${of}`} main />
+          {ahead ? <Stat label={`To P${rank - 1}, @${ahead.handle}`} value={fmt(ahead.gap)}><Bar pct={(ahead.gap / widest) * 100} color={SUBJECT.rank} /></Stat> : null}
+          {behind ? <Stat label={`Ahead of P${rank + 1}, @${behind.handle}`} value={fmt(behind.gap)}><Bar pct={(behind.gap / widest) * 100} color={SUBJECT.rank} /></Stat> : null}
+        </Sheet>
+      ) : null}
+    </>
+  );
+}
+
+/** The last `n` days as slanted blocks: orange = logged, today ringed while it is open. */
+function Days({ done, today, n, height }: { done: Set<string>; today: string; n: number; height: number }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 3, marginHorizontal: 3, transform: SKEW }}>
+      {Array.from({ length: n }, (_, i) => addDays(today, i - n + 1)).map(d => <View key={d} style={{ flex: 1, height, backgroundColor: done.has(d) ? SUBJECT.days : t.track, borderWidth: d === today && !done.has(d) ? 1 : 0, borderColor: SUBJECT.days }} />)}
+    </View>
+  );
+}
+
+/** The streak. A tap adds the last four weeks, every log and the best day on its purple plate. */
 function Form({ rows, today }: { rows: DayRow[]; today: string }) {
+  const [open, setOpen] = useState(false);
   const best = rows.reduce<{ gain: number; date: string } | null>((b, r) => ((r.delta ?? 0) > (b?.gain ?? 0) ? { gain: r.delta!, date: r.date } : b), null);
   const days = streak(rows, today);
   const done = new Set(rows.map(r => r.date));
-  const recent = Array.from({ length: DAYS }, (_, i) => addDays(today, i - DAYS + 1));
+  const logged = (n: number) => rows.filter(r => r.date > addDays(today, -n) && r.date <= today).length;
+  // Someone ahead of this phone's clock may have logged tomorrow already.
+  const since = Math.max(rows.length, daysBetween(rows[0].date, today) + 1);
   return (
-    <Card style={{ gap: 16 }}>
-      {/* One log has no gain yet, so there is no best day to show. */}
-      {best ? (
-        <>
-          <View accessible accessibilityLabel={`Best day: ${fmtSigned(best.gain)} on ${fmtDate(best.date)}`} style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-              <Muted>Best day</Muted>
-              <Muted>{fmtDateShort(best.date)}</Muted>
-            </View>
-            <View style={{ height: 58, marginHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: LAP.best, transform: [{ skewX: '-12deg' }] }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, transform: [{ skewX: '12deg' }] }}>
-                <Crown size={22} color={t.bg} strokeWidth={2.5} />
-                <Text allowFontScaling={false} style={[big, { color: t.bg, fontSize: 40 }]}>{fmtSigned(best.gain)}</Text>
+    <>
+      <TapCard label={`${days}-day streak. Logged ${logged(7)} of the last 7 days. Show days logged and best day`} onPress={() => setOpen(true)} style={half}>
+        <Head title="Streak" more />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Num size={34}>{`${fmt(days)}d`}</Num>
+          {days ? <Flame size={22} color={SUBJECT.days} /> : null}
+        </View>
+        <View style={{ height: 32, justifyContent: 'center' }}><Days done={done} today={today} n={7} height={24} /></View>
+      </TapCard>
+      {open ? (
+        <Sheet title="Streak and best day" onClose={() => setOpen(false)}>
+          <Stat label="Streak" value={`${fmt(days)}d`} main />
+          <Stat label="Last 28 days" value={`${logged(28)}/28`}><Days done={done} today={today} n={28} height={16} /></Stat>
+          <Stat label={`Logged since ${fmtDateShort(rows[0].date)}`} value={`${fmt(rows.length)}/${fmt(since)}`}><Bar pct={(rows.length / since) * 100} color={SUBJECT.days} /></Stat>
+          {/* One log has no gain yet, so there is no best day to show. */}
+          {best ? (
+            <>
+              <Rule />
+              <View accessible accessibilityLabel={`Best day: ${fmtSigned(best.gain)} on ${fmtDate(best.date)}`} style={{ gap: 12 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                  <Muted>Best day</Muted>
+                  <Muted>{fmtDateShort(best.date)}</Muted>
+                </View>
+                <View style={{ height: 58, marginHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: LAP.best, transform: SKEW }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, transform: [{ skewX: '12deg' }] }}>
+                    <Crown size={22} color={t.bg} strokeWidth={2.5} />
+                    <Text allowFontScaling={false} style={[big, { color: t.bg, fontSize: 40 }]}>{fmtSigned(best.gain)}</Text>
+                  </View>
+                </View>
               </View>
-            </View>
-          </View>
-          <Rule />
-        </>
+            </>
+          ) : null}
+        </Sheet>
       ) : null}
-      <View accessible accessibilityLabel={`${days}-day streak. Logged ${recent.filter(d => done.has(d)).length} of the last ${DAYS} days`} style={{ gap: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <Muted>Streak</Muted>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {days ? <Flame size={20} color={SUBJECT.days} /> : null}
-            <Num size={34}>{`${fmt(days)}d`}</Num>
-          </View>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 4, marginHorizontal: 3, transform: [{ skewX: '-12deg' }] }}>
-          {recent.map(d => <View key={d} style={{ flex: 1, height: 20, backgroundColor: done.has(d) ? SUBJECT.days : t.track, borderWidth: d === today && !done.has(d) ? 1 : 0, borderColor: SUBJECT.days }} />)}
-        </View>
-      </View>
-    </Card>
+    </>
   );
 }
 
+/** One quiet line at the foot of the page. */
 function Report({ id, handle, name }: { id: string; handle: string; name: string }) {
-  const [note, setNote] = useState<Note>(null);
-  const [busy, setBusy] = useState(false);
-  async function send() {
-    setBusy(true);
-    const problem = await report('creator', `@${handle} · ${name}`, id);
-    setNote(problem ? { text: problem } : { ok: true, text: `Reported. We'll review @${handle}.` });
-    setBusy(false);
-  }
+  const [open, setOpen] = useState(false);
   return (
-    <View style={{ gap: 12 }}>
-      <Btn kind="outline" label="Report creator" busy={busy} disabled={Boolean(note?.ok)} onPress={() => Alert.alert(`Report @${handle}?`, 'We review the name and photo.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Report', onPress: send }])} />
-      <Notice note={note} />
-    </View>
+    <>
+      <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={({ pressed }) => ({ minHeight: 48, alignSelf: 'center', paddingHorizontal: 16, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
+        <Text style={{ color: t.muted, fontFamily: t.body, fontSize: 14, textDecorationLine: 'underline' }}>Report creator</Text>
+      </Pressable>
+      {open ? <ReportSheet title={`Report @${handle}`} line="We review the name and photo." kind="creator" detail={`@${handle} · ${name}`} id={id} onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }

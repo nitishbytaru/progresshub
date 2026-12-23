@@ -1,0 +1,188 @@
+import React, { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, Text, TextInput, Vibration, View } from 'react-native';
+import type { Exercise } from '../../src/lib/fit-exercises';
+import { maxReps, numText, rowGap, rowKg, type Row } from '../../src/lib/fit-sheet';
+import type { Unit } from '../../src/lib/fit-units';
+import { AIMS, type Aim } from './fit-data';
+import { Big } from './fit-kit';
+import { ChevronRight, Minus, Plus, X } from './icons';
+import { RepPlate } from './rep-plate';
+import NativeSounds from './specs/NativeSounds';
+import { useTheme } from './theme';
+import { Btn, IconBtn, Muted, Pick, Rule, Sheet } from './ui';
+import { uuid } from './uuid';
+
+/** 45 s, 2:05. */
+export const holdText = (sec: number) => (sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
+/** 20×12, BW×12, 45 s, 10 kg 45 s: weight first, as everywhere in Fit. */
+export const setText = (x: { kg: number; reps: number }, unit: Unit, timed?: boolean) =>
+  timed ? `${x.kg ? `${numText(x.kg, unit)} ${unit} ` : ''}${holdText(x.reps)}` : `${x.kg ? numText(x.kg, unit) : 'BW'}×${x.reps}`;
+
+/** One tap of plus or minus: the smallest pair of plates most gyms have. */
+export const stepOf = (unit: Unit) => (unit === 'lb' ? 5 : 2.5);
+/** Lighter by about a quarter, to a weight that exists: 20 → 15, 5 → 2.5. In the unit on screen. */
+export function lighter(now: number, unit: Unit) {
+  const step = stepOf(unit);
+  const to = Math.floor((now * 0.75) / step + 1e-6) * step;
+  return to > 0 ? to : Math.round(now) / 2;
+}
+const numOf = (text: string) => Number(text.replace(',', '.')) || 0;
+
+type StepperProps = { label: string; text: string; step: number; max: number; decimal?: boolean; empty?: string; small?: boolean; under: ReactNode; inputRef?: React.Ref<React.ComponentRef<typeof TextInput>>; onText: (text: string) => void };
+/** A big number with minus and plus. It can also be typed. */
+export function Stepper({ label, text, step, max, decimal, empty = '–', small, under, inputRef, onText }: StepperProps) {
+  const t = useTheme();
+  const bump = (d: 1 | -1) => {
+    const n = numOf(text) / step;
+    const to = Math.min(max, Math.max(0, (d > 0 ? Math.floor(n + 1e-6) + 1 : Math.ceil(n - 1e-6) - 1) * step));
+    onText(to > 0 ? String(Math.round(to * 10) / 10) : '');
+  };
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <IconBtn label={`${label}: ${step} less`} onPress={() => bump(-1)}><Minus size={22} color={t.text} /></IconBtn>
+        <TextInput
+          ref={inputRef}
+          accessibilityLabel={label}
+          value={text}
+          placeholder={empty}
+          placeholderTextColor={t.muted}
+          keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
+          returnKeyType="done"
+          selectTextOnFocus
+          selectionColor={t.muted}
+          cursorColor={t.accent}
+          maxFontSizeMultiplier={1.1}
+          onChangeText={v => onText(decimal ? v.replace(/[^\d.,]/g, '').slice(0, 6) : v.replace(/\D/g, '').slice(0, String(max).length))}
+          style={{ flex: 1, minWidth: 0, padding: 0, textAlign: 'center', color: t.text, fontFamily: t.num, fontSize: small ? 34 : text.length > 4 ? 46 : 60, height: small ? 48 : 70, includeFontPadding: false, fontVariant: ['tabular-nums'] }}
+        />
+        <IconBtn label={`${label}: ${step} more`} onPress={() => bump(1)}><Plus size={22} color={t.text} /></IconBtn>
+      </View>
+      <View style={{ alignItems: 'center', justifyContent: 'center' }}>{under}</View>
+    </View>
+  );
+}
+
+const RING = 236;
+/** A hold has no reps to cut the plate into: twelve slices, filled by the clock. */
+export const HOLD_CUTS = 12;
+const READY = 3;
+export type HoldHandle = { stop: () => void };
+/**
+ * The timer for a hold: three seconds to get down, then the plate fills to your target, buzzes and logs it. It keeps
+ * counting, so a longer hold can be added. It reads the clock, not its own ticks, so a paused screen can't shorten a hold.
+ */
+export function HoldTimer({ target, color, handle, onRun, onLog, onLonger, onTarget }: { target: number; color: string; handle: React.RefObject<HoldHandle | null>; onRun: (on: boolean) => void; onLog: (sec: number) => void; onLonger: (sec: number) => void; onTarget: () => void }) {
+  const t = useTheme();
+  const [from, setFrom] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
+  const logged = useRef(false);
+  const live = useRef({ onLog, onRun, target });
+  live.current = { onLog, onRun, target };
+  const sec = from === null ? 0 : (now - from) / 1000;
+  const end = () => { setFrom(null); logged.current = false; onRun(false); };
+  useEffect(() => {
+    if (from === null) return;
+    NativeSounds?.keepAwake?.(true);
+    const timer = setInterval(() => {
+      const at = Date.now();
+      setNow(at);
+      const s = (at - from) / 1000;
+      if (s >= live.current.target && !logged.current) {
+        logged.current = true;
+        Vibration.vibrate([0, 350, 150, 350]);
+        live.current.onLog(live.current.target);
+      }
+      // Nobody is holding any more.
+      if (s > live.current.target + 600) { setFrom(null); logged.current = false; live.current.onRun(false); }
+    }, 200);
+    return () => { clearInterval(timer); NativeSounds?.keepAwake?.(false); };
+  }, [from]);
+  const start = () => { const at = Date.now(); logged.current = false; setNow(at); setFrom(at + READY * 1000); onRun(true); };
+  const stop = () => {
+    const s = from === null ? 0 : Math.floor((Date.now() - from) / 1000);
+    if (!logged.current && s >= 1) onLog(Math.min(s, target));
+    end();
+  };
+  handle.current = { stop: () => { if (from !== null) stop(); } };
+  const whole = Math.floor(sec);
+  const over = from !== null && sec >= target;
+  const big = from === null ? holdText(target) : sec < 0 ? String(Math.ceil(-sec)) : over ? `+${whole - target}` : holdText(whole);
+  return (
+    <View style={{ alignItems: 'center', gap: 14 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={from === null ? `Hold for ${holdText(target)}. Change it` : `${big}`} disabled={from !== null} onPress={onTarget} style={{ width: RING, height: RING, alignItems: 'center', justifyContent: 'center' }}>
+        <RepPlate size={RING} parts={[{ reps: Math.max(0, Math.min(target, sec)), kg: 0 }]} of={target} cuts={HOLD_CUTS} color={color}>
+          <Big size={42}>{big}</Big>
+        </RepPlate>
+      </Pressable>
+      <View style={{ minHeight: 24, justifyContent: 'center' }}>
+        {from === null ? <View importantForAccessibility="no" style={{ flexDirection: 'row', alignItems: 'center' }}><Muted>Change the time</Muted><ChevronRight size={16} color={t.muted} /></View> : <Muted>{sec < 0 ? 'Get ready' : over ? 'Logged' : `of ${holdText(target)}`}</Muted>}
+      </View>
+      <View style={{ alignSelf: 'stretch', flexDirection: 'row', gap: 8 }}>
+        {from === null ? (
+          <View style={{ flex: 1 }}><Btn label="Start the timer" onPress={start} /></View>
+        ) : over ? (
+          <>
+            <View style={{ flex: 1 }}><Btn kind="outline" label="Done" onPress={end} /></View>
+            {whole > target ? <View style={{ flex: 1 }}><Btn label={`Add ${whole - target} s`} onPress={() => { onLonger(whole); end(); }} /></View> : null}
+          </>
+        ) : (
+          <View style={{ flex: 1 }}><Btn kind="outline" label={sec < 1 ? 'Cancel' : 'Stop'} onPress={stop} /></View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const CHOICES: Record<Aim, number[]> = { reps: [8, 10, 12, 15, 20], hold: [30, 40, 60, 90, 120] };
+/** Reps in a set, or seconds in a hold: one number for every exercise. */
+export function AimSheet({ aim, value, color, onPick, onClose }: { aim: Aim; value: number; color?: string; onPick: (n: number) => void; onClose: () => void }) {
+  const t = useTheme();
+  const [text, type] = useState(String(value));
+  const n = Number(text);
+  const ok = Number.isInteger(n) && n >= 1 && n <= AIMS[aim].max;
+  return (
+    <Sheet title={aim === 'reps' ? 'Reps per set' : 'Hold for'} onClose={onClose}>
+      {aim === 'reps' ? <View style={{ alignItems: 'center' }}><RepPlate size={150} parts={[{ reps: ok ? n : 0, kg: 0 }]} of={ok ? n : 1} color={color ?? t.accent} /></View> : null}
+      <Pick label="Common choices" options={CHOICES[aim].map(x => ({ value: String(x), label: aim === 'hold' ? holdText(x) : String(x) }))} isOn={v => v === text} onPick={v => { onPick(Number(v)); onClose(); }} />
+      <Rule />
+      <Stepper label={aim === 'reps' ? 'Reps per set' : 'Seconds'} text={text} step={aim === 'reps' ? 1 : 5} max={AIMS[aim].max} under={<Muted>{aim === 'reps' ? 'for every exercise' : 'seconds'}</Muted>} onText={type} />
+      <Btn label="Set" disabled={!ok} onPress={() => { onPick(n); onClose(); }} />
+      {ok ? null : <Text accessibilityRole="alert" style={{ color: t.text, fontFamily: t.bold, fontSize: 14 }}>{`1 to ${AIMS[aim].max}`}</Text>}
+    </Sheet>
+  );
+}
+
+/** One logged set, to put right: each weight it was done with, a lighter part to add, or the whole set off. */
+export function SetSheet({ title, ex, aim, rows: start, unit, onSave, onRemove, onClose }: { title: string; ex?: Exercise; aim: number; rows: Row[]; unit: Unit; onSave: (rows: Row[]) => void; onRemove: () => void; onClose: () => void }) {
+  const t = useTheme();
+  const [rows, setRows] = useState(start);
+  const timed = ex?.timed;
+  const edit = (id: string, patch: Partial<Row>) => setRows(rs => rs.map(r => (r.id === id ? { ...r, ...patch } : r)));
+  const bad = rows.some(r => rowGap(r, unit, ex?.bodyweight, timed));
+  const last = rows[rows.length - 1];
+  const kg = rowKg(last, unit);
+  const add = () => setRows(rs => [...rs, { id: uuid(), weight: String(lighter(numOf(last.weight), unit)), reps: '', done: true, drop: true }]);
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <View style={{ alignItems: 'center' }}><RepPlate size={120} parts={rows.map(r => ({ reps: Number(r.reps) || 0, kg: rowKg(r, unit) }))} of={aim} cuts={timed ? HOLD_CUTS : undefined} color={ex?.color ?? t.accent} /></View>
+      {rows.map((r, i) => (
+        <View key={r.id} style={{ gap: 6 }}>
+          {i ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Muted>Then lighter</Muted>
+              <View style={{ marginRight: -14 }}><IconBtn label={`Remove part ${i + 1}`} onPress={() => setRows(rs => rs.filter(x => x.id !== r.id))}><X size={18} color={t.muted} /></IconBtn></View>
+            </View>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: 4 }}>
+            <Stepper small label={`Part ${i + 1}: weight in ${unit}`} text={r.weight} step={stepOf(unit)} max={unit === 'lb' ? 1320 : 600} decimal empty={ex?.bodyweight ? 'BW' : '–'} under={<Muted>{ex?.bodyweight ? `+ ${unit}` : unit}</Muted>} onText={weight => edit(r.id, { weight, kg: undefined })} />
+            <Stepper small label={`Part ${i + 1}: ${timed ? 'seconds' : 'reps'}`} text={r.reps} step={timed ? 5 : 1} max={maxReps(timed)} under={<Muted>{timed ? 'seconds' : 'reps'}</Muted>} onText={reps => edit(r.id, { reps })} />
+          </View>
+        </View>
+      ))}
+      {!timed && kg > 0 && rows.length < 5 ? <Btn kind="outline" label="Add a lighter part" onPress={add} /> : null}
+      <Btn label="Save" disabled={bad} onPress={() => onSave(rows)} />
+      <Btn kind="outline" label="Remove set" onPress={onRemove} />
+    </Sheet>
+  );
+}

@@ -3,28 +3,27 @@ import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-na
 import { EXERCISE_INK, type Exercise } from '../../src/lib/fit-exercises';
 import { numText, type DaySheet } from '../../src/lib/fit-sheet';
 import { MUSCLES, muscleLabel, withArmParts, type Muscle, type Unit } from '../../src/lib/fit-units';
-import { ExercisePic, PLATE } from './fit-kit';
-import { ArrowLeft, Check, Plus, Search } from './icons';
+import { Big, ExercisePic, PLATE } from './fit-kit';
+import { ArrowLeft, ChevronRight, Search, X } from './icons';
+import { holdText } from './fit-log-set';
 import { useTheme } from './theme';
-import { Btn, IconBtn, Muted } from './ui';
+import { IconBtn, Muted } from './ui';
 
 type Filter = Muscle | 'all' | 'picked';
 /** Letters and digits only, so "pull down", "pull-down" and "pulldown" are the same search. */
 const flat = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-/** Picks exercises for the day: search everything, or look through a muscle. Several can be added in one visit. */
-export function ExercisePicker({ all, unit, muscles, last, added, onAdd, onRemove, onDone, bottom }: { all: Exercise[]; unit: Unit; muscles: Muscle[]; last: DaySheet['last']; added: Set<string>; onAdd: (e: Exercise) => void; onRemove: (key: string) => void; onDone: () => void; bottom: number }) {
+/** Every exercise: search it, or look through a muscle. A tap opens that one. */
+export function ExercisePicker({ all, unit, muscles, last, sets, onPick, onDone, bottom }: { all: Exercise[]; unit: Unit; muscles: Muscle[]; last: DaySheet['last']; /** Sets logged today, per exercise. */ sets: Map<string, number>; onPick: (e: Exercise) => void; onDone: () => void; bottom: number }) {
   const t = useTheme();
-  // What was ticked on arrival: adding an exercise must not reshuffle the list under the thumb.
-  const [picked] = useState(muscles);
-  const [filter, setFilter] = useState<Filter>(picked.length ? 'picked' : 'all');
+  const [filter, setFilter] = useState<Filter>(muscles.length ? 'picked' : 'all');
   const [q, setQ] = useState('');
   const list = useMemo(() => {
     const words = q.split(/\s+/).map(flat).filter(Boolean);
-    const inFilter = (e: Exercise) => filter === 'all' || withArmParts(filter === 'picked' ? picked : [filter]).includes(e.muscle);
+    const inFilter = (e: Exercise) => filter === 'all' || withArmParts(filter === 'picked' ? muscles : [filter]).includes(e.muscle);
     // What you did most recently is most likely what you did today.
     return all.filter(e => (words.length ? words.every(w => flat(e.name).includes(w)) : inFilter(e))).sort((a, b) => (last[b.key]?.day ?? '').localeCompare(last[a.key]?.day ?? ''));
-  }, [all, q, filter, picked, last]);
+  }, [all, q, filter, muscles, last]);
   const chip = (f: Filter, label: string, fill?: string) => {
     const on = filter === f && !q;
     return (
@@ -41,38 +40,44 @@ export function ExercisePicker({ all, unit, muscles, last, added, onAdd, onRemov
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: t.line }}>
           <Search size={20} color={t.muted} />
           <TextInput accessibilityLabel="Search exercises" value={q} onChangeText={setQ} maxLength={60} placeholder="Search exercises" placeholderTextColor={t.muted} selectionColor={t.muted} cursorColor={t.accent} autoCorrect={false} returnKeyType="search" style={{ flex: 1, paddingVertical: 8, color: t.text, fontFamily: t.body, fontSize: 16 }} />
+          {q ? <View style={{ marginRight: -12 }}><IconBtn label="Clear search" onPress={() => setQ('')}><X size={18} color={t.muted} /></IconBtn></View> : null}
         </View>
       </View>
-      <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, paddingBottom: 12, borderBottomWidth: 1, borderColor: t.line }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-        {picked.length ? chip('picked', "Today's") : null}
+      {/* A search looks through everything, so the muscles step aside. */}
+      {q ? null : <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, borderBottomWidth: 1, borderColor: t.line }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 12 }}>
+        {muscles.length ? chip('picked', "Today's") : null}
         {chip('all', 'All')}
         {MUSCLES.map(m => chip(m, muscleLabel(m), PLATE[m].fill))}
-      </ScrollView>
+      </ScrollView>}
       <FlatList
         data={list}
-        extraData={added}
+        extraData={sets}
         keyExtractor={e => e.key}
         keyboardShouldPersistTaps="handled"
         initialNumToRender={10}
+        contentContainerStyle={{ paddingBottom: bottom }}
         ListEmptyComponent={<View style={{ padding: 24 }}><Muted style={{ textAlign: 'center' }}>No exercise by that name. You can make your own on fit.progresshub.space.</Muted></View>}
         renderItem={({ item: e }) => {
-          const on = added.has(e.key);
-          const was = last[e.key]?.sets;
+          const n = sets.get(e.key) ?? 0;
+          const done = last[e.key]?.sets ?? [];
+          const top = Math.max(0, ...done.map(s => s.kg));
+          const reps = Math.max(0, ...done.map(s => s.reps));
           return (
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={e.name} onPress={() => (on ? onRemove(e.key) : onAdd(e))} android_ripple={{ color: t.soft }} style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: t.line }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${e.name}, ${muscleLabel(e.muscle)}${n ? `, ${n} done today` : ''}${top ? `, last time ${numText(top, unit)} ${unit}` : reps ? `, last time ${e.timed ? holdText(reps) : `${reps} reps`}` : ''}`} onPress={() => onPick(e)} android_ripple={{ color: t.soft }} style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: t.line }}>
               <ExercisePic ex={e} width={66} height={44} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontFamily: t.bold, fontSize: 15 }}>{e.name}</Text>
-                <Muted>{was ? `Last: ${was.slice(0, 4).map(s => `${s.kg ? numText(s.kg, unit) : 'BW'}×${s.reps}`).join(', ')}` : muscleLabel(e.muscle)}</Muted>
+                <Text style={{ color: t.text, fontFamily: t.bold, fontSize: 16, lineHeight: 21 }}>{e.name}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: PLATE[e.muscle].fill }} />
+                  <Muted>{muscleLabel(e.muscle)}</Muted>
+                </View>
               </View>
-              <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderColor: on ? e.color : t.line, backgroundColor: on ? e.color : 'transparent' }}>{on ? <Check size={20} color={EXERCISE_INK} strokeWidth={3.25} /> : <Plus size={20} color={t.muted} />}</View>
+              {top ? <Big size={20} unit={unit}>{numText(top, unit)}</Big> : reps ? <Big size={20} unit={e.timed ? undefined : 'reps'}>{e.timed ? holdText(reps) : String(reps)}</Big> : null}
+              {n ? <View style={{ minWidth: 32, height: 32, borderRadius: 16, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: e.color }}><Big size={18} color={EXERCISE_INK}>{String(n)}</Big></View> : <ChevronRight size={20} color={t.muted} />}
             </Pressable>
           );
         }}
       />
-      <View style={{ padding: 16, paddingTop: 12, paddingBottom: 12 + bottom, borderTopWidth: 1, borderColor: t.line }}>
-        <Btn label={added.size ? `Fill in ${added.size} exercise${added.size === 1 ? '' : 's'}` : 'Back to the day'} onPress={onDone} />
-      </View>
     </View>
   );
 }

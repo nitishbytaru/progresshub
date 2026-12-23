@@ -107,8 +107,6 @@ export type BarbellDay = {
   /** done loads a plate, and so does a session planned for today; the rest only show in the row of days. */
   state: 'done' | 'planned' | 'missed' | 'rest' | 'open' | 'future';
   isToday: boolean;
-  /** Under the day: its weight, or the muscles by name. */
-  sub?: ReactNode;
   text: string;
 };
 
@@ -196,10 +194,9 @@ export function WeekBarbell({ days, highlight = null, empty, onDay }: { days: Ba
             disabled={d.state === 'future' || (d.state === 'planned' && !d.isToday)}
             onPress={() => onDay(d.day)}
             android_ripple={{ color: t.soft }}
-            style={{ flex: 1, minHeight: 72, paddingVertical: 4, alignItems: 'center', gap: 6, borderRadius: 12, overflow: 'hidden', opacity: faded(d) && d.muscles.length ? 0.3 : 1 }}>
+            style={{ flex: 1, minHeight: 52, paddingVertical: 4, alignItems: 'center', gap: 6, borderRadius: 12, overflow: 'hidden', opacity: faded(d) && d.muscles.length ? 0.3 : 1 }}>
             <Text maxFontSizeMultiplier={1.2} style={{ color: d.isToday ? t.text : t.muted, fontFamily: t.bold, fontSize: 12 }}>{'SMTWTFS'[new Date(`${d.day}T00:00:00Z`).getUTCDay()]}</Text>
             <View style={{ height: 20, justifyContent: 'center' }}><Mark d={d} /></View>
-            {typeof d.sub === 'string' ? <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={{ color: t.text, fontFamily: t.num, fontSize: 16, includeFontPadding: false }}>{d.sub}</Text> : d.sub}
           </Pressable>
         ))}
       </View>

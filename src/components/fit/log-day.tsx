@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { ArrowLeft, Check, Plus, Repeat2, X } from "lucide-react";
 import { saveDay } from "@/app/(fit)/fit/log/sheet-actions";
-import { EXERCISES, EXERCISE_INK, e1rm, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
+import { EXERCISES, EXERCISE_INK, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
 import { VERDICT_MOOD, alertLine, muscleAlert, say, weightVerdict, type FlowGoal, type Mood } from "@/lib/fit-mascot";
-import { buildBlocks, inUnit, newRow, numText, planRows, readDraft, repeatable, rowGap, rowKg, writeDraft, type Block, type DaySheet, type DoneSet, type Row, type Session } from "@/lib/fit-sheet";
+import { buildBlocks, inUnit, newRow, numText, planRows, readDraft, repeatable, rowGap, rowKg, scoreOf, setRows, withoutRow, writeDraft, type Block, type DaySheet, type DoneSet, type Row, type Session } from "@/lib/fit-sheet";
 import { addDays, weekStart, type FitLog } from "@/lib/fit-stats";
 import { MUSCLES, PLATE, UNIT_COOKIE, fmtWeight, fromKg, muscleLabel, parseWeight, unitRange, withArmParts, type Muscle, type Unit } from "@/lib/fit-units";
 import { Barbell } from "./barbell";
@@ -30,7 +30,8 @@ const keepGoal = (g: FlowGoal) => {
 };
 const STEPS = ["Gym", "Weight", "Muscles", "Sets"];
 const [GYM, WEIGHT, PLATES, SETS] = [0, 1, 2, 3];
-const prOf = (r: Row, unit: Unit, best = 0) => best > 0 && r.done && e1rm(rowKg(r, unit), Number(r.reps)) > best;
+const prOf = (r: Row, unit: Unit, best = 0, timed = false) => best > 0 && r.done && scoreOf(rowKg(r, unit), Number(r.reps), timed) > best;
+const idsOf = (r: Row) => r.ids ?? [r.id];
 
 /**
  * One day in four steps, with Dumbo reacting to each answer: gym or rest, the scale, muscles, then each exercise
@@ -130,7 +131,7 @@ export function LogDay({
   const takeOff = (text: string, rows: Row[], next: (bs: Block[]) => Block[]) => {
     const stored = new Set(sheet?.sets.map((s) => s.id));
     setUndo({ text, blocks, removed });
-    setRemoved((x) => [...x, ...rows.filter((r) => stored.has(r.id)).map((r) => r.id)]);
+    setRemoved((x) => [...x, ...rows.flatMap(idsOf).filter((id) => stored.has(id))]);
     change(next);
   };
 
@@ -250,7 +251,7 @@ export function LogDay({
   const removeBlock = (b: Block) => takeOff(`${byKey.get(b.key)?.name ?? "Exercise"} removed`, b.rows, (bs) => bs.filter((x) => x.key !== b.key));
   const focusField = (id: string, f: "weight" | "reps") => body.current?.querySelector<HTMLInputElement>(`[data-field="${id}-${f}"]`)?.focus();
   const tick = (b: Block, r: Row) => {
-    const gap = rowGap(r, unit, byKey.get(b.key)?.bodyweight);
+    const gap = rowGap(r, unit, byKey.get(b.key)?.bodyweight, byKey.get(b.key)?.timed);
     if (!r.done && gap) {
       setNote(gap === "reps" ? "How many reps? Then tick it." : "How heavy? Then tick it.");
       return focusField(r.id, gap);
@@ -258,21 +259,21 @@ export function LogDay({
     setRow(b.key, r.id, (x) => ({ ...x, done: !x.done }));
     if (r.done) return;
     navigator.vibrate?.(12);
-    const pr = prOf({ ...r, done: true }, unit, sheet?.bests[b.key]);
+    const pr = prOf({ ...r, done: true }, unit, sheet?.bests[b.key], byKey.get(b.key)?.timed);
     react(pr ? "shocked" : "flex", say(pr ? "pr" : ticked.length + 1 === planned ? "allDone" : "setDone", `${r.id}${ticked.length}`), byKey.get(b.key)?.color);
   };
   const type = (b: Block, r: Row, patch: Partial<Row>) =>
     setRow(b.key, r.id, (x) => {
       const n = { ...x, ...patch };
-      return { ...n, done: !rowGap(n, unit, byKey.get(b.key)?.bodyweight) };
+      return { ...n, done: !rowGap(n, unit, byKey.get(b.key)?.bodyweight, byKey.get(b.key)?.timed) };
     });
   const tickAll = (keys: string[]) => {
     react("flex", say("allDone", day));
-    change((bs) => bs.map((b) => (keys.includes(b.key) ? { ...b, rows: b.rows.map((r) => ({ ...r, done: r.done || !rowGap(r, unit, byKey.get(b.key)?.bodyweight) })) } : b)));
+    change((bs) => bs.map((b) => (keys.includes(b.key) ? { ...b, rows: b.rows.map((r) => ({ ...r, done: r.done || !rowGap(r, unit, byKey.get(b.key)?.bodyweight, byKey.get(b.key)?.timed) })) } : b)));
   };
   const addRow = (b: Block) => {
     const p = b.rows.at(-1);
-    const copy: DoneSet | null = p && !rowGap(p, unit, byKey.get(b.key)?.bodyweight) ? { reps: Number(p.reps), kg: rowKg(p, unit) } : null;
+    const copy: DoneSet | null = p && !rowGap(p, unit, byKey.get(b.key)?.bodyweight, byKey.get(b.key)?.timed) ? { reps: Number(p.reps), kg: rowKg(p, unit) } : null;
     change((bs) => bs.map((x) => (x.key === b.key ? { ...x, rows: [...x.rows, newRow(copy, unit)] } : x)));
   };
   /** Enter walks the sheet: weight, reps, next set. */
@@ -298,9 +299,9 @@ export function LogDay({
     const isGym = ticked.length > 0 || gym === true;
     const list = isGym ? MUSCLES.filter((m) => all.has(m)) : [];
     const stored = sheet?.sets.map((s) => s.id) ?? [];
-    const keep = new Set(ticked.map((t) => t.r.id));
+    const keep = new Set(ticked.flatMap((t) => setRows({ id: t.r.id, ids: t.r.ids, reps: Number(t.r.reps) }, Boolean(byKey.get(t.key)?.timed)).map((x) => x.id)));
     // A saved set that was unticked comes off the day too.
-    const gone = [...new Set([...removed, ...blocks.flatMap((b) => b.rows.map((r) => r.id)).filter((id) => stored.includes(id) && !keep.has(id))])];
+    const gone = [...new Set([...removed, ...blocks.flatMap((b) => b.rows.flatMap(idsOf)).filter((id) => stored.includes(id) && !keep.has(id))])];
     setNote(null);
     react("thinking", say("saving", day));
     start(async () => {
@@ -309,7 +310,7 @@ export function LogDay({
         kg: saved && !weightTouched ? null : weightTouched || startKg === null ? kg : startKg,
         gym: isGym,
         muscles: list,
-        sets: ticked.map(({ key, r: x }) => ({ id: x.id, exercise: key, reps: Number(x.reps), kg: rowKg(x, unit) })),
+        sets: ticked.map(({ key, r: x }) => ({ id: x.id, ids: x.ids, drop: x.drop, exercise: key, reps: Number(x.reps), kg: rowKg(x, unit) })),
         removed: gone,
       }).catch(() => ({ error: "No connection. What you typed is kept here: try again in a moment." }));
       if ("error" in r && r.error) {
@@ -317,7 +318,7 @@ export function LogDay({
         return setNote(r.error);
       }
       writeDraft(uid, day, null);
-      setDone({ sets: ticked.length, prs: ticked.filter((t) => prOf(t.r, unit, sheet?.bests[t.key])).length, kg, gym: isGym, muscles: list });
+      setDone({ sets: ticked.length, prs: ticked.filter((t) => prOf(t.r, unit, sheet?.bests[t.key], byKey.get(t.key)?.timed)).length, kg, gym: isGym, muscles: list });
       navigator.vibrate?.([15, 30, 40]);
     });
   };
@@ -536,7 +537,7 @@ export function LogDay({
                       onRemoveRow={(r) =>
                         b.rows.length === 1
                           ? removeBlock(b)
-                          : takeOff("Set removed", [r], (bs) => bs.map((x) => (x.key === b.key ? { ...x, rows: x.rows.filter((y) => y.id !== r.id) } : x)))
+                          : takeOff("Set removed", [r], (bs) => bs.map((x) => (x.key === b.key ? { ...x, rows: withoutRow(x.rows, r.id) } : x)))
                       }
                       onRemove={() => removeBlock(b)}
                     />
@@ -694,14 +695,14 @@ function ExerciseBlock({
       <div className={`${grid} text-center text-xs font-bold text-ink-variant`} aria-hidden>
         <span className="text-left">Last</span>
         <span>{bw ? `+ ${unit}` : unit}</span>
-        <span>Reps</span>
+        <span>{ex?.timed ? "Seconds" : "Reps"}</span>
         <span>Done</span>
         <span />
       </div>
       <ol className="flex flex-col gap-1.5">
         {block.rows.map((r, i) => {
           const was = last?.sets[i];
-          const pr = prOf(r, unit, best);
+          const pr = prOf(r, unit, best, ex?.timed);
           const fieldLook = r.done ? "border-outline bg-transparent text-ink" : "border-outline-variant bg-transparent text-ink-variant";
           return (
             <li key={r.id} data-row={i + 1} className={grid}>
@@ -733,7 +734,7 @@ function ExerciseBlock({
               />
               <input
                 data-field={`${r.id}-reps`}
-                aria-label={`${name}, set ${i + 1}: reps`}
+                aria-label={`${name}, set ${i + 1}: ${ex?.timed ? "seconds" : "reps"}`}
                 inputMode="numeric"
                 enterKeyHint="next"
                 autoComplete="off"
@@ -741,7 +742,7 @@ function ExerciseBlock({
                 placeholder="–"
                 onFocus={(e) => e.currentTarget.select()}
                 onKeyDown={(e) => e.key === "Enter" && onEnter(e.currentTarget)}
-                onChange={(e) => onType(r, { reps: e.target.value.replace(/\D/g, "").slice(0, 3) })}
+                onChange={(e) => onType(r, { reps: e.target.value.replace(/\D/g, "").slice(0, ex?.timed ? 4 : 3) })}
                 className={`${field} ${fieldLook}`}
               />
               <button

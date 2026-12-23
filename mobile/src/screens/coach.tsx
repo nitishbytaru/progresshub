@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { ChatTurn } from '../../../src/lib/fit-coach-chat';
 import { fallbackPlan, mergeWeek, musclesText, type MergedDay, type WeekPlanRow } from '../../../src/lib/fit-coach-plan';
 import type { Mood } from '../../../src/lib/fit-mascot';
 import { weekStart } from '../../../src/lib/fit-stats';
-import { muscleLabel } from '../../../src/lib/fit-units';
 import { askCoach } from '../api';
-import { OFFLINE, localToday, must, report, useLoad } from '../data';
+import { OFFLINE, localToday, must, useLoad } from '../data';
 import { Dumbo } from '../dumbo';
 import { loadFitProfile, loadWeights } from '../fit-data';
-import { PLATE, SectionHead, Slab, WeekBarbell, type BarbellDay } from '../fit-kit';
-import { ArrowUp, Flag, RefreshCw } from '../icons';
+import { Big, PLATE, SectionHead, Slab, Slices, WeekBarbell, type BarbellDay } from '../fit-kit';
+import { ArrowUp, Flag, Moon, X } from '../icons';
+import { ReportSheet } from '../report-sheet';
 import { supabase } from '../supabase';
-import { useTheme } from '../theme';
-import { Btn, IconBtn, Muted, Notice, Num, Screen, Txt, type Note, Cols } from '../ui';
+import { STEEL, useTheme } from '../theme';
+import { Bar, Btn, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note, Cols } from '../ui';
 import { Hero, Offline } from './fit-home';
 
 type Turn = Pick<ChatTurn, 'role' | 'text'> & { mood?: Mood };
@@ -25,6 +25,32 @@ function says(d: MergedDay, planned: boolean) {
   if (d.status === 'missed') return d.planned && !d.planned.rest ? `${musclesText(d.planned.muscles)} not logged` : 'not logged';
   if (!planned) return 'not planned yet';
   return d.rest ? 'rest' : `${musclesText(d.muscles)} planned`;
+}
+
+const STATE: Record<MergedDay['status'], string> = { done: 'Done', 'rest-logged': 'Done', missed: 'Missed', today: 'Today', planned: 'Planned', off: '' };
+
+/** One day of the week in the window: its plate, the session, and how it went. */
+function DayLine({ d, today, planned }: { d: MergedDay; today: string; planned: boolean }) {
+  const t = useTheme();
+  const session = !d.rest && d.muscles.length > 0;
+  const done = d.status === 'done';
+  const missed = d.status === 'missed';
+  const name = session ? musclesText(d.muscles) : done ? 'Gym' : d.rest ? 'Rest' : missed ? 'Not logged' : 'Open';
+  const isToday = d.day === today;
+  const small = d.swapped && d.planned ? `Planned ${musclesText(d.planned.muscles)}` : null;
+  return (
+    <View accessible accessibilityLabel={`${isToday ? 'Today' : d.weekday}: ${says(d, planned)}${small ? `. ${small}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 6 }}>
+      <Text maxFontSizeMultiplier={1.2} style={{ width: 36, color: isToday ? t.text : t.muted, fontFamily: t.bold, fontSize: 14 }}>{d.weekday}</Text>
+      <View style={{ width: 24, alignItems: 'center' }}>
+        {missed ? <X size={18} color={t.muted} strokeWidth={3} /> : session || done ? <Slices muscles={d.muscles} size={24} ring={!done} /> : d.rest ? <Moon size={18} color={STEEL} /> : null}
+      </View>
+      <View style={{ flex: 1 }}>
+        <Txt style={{ color: session && !missed ? t.text : t.muted, fontFamily: session ? t.bold : t.body, fontSize: 16 }}>{name}</Txt>
+        {small ? <Muted style={{ fontSize: 13, lineHeight: 18 }}>{small}</Muted> : null}
+      </View>
+      {STATE[d.status] && (d.status !== 'planned' || session) ? <Muted style={{ fontSize: 13, ...(isToday ? { color: t.text, fontFamily: t.bold } : {}) }}>{STATE[d.status]}</Muted> : null}
+    </View>
+  );
 }
 
 export function CoachScreen() {
@@ -45,6 +71,8 @@ export function CoachScreen() {
   const [note, setNote] = useState<Note>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
   const [planning, setPlanning] = useState(false);
+  const [flagged, setFlagged] = useState<string | null>(null);
+  const [open, setOpen] = useState<'week' | 'chat' | null>(null);
   if (!data) return <Screen onRefresh={reload}>{stale ? <Offline stale /> : <ActivityIndicator color={t.accent} style={{ marginTop: 120 }} />}</Screen>;
 
   const { plan, turns } = data;
@@ -97,14 +125,9 @@ export function CoachScreen() {
     }
     setWaiting(null);
   }
-  function flag(text: string) {
-    Alert.alert('Report this reply?', 'It will be sent to us for review.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Report', onPress: async () => { const problem = await report('coach_reply', text); setNote(problem ? { text: problem } : { ok: true, text: "Reported. We'll review it." }); } },
-    ]);
-  }
 
   const act = !plan || week.needsUpdate;
+  const spoken = (d: MergedDay) => `${d.day === today ? 'Today' : d.weekday}: ${says(d, Boolean(plan))}`;
   const bar = week.days.map((d): BarbellDay => {
     const done = d.status === 'done';
     const session = !d.rest && d.muscles.length > 0;
@@ -113,66 +136,94 @@ export function CoachScreen() {
       muscles: d.muscles,
       state: done ? 'done' : d.rest ? 'rest' : d.status === 'missed' ? (session ? 'missed' : 'open') : session ? 'planned' : d.day > today ? 'future' : 'open',
       isToday: d.day === today,
-      sub: d.rest ? undefined : <View>{d.muscles.map(m => <Text key={m} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} style={{ color: done ? t.text : t.muted, fontFamily: t.body, fontSize: 11, textAlign: 'center' }}>{muscleLabel(m)}</Text>)}</View>,
-      text: `${d.day === today ? 'Today' : d.weekday}: ${says(d, Boolean(plan))}`,
+      text: spoken(d),
     };
   });
   const bubble = (text: string, faded?: boolean) => <View style={{ alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: t.accent, borderRadius: 18, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 10, opacity: faded ? 0.7 : 1 }}><Txt style={{ color: t.accentInk, fontFamily: t.bold }}>{text}</Txt></View>;
+  const reply = (turn: Turn, i: number) =>
+    turn.role === 'dumbo' ? (
+      <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        <Dumbo coach mood={turn.mood ?? 'happy'} size={44} />
+        <View style={{ flex: 1, borderWidth: 1, borderColor: t.line, borderRadius: 18, borderBottomLeftRadius: 6, paddingLeft: 14, flexDirection: 'row', alignItems: 'flex-end' }}>
+          <View style={{ flex: 1, paddingVertical: 12 }}><Txt>{turn.text}</Txt></View>
+          <View><IconBtn label="Report this reply" onPress={() => setFlagged(turn.text)}><Flag size={15} color={t.muted} /></IconBtn></View>
+        </View>
+      </View>
+    ) : (
+      <View key={i}>{bubble(turn.text)}</View>
+    );
+  // The page holds the last question and its answer; the rest of today's talk is one tap away.
+  const lastAsk = waiting ? turns.length : Math.max(0, turns.map(x => x.role).lastIndexOf('user'));
+  const asked = turns.slice(0, lastAsk).filter(x => x.role === 'user').length;
   return (
     <Screen onRefresh={reload} gap={24}>
       <Offline stale={stale} />
+      {flagged ? <ReportSheet title="Report this reply" line="It will be sent to us for review." kind="coach_reply" detail={flagged} onClose={() => setFlagged(null)} /> : null}
       <Cols gap={24}>
         <Hero title={title} line={line} dumbo={<View style={{ marginBottom: -20 }}><Dumbo coach mood={mood} tint={now?.muscles.length ? PLATE[now.muscles[0]].fill : undefined} size={136} /></View>}>
-          <Slab label="This week's training" gap={28}>
-            <SectionHead title="This week">
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Num size={18}>{`${week.completedGym}/${data.gymDays} done`}</Num>
-                {act ? null : <View style={{ marginVertical: -8, marginRight: -12 }}><IconBtn label="Plan the remaining days again" onPress={() => !planning && makePlan()}>{planning ? <ActivityIndicator color={t.accent} /> : <RefreshCw size={17} color={t.muted} />}</IconBtn></View>}
-              </View>
-            </SectionHead>
-            <View pointerEvents="none"><WeekBarbell key={plan?.generated_at ?? 'none'} days={bar} onDay={() => undefined} /></View>
-            <Notice note={planNote} />
+          <Slab label="This week's training">
+            <Pressable accessibilityRole="button" accessibilityLabel={`This week: ${week.completedGym} of ${data.gymDays} gym days done. ${week.days.map(spoken).join(', ')}. Show the week`} onPress={() => setOpen('week')} android_ripple={{ color: 'rgba(127,127,127,0.25)' }} style={{ margin: -16, padding: 16, paddingBottom: 4, gap: 24, borderRadius: 16, overflow: 'hidden' }}>
+              <SectionHead title="This week">
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Num size={18}>{`${week.completedGym}/${data.gymDays} done`}</Num>
+                  <More />
+                </View>
+              </SectionHead>
+              <View pointerEvents="none" importantForAccessibility="no-hide-descendants"><WeekBarbell key={plan?.generated_at ?? 'none'} days={bar} onDay={() => undefined} /></View>
+            </Pressable>
+            {act ? <Notice note={planNote} /> : null}
             {act ? <Btn label={plan ? 'Update my week' : 'Plan my week'} onPress={makePlan} busy={planning} /> : null}
           </Slab>
         </Hero>
 
         <Slab label="Talk to Coach Dumbo">
           <SectionHead title="Ask Dumbo" />
-          {turns.map((turn, i) =>
-            turn.role === 'dumbo' ? (
-              <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-                <Dumbo coach mood={turn.mood ?? 'happy'} size={44} />
-                <View style={{ flex: 1, borderWidth: 1, borderColor: t.line, borderRadius: 18, borderBottomLeftRadius: 6, paddingLeft: 14, paddingTop: 12 }}>
-                  <View style={{ paddingRight: 14 }}><Txt>{turn.text}</Txt></View>
-                  <View style={{ alignSelf: 'flex-end' }}><IconBtn label="Report this reply" onPress={() => flag(turn.text)}><Flag size={15} color={t.muted} /></IconBtn></View>
-                </View>
-              </View>
-            ) : (
-              <View key={i}>{bubble(turn.text)}</View>
-            ),
-          )}
+          {asked ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`${asked} earlier ${asked === 1 ? 'question' : 'questions'} today. Show the whole talk`} onPress={() => setOpen('chat')} android_ripple={{ color: 'rgba(127,127,127,0.25)' }} style={{ minHeight: 48, marginVertical: -8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Muted>Earlier today</Muted>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Num size={18}>{asked}</Num><More /></View>
+            </Pressable>
+          ) : null}
+          {turns.slice(lastAsk).map(reply)}
           {waiting ? (
-          <>
+            <>
               {bubble(waiting, true)}
               <View accessible accessibilityLabel="Dumbo is thinking" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Dumbo coach mood="thinking" size={44} />
                 <ActivityIndicator color={t.muted} />
               </View>
-          </>
+            </>
           ) : null}
           <Notice note={note} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: t.line, borderRadius: 28, padding: 4, paddingLeft: 16 }}>
-            <TextInput accessibilityLabel="Message Coach Dumbo" value={message} onChangeText={setMessage} maxLength={300} multiline placeholder="Why legs today?" placeholderTextColor={t.muted} selectionColor={t.muted} cursorColor={t.accent} style={{ flex: 1, paddingVertical: 8, maxHeight: 140, color: t.text, fontFamily: t.body, fontSize: 16 }} />
+            <TextInput accessibilityLabel="Message Coach Dumbo" value={message} onChangeText={setMessage} maxLength={300} multiline placeholder={now && !now.rest && now.muscles.length ? `Why ${names.toLowerCase()} today?` : 'Ask me anything'} placeholderTextColor={t.muted} selectionColor={t.muted} cursorColor={t.accent} style={{ flex: 1, paddingVertical: 8, maxHeight: 140, color: t.text, fontFamily: t.body, fontSize: 16 }} />
             <Pressable accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: !message.trim() || Boolean(waiting) }} disabled={!message.trim() || Boolean(waiting)} onPress={() => send(message)} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accent, opacity: message.trim() && !waiting ? 1 : 0.4 }}><ArrowUp size={20} color={t.accentInk} strokeWidth={2.5} /></Pressable>
           </View>
           {turns.length || waiting ? null : (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
               {['What should I train today?', 'High protein dinner ideas'].map(q => <Pressable key={q} accessibilityRole="button" onPress={() => send(q)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: t.line }}><Muted>{q}</Muted></Pressable>)}
-            </View>
+            </ScrollView>
           )}
           <Muted style={{ fontSize: 13 }}>Dumbo is an AI. He can be wrong, and he isn't a doctor.</Muted>
         </Slab>
       </Cols>
+      {open === 'week' ? (
+        <Sheet title="This week" onClose={() => setOpen(null)}>
+          <View accessible accessibilityLabel={`${week.completedGym} of ${data.gymDays} gym days done`} style={{ gap: 8 }}>
+            <Big size={44} unit={`/ ${data.gymDays} done`}>{week.completedGym}</Big>
+            <Bar pct={(week.completedGym / Math.max(1, data.gymDays)) * 100} color={STEEL} />
+          </View>
+          <View>{week.days.map((d, i) => <View key={d.day}>{i ? <Rule /> : null}<DayLine d={d} today={today} planned={Boolean(plan)} /></View>)}</View>
+          <Notice note={planNote} />
+          <Btn kind={act ? 'primary' : 'outline'} label={!plan ? 'Plan my week' : act ? 'Update my week' : 'Plan the rest again'} onPress={makePlan} busy={planning} />
+        </Sheet>
+      ) : null}
+      {open === 'chat' ? (
+        <Sheet title="Today with Dumbo" onClose={() => setOpen(null)}>
+          {turns.map(reply)}
+          <Notice note={note} />
+        </Sheet>
+      ) : null}
     </Screen>
   );
 }

@@ -3,16 +3,18 @@ import { ActivityIndicator, Animated, Easing, Pressable, Text, View } from 'reac
 import { useNavigation } from '@react-navigation/native';
 import Svg, { Circle, Line, Path, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { fmt, fmtCompact, fmtDate, fmtDateShort, fmtPct, fmtSigned } from '../../../src/lib/format';
-import { GOAL, addDays, daysBetween, forecast, laps, paceOver, pickTarget, targetPlan, targetRange, type DayRow, type Forecast } from '../../../src/lib/progress';
+import { GOAL, MILESTONES, MILESTONE_STEP, addDays, daysBetween, forecast, laps, paceOver, pickTarget, targetPlan, targetRange, type DayRow, type Forecast } from '../../../src/lib/progress';
 import { MonthPicker } from '../calendar';
 import { Circuit } from '../circuit';
 import { DailyGains } from '../daily-gains';
 import { localToday, useLoad } from '../data';
-import { CalendarDays, Share2 } from '../icons';
+import { CalendarDays } from '../icons';
 import { useReduceMotion } from '../motion';
+import { PaceDials, fmtSoon } from '../pace';
 import { CarIcon, Finish } from '../race-icons';
+import { RangeSwitch, ShiftLights } from '../range-switch';
 import { LAP, SUBJECT, race as t } from '../theme';
-import { Btn, Card, H, IconBtn, LapKey, Muted, Num, Rule, Screen, Scrub, Cols, useWide } from '../ui';
+import { Btn, Card, H, More, Muted, Num, Rule, Screen, Scrub, Sheet, TapCard, Cols, useWide } from '../ui';
 import { Offline, loadRows, useTarget } from './x';
 
 export function AnalyticsScreen() {
@@ -37,30 +39,144 @@ export function AnalyticsScreen() {
     );
   }
   const pace7 = paceOver(rows, 7);
-  const pace28 = paceOver(rows, 28);
-  const eta = forecast(last.total, pace7, last.date);
-  const etaSlow = forecast(last.total, pace28, last.date);
   return (
     <Screen onRefresh={reload}>
       <Offline stale={stale} />
       <LapHero total={last.total} rows={rows} today={today} />
       <Cols>
-        <Card style={{ gap: 18 }}>
-          <H>When you'll reach 500K</H>
-          <PaceDials best={Math.max(1, pace7, pace28, ...rows.map(r => r.delta ?? 0))} paces={[{ label: 'Last 7 days', perDay: pace7, eta }, { label: 'Last 28 days', perDay: pace28, eta: etaSlow }]} />
-          <Trajectory rows={rows} eta={eta} pace={pace7} etaSlow={etaSlow} paceSlow={pace28} />
-          <Muted style={{ fontSize: 13 }}>Estimates at your current pace, not promises.</Muted>
-        </Card>
-        <Card style={{ gap: 18 }}>
-          <H>Daily gains</H>
+        <Forecasts rows={rows} />
+        <>
           <DailyGains rows={rows} today={today} />
-        </Card>
+          <Deadline uid={uid} total={last.total} from={last.date} today={today} pace={pace7} onShare={() => navigation.navigate('Share', { kind: 'target' })} />
+        </>
       </Cols>
-      <Deadline uid={uid} total={last.total} from={last.date} today={today} pace={pace7} onShare={() => navigation.navigate('Share')} />
     </Screen>
   );
 }
 
+/** What the graph can show. It starts on the last one. */
+const VIEWS: { days?: number; short: string; label: string }[] = [{ days: 7, short: '7D', label: 'Last 7 days' }, { days: 30, short: '30D', label: 'Last 30 days' }, { short: 'All', label: 'All days' }];
+/** How long the old graph takes to drop. */
+const DROP_MS = 200;
+/** Two cards: the meters say when, the graph and its switch show the road there. */
+export function Forecasts({ rows }: { rows: DayRow[] }) {
+  const reduce = useReduceMotion();
+  const [at, setAt] = useState(VIEWS.length - 1);
+  const [open, setOpen] = useState(false);
+  // The graph changes a moment after the switch, once the old one has dropped.
+  const [shown, setShown] = useState(at);
+  const [rev] = useState(() => new Animated.Value(1));
+  const [kick] = useState(() => new Animated.Value(0));
+  const [lights] = useState(() => new Animated.Value(0));
+  const last = rows[rows.length - 1];
+  const pace = paceOver(rows, 7);
+  const paceSlow = paceOver(rows, 28);
+  const pick = (to: number) => {
+    if (to === at) return;
+    setAt(to);
+    if (reduce) return setShown(to);
+    lights.setValue(0);
+    Animated.timing(lights, { toValue: 1, duration: 900, easing: Easing.linear, useNativeDriver: true }).start();
+    Animated.timing(rev, { toValue: 0, duration: DROP_MS, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(({ finished }) => {
+      // Tapped again before this one was in: the newer tap takes over.
+      if (!finished) return;
+      setShown(to);
+      kick.setValue(0);
+      Animated.parallel([
+        Animated.timing(rev, { toValue: 1, delay: 40, duration: 620, easing: Easing.out(Easing.back(0.8)), useNativeDriver: true }),
+        Animated.timing(kick, { toValue: 1, delay: 40, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      ]).start();
+    });
+  };
+  return (
+    <>
+      <Card style={{ gap: 14, flexGrow: 0 }}>
+        <H>When you'll reach 500K</H>
+        <PaceDials rows={rows} />
+      </Card>
+      <Card style={{ gap: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Your road. Show details" onPress={() => setOpen(true)} android_ripple={{ color: 'rgba(127,127,127,0.35)' }} style={{ flexShrink: 1, minHeight: 48, marginVertical: -7, paddingRight: 8, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <H style={{ flexShrink: 1 }}>Your road</H>
+            <More />
+          </Pressable>
+          <RangeSwitch options={VIEWS} at={at} onPick={pick} />
+          <ShiftLights run={lights} />
+        </View>
+        <Trajectory
+          rows={rows}
+          days={VIEWS[shown].days}
+          motion={{ transformOrigin: 'bottom', transform: [{ translateX: kick.interpolate({ inputRange: [0, 0.25, 0.6, 1], outputRange: [0, 12, -4, 0] }) }, { scaleY: rev }] }}
+          eta={forecast(last.total, pace, last.date)}
+          pace={pace}
+          etaSlow={forecast(last.total, paceSlow, last.date)}
+          paceSlow={paceSlow}
+        />
+      </Card>
+      {open ? <RoadDetails rows={rows} pace={pace} paceSlow={paceSlow} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+const STEPS = GOAL / MILESTONE_STEP;
+/** The road in numbers: the next 25K, where it began, where both paces land. Each row is also the key to its mark on the graph. */
+function RoadDetails({ rows, pace, paceSlow, onClose }: { rows: DayRow[]; pace: number; paceSlow: number; onClose: () => void }) {
+  const first = rows[0];
+  const last = rows[rows.length - 1];
+  const next = MILESTONES.find(m => m > last.total);
+  const eta = next ? forecast(last.total, pace, last.date, next) : null;
+  const best = rows.reduce((a, r) => ((r.delta ?? 0) > (a.delta ?? 0) ? r : a), first);
+  const timing = [...laps(rows).values()];
+  const lands = (p: number) => {
+    const f = forecast(last.total, p, last.date);
+    return f ? fmtDate(f.etaDate) : '—';
+  };
+  const row = (label: string, value: string, mark: ReactNode) => (
+    <View key={label} accessible accessibilityLabel={`${label}: ${value}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ width: 24 }}>{mark}</View>
+      <View style={{ flex: 1 }}><Muted lines={1}>{label}</Muted></View>
+      <Num size={20}>{value}</Num>
+    </View>
+  );
+  const line = (color: string) => <View style={{ width: 22, height: 3, borderRadius: 2, backgroundColor: color }} />;
+  return (
+    <Sheet title="Your road" onClose={onClose}>
+      <View accessible accessibilityLabel={next ? `Next stop ${fmt(next)}, ${fmt(next - last.total)} to go${eta ? `, around ${fmtDate(eta.etaDate)}` : ''}` : '500K reached'} style={{ gap: 8 }}>
+        <Muted style={{ fontSize: 13 }}>{next ? 'Next stop' : 'Finished'}</Muted>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+          <Num size={52}>{fmtCompact(next ?? GOAL)}</Num>
+          {next ? <View style={{ flexShrink: 1, alignItems: 'flex-end' }}><Num size={22}>{eta ? fmtSoon(eta.etaDate, last.date) : '—'}</Num><Muted lines={1} style={{ fontSize: 13 }}>{`${fmt(next - last.total)} to go`}</Muted></View> : null}
+        </View>
+        {/* One block is 25K. */}
+        <View style={{ flexDirection: 'row', gap: 3, paddingHorizontal: 2 }}>
+          {Array.from({ length: STEPS }, (_, i) => (
+            <View key={i} style={{ flex: 1, height: 14, backgroundColor: t.track, transform: [{ skewX: '-12deg' }] }}>
+              <View style={{ height: 14, width: `${Math.min(1, Math.max(0, last.total / MILESTONE_STEP - i)) * 100}%`, backgroundColor: SUBJECT.distance }} />
+            </View>
+          ))}
+        </View>
+      </View>
+      <Rule />
+      {row(`Start, ${fmtDateShort(first.date)}`, fmt(first.total), null)}
+      {row(`Latest, ${fmtDateShort(last.date)}`, fmt(last.total), line(SUBJECT.distance))}
+      <Rule />
+      <Muted style={{ fontSize: 13 }}>500K around</Muted>
+      {row('7-day pace', lands(pace), <Dashes color={SUBJECT.distance} />)}
+      {row('28-day pace', lands(paceSlow), <Dashes color={SUBJECT.distanceDim} />)}
+      <Rule />
+      <Muted style={{ fontSize: 13 }}>Daily gains</Muted>
+      {best.delta ? row(`Best day, ${fmtDateShort(best.date)}`, fmtSigned(best.delta), <Swatch color={LAP.best} />) : null}
+      {([['faster', 'Faster than the log before'], ['slower', 'Not faster']] as const).map(([k, label]) => {
+        const n = timing.filter(x => x === k).length;
+        return row(label, `${fmt(n)} ${n === 1 ? 'day' : 'days'}`, <Swatch color={LAP[k]} />);
+      })}
+    </Sheet>
+  );
+}
+const Dashes = ({ color }: { color: string }) => <View style={{ flexDirection: 'row', gap: 4 }}>{[0, 1].map(i => <View key={i} style={{ width: 9, height: 3, backgroundColor: color }} />)}</View>;
+const Swatch = ({ color }: { color: string }) => <View style={{ width: 14, height: 14, borderRadius: 2, backgroundColor: color }} />;
+
+const PLOT = 200;
 const BLOCKS = 10;
 /** Where you are on the lap to 500K. */
 function LapHero({ total, rows, today }: { total: number; rows: DayRow[]; today: string }) {
@@ -105,93 +221,44 @@ function Slant({ value, unit, solid, color, children }: { value: string; unit: s
 }
 const Block = ({ ring, children }: { ring?: boolean; children?: ReactNode }) => <View style={{ flex: 1, height: 10, overflow: 'hidden', backgroundColor: t.track, borderWidth: ring ? 1 : 0, borderColor: SUBJECT.days }}>{children}</View>;
 
-const LIGHTS = 25;
-const spoke = (i: number) => {
-  const a = ((150 + (i / (LIGHTS - 1)) * 240) * Math.PI) / 180;
-  const at = (r: number) => `${(60 + r * Math.cos(a)).toFixed(2)} ${(58 + r * Math.sin(a)).toFixed(2)}`;
-  return `M${at(43)}L${at(55)}`;
-};
-const spokes = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, i) => spoke(from + i)).join('');
-/** Rev lights: lit up to this pace. The last light is the best day ever, so it is always in that timing colour. */
-function Dial({ perDay, best, main }: { perDay: number; best: number; main?: boolean }) {
-  const reduce = useReduceMotion();
-  const lit = perDay > 0 ? Math.max(1, Math.round((perDay / best) * LIGHTS)) : 0;
-  const [on, setOn] = useState(reduce ? lit : 0);
-  useEffect(() => {
-    if (reduce) return setOn(lit);
-    let n = 0;
-    const id = setInterval(() => {
-      n = Math.min(lit, n + 1);
-      setOn(n);
-      if (n >= lit) clearInterval(id);
-    }, 35);
-    return () => clearInterval(id);
-  }, [lit, reduce]);
-  const small = { fill: t.muted, fontFamily: t.body, fontSize: 12, textAnchor: 'middle' as const };
-  return (
-    <Svg width={124} height={104} viewBox="0 0 120 100">
-      <Path d={spokes(0, LIGHTS - 1)} stroke={t.track} strokeWidth={5} />
-      <Path d={spokes(0, Math.min(on, LIGHTS - 1))} stroke={main ? SUBJECT.distance : SUBJECT.distanceDim} strokeWidth={5} />
-      <Path d={spoke(LIGHTS - 1)} stroke={LAP.best} strokeWidth={5} />
-      <SvgText x={60} y={66} textAnchor="middle" fill={t.text} fontFamily={t.num} fontSize={30}>{fmtCompact(Math.max(0, perDay))}</SvgText>
-      <SvgText x={60} y={80} {...small}>a day</SvgText>
-      <SvgText x={12} y={98} {...small}>0</SvgText>
-      <SvgText x={119} y={98} {...small} textAnchor="end">{fmtCompact(best)}</SvgText>
-    </Svg>
-  );
-}
-function PaceDials({ paces, best }: { paces: { label: string; perDay: number; eta: Forecast }[]; best: number }) {
-  return (
-    <View style={{ flexDirection: 'row' }}>
-      {paces.map((p, i) => (
-        <View key={p.label} accessible accessibilityLabel={`${p.label}: ${fmtSigned(p.perDay)} a day, ${p.eta ? `500K around ${fmtDate(p.eta.etaDate)}, ${p.eta.daysLeft} days to go` : 'no estimate yet'}. Your best day was ${fmt(best)}.`} style={{ flex: 1, alignItems: 'center', gap: 4, borderLeftWidth: i, borderColor: t.line, paddingHorizontal: 6 }}>
-          <Dial perDay={p.perDay} best={best} main={!i} />
-          <Muted style={{ fontSize: 13 }}>{p.label}</Muted>
-          <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={{ color: i ? t.muted : t.text, fontFamily: t.num, fontSize: 38, includeFontPadding: false, textTransform: 'uppercase' }}>{p.eta ? fmtDateShort(p.eta.etaDate) : '—'}</Text>
-          <Muted lines={1} style={{ fontSize: 13 }}>{p.eta ? `${fmt(p.eta.daysLeft)} ${p.eta.daysLeft === 1 ? 'day' : 'days'}, ${p.eta.etaDate.slice(0, 4)}` : 'No pace yet'}</Muted>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 /** Rounds up to a readable axis maximum. */
 function niceCeil(v: number) {
   if (v <= 0) return 1000;
   const exp = 10 ** Math.floor(Math.log10(v));
   return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(s => s * exp >= v)! * exp;
 }
-/** Logged totals as the blue line, each day's gain as a bar in its timing colour, and both paces dashed ahead. Slide along it to read a day. */
-export function Trajectory({ rows, eta, pace, etaSlow, paceSlow }: { rows: DayRow[]; eta: Forecast; pace: number; etaSlow: Forecast; paceSlow: number }) {
+/** Logged totals as the blue line, each day's gain as a bar in its timing colour, and both paces dashed ahead. Slide along it to read a day. `days` zooms in on the last few; `motion` moves the plot while it changes. */
+export function Trajectory({ rows: all, days, motion, eta, pace, etaSlow, paceSlow }: { rows: DayRow[]; days?: number; motion?: React.ComponentProps<typeof Animated.View>['style']; eta: Forecast; pace: number; etaSlow: Forecast; paceSlow: number }) {
   const [width, setWidth] = useState(0);
   const [pick, setPick] = useState<number | null>(null);
-  // Beside Daily gains on a wide screen there is height to spare.
-  const PLOT = useWide() ? 340 : 240;
+  useEffect(() => setPick(null), [days]);
+  const last = all[all.length - 1];
+  const recent = days ? all.filter(r => r.date > addDays(last.date, -days)) : all;
+  // A line needs two logs, however far apart they are.
+  const rows = recent.length > 1 ? recent : all.slice(-2);
   const first = rows[0];
-  const last = rows[rows.length - 1];
   const history = Math.max(1, daysBetween(first.date, last.date));
-  // Look ahead 60% of the history, at least a week. If 500K lands near that, show it.
-  const ahead = Math.max(7, Math.ceil(history * 0.6));
-  const goalInView = Boolean(eta && daysBetween(last.date, eta.etaDate) <= ahead * 2);
+  // Look ahead 60% of the history, at least a week (3 days when zoomed in). If 500K lands near that, show it.
+  const ahead = Math.max(days ? 3 : 7, Math.ceil(history * 0.6));
+  const goalInView = Boolean(eta && daysBetween(last.date, eta.etaDate) <= (days ? ahead : ahead * 2));
   const end = goalInView && eta ? eta.etaDate : addDays(last.date, ahead);
   const span = Math.max(1, daysBetween(first.date, end));
   const projectAt = (p: number) => Math.min(GOAL, last.total + p * daysBetween(last.date, end));
-  const yMax = goalInView ? GOAL * 1.06 : niceCeil(Math.max(projectAt(pace), last.total) * 1.1);
-  const x = (d: string) => 8 + (daysBetween(first.date, d) / span) * (width - 16);
-  const y = (v: number) => PLOT - (Math.min(v, yMax) / yMax) * PLOT;
-  const lap = laps(rows);
+  const high = Math.max(projectAt(pace), last.total);
+  // Zoomed in, the scale starts just under the first total, with room for the bars; otherwise a week looks flat.
+  const low = Math.min(...rows.map(r => r.total));
+  const yMin = days ? Math.max(0, low - Math.max(1, high - low) * 0.4) : 0;
+  const yMax = goalInView ? GOAL * 1.09 : days ? high + Math.max(1, high - yMin) * 0.1 : niceCeil(high * 1.1);
+  const pad = days ? 12 : 8;
+  const x = (d: string) => pad + (daysBetween(first.date, d) / span) * (width - pad * 2);
+  const y = (v: number) => PLOT - ((Math.min(v, yMax) - yMin) / (yMax - yMin)) * PLOT;
+  const lap = laps(all);
   const gains = rows.filter(r => (r.delta ?? 0) > 0);
   const maxGain = Math.max(1, ...gains.map(r => r.delta!));
-  const barW = Math.max(2, Math.min(((width - 16) / span) * 0.6, 14));
+  const barW = Math.max(2, Math.min(((width - pad * 2) / span) * 0.6, days ? 22 : 14));
   const slow = !etaSlow || paceSlow <= 0 ? null : !goalInView ? { date: end, v: projectAt(paceSlow) } : etaSlow.etaDate <= end ? { date: etaSlow.etaDate, v: GOAL } : null;
   const at = Math.min(pick ?? rows.length - 1, rows.length - 1);
   const shown = rows[at];
-  const key = (color: string, words: string, dash?: boolean) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      {dash ? <View style={{ flexDirection: 'row', gap: 3 }}>{[0, 1].map(i => <View key={i} style={{ width: 7, height: 2, backgroundColor: color }} />)}</View> : <View style={{ width: 16, height: 3, borderRadius: 2, backgroundColor: color }} />}
-      <Muted style={{ fontSize: 13 }}>{words}</Muted>
-    </View>
-  );
   return (
     <View style={{ gap: 10 }}>
       <View importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 }}>
@@ -206,7 +273,7 @@ export function Trajectory({ rows, eta, pace, etaSlow, paceSlow }: { rows: DayRo
         onStep={by => setPick(Math.min(rows.length - 1, Math.max(0, at + by)))}
         onX={px => setPick(rows.reduce((b, r, i) => (Math.abs(x(r.date) - px) < Math.abs(x(rows[b].date) - px) ? i : b), 0))}>
         {width ? (
-          <Svg width={width} height={PLOT}>
+          <Animated.View style={motion}><Svg width={width} height={PLOT}>
             <Path d={[0.25, 0.5, 0.75].map(f => `M0 ${PLOT * f}H${width}`).join('')} stroke="rgba(255,255,255,0.08)" />
             {goalInView ? <Line x1={0} x2={width} y1={y(GOAL)} y2={y(GOAL)} stroke="rgba(255,255,255,0.35)" strokeDasharray="6 6" /> : null}
             <Line x1={0} x2={width} y1={PLOT - 0.5} y2={PLOT - 0.5} stroke={t.line} />
@@ -219,26 +286,21 @@ export function Trajectory({ rows, eta, pace, etaSlow, paceSlow }: { rows: DayRo
             <Polyline points={rows.map(r => `${x(r.date)},${y(r.total)}`).join(' ')} fill="none" stroke={SUBJECT.distance} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
             {pick === null ? null : <Line x1={x(shown.date)} x2={x(shown.date)} y1={0} y2={PLOT} stroke={t.muted} />}
             <Circle cx={x(shown.date)} cy={y(shown.total)} r={6} fill={t.bg} stroke={SUBJECT.distance} strokeWidth={3} />
-            <SvgText x={4} y={goalInView ? y(GOAL) - 5 : PLOT * 0.5 - 5} fill={t.muted} fontFamily={t.body} fontSize={12}>{goalInView ? '500K' : fmtCompact(yMax / 2)}</SvgText>
-          </Svg>
+            <SvgText x={4} y={goalInView ? y(GOAL) - 5 : PLOT * 0.5 - 5} fill={t.muted} fontFamily={t.body} fontSize={12}>{goalInView ? '500K' : fmtCompact((yMin + yMax) / 2)}</SvgText>
+          </Svg></Animated.View>
         ) : null}
       </Scrub>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <Muted style={{ fontSize: 13 }}>{fmtDateShort(first.date)}</Muted>
+        {pace > 0 ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Dashes color={SUBJECT.distance} /><Muted style={{ fontSize: 13 }}>7-day pace</Muted></View> : null}
         <Muted style={{ fontSize: 13 }}>{`${fmtDateShort(end)}${goalInView ? ', 500K' : ''}`}</Muted>
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 }}>
-        {key(SUBJECT.distance, 'Total')}
-        {pace > 0 ? key(SUBJECT.distance, '7-day pace', true) : null}
-        {slow ? key(SUBJECT.distanceDim, '28-day pace', true) : null}
-        <LapKey />
       </View>
     </View>
   );
 }
 
-/** One lane to the finish line. The coloured road is how far that pace gets by the deadline. */
-export function Lane({ label, perDay, share, tag, color, big }: { label: string; perDay: number; share: number; tag?: string; color: string; big?: boolean }) {
+/** One lane to the finish line. The coloured road is how far that pace gets by the deadline. `bare` leaves out the words above it. */
+export function Lane({ label, perDay, share, tag, color, big, bare }: { label: string; perDay: number; share: number; tag?: string; color: string; big?: boolean; bare?: boolean }) {
   const reduce = useReduceMotion();
   const [width, setWidth] = useState(0);
   const [v] = useState(() => new Animated.Value(share));
@@ -253,10 +315,12 @@ export function Lane({ label, perDay, share, tag, color, big }: { label: string;
   const words = (ink: string) => <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: ink, fontFamily: t.bold, fontSize: 14 }}>{tag}</Text>;
   return (
     <View accessible accessibilityLabel={`${label}: ${fmtSigned(perDay)} a day${tag ? `, ${tag}` : ''}`} style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-        <Muted>{label}</Muted>
-        <Num size={big ? 30 : 22} color={big ? t.text : t.muted}>{fmtSigned(perDay)}</Num>
-      </View>
+      {bare ? null : (
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+          <Muted>{label}</Muted>
+          <Num size={big ? 30 : 22} color={big ? t.text : t.muted}>{fmtSigned(perDay)}</Num>
+        </View>
+      )}
       <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ height: 48, borderRadius: 6, overflow: 'hidden', backgroundColor: t.track }}>
         <View style={{ position: 'absolute', top: 23, left: 0, flexDirection: 'row', gap: 14 }}>{Array.from({ length: Math.ceil(width / 28) }, (_, i) => <View key={i} style={{ width: 14, height: 2, backgroundColor: t.muted, opacity: 0.5 }} />)}</View>
         {width ? (
@@ -272,48 +336,61 @@ export function Lane({ label, perDay, share, tag, color, big }: { label: string;
   );
 }
 
-/** Pick any day ahead: your pace races the pace that day needs. */
-function Deadline({ uid, total, from, today, pace, onShare }: { uid: string; total: number; from: string; today: string; pace: number; onShare: () => void }) {
+type Plan = { target: string; min: string; max: string; remaining: number; days: number; needed: number; pace: number; result: string };
+
+/** The day you picked, and whether your pace makes it. A tap opens the plan, where the day is changed. */
+export function Deadline({ uid, total, from, today, pace, onShare }: { uid: string; total: number; from: string; today: string; pace: number; onShare: () => void }) {
   const [saved, pick] = useTarget(uid);
-  const wide = useWide();
   const [open, setOpen] = useState(false);
-  const { min, max } = targetRange(from, today);
   const target = pickTarget(saved, from, today);
   const { remaining, days, perDay: needed } = targetPlan(total, from, target);
   const onTime = pace * days >= remaining;
-  const fastest = Math.max(pace, needed, 1);
   const early = onTime && pace > 0 ? days - Math.ceil(remaining / pace) : 0;
-  const result = !onTime ? `${fmtCompact(remaining - pace * days)} short` : early > 0 ? `${fmt(early)} ${early === 1 ? 'day' : 'days'} early` : 'On time';
+  const result = remaining === 0 ? '500K reached' : !onTime ? `${fmtCompact(remaining - pace * days)} short` : early > 0 ? `${fmt(early)} ${early === 1 ? 'day' : 'days'} early` : 'On time';
   return (
-    <Card style={{ gap: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: -10, marginRight: -10 }}>
-        <H>Beat your deadline</H>
-        <IconBtn label="Share your target" onPress={onShare}><Share2 size={18} color={t.text} /></IconBtn>
-      </View>
-      <Cols gap={wide ? 32 : 16}>
-        <View style={{ gap: 16 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Target day ${fmtDate(target)}. Change it`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} style={{ flexShrink: 1, color: t.text, fontFamily: t.num, fontSize: 68, includeFontPadding: false, textTransform: 'uppercase' }}>{fmtDateShort(target)}</Text>
-          <View style={{ alignItems: 'center', gap: 4 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 8, borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}><CalendarDays size={20} color={SUBJECT.deadline} strokeWidth={2.25} /></View>
-            <Muted style={{ fontSize: 13 }}>{target.slice(0, 4)}</Muted>
-          </View>
-        </Pressable>
-        {open ? <MonthPicker value={target} min={min} max={max} onPick={d => { pick(d); setOpen(false); }} /> : null}
-        {remaining === 0 ? <Muted>You've already reached 500K.</Muted> : (
-            <View style={{ flexDirection: 'row', gap: 28 }}>
-              {[[days === 1 ? 'Day left' : 'Days left', fmt(days)], ['To go', fmt(remaining)]].map(([label, value]) => <View key={label} accessible><Muted>{label}</Muted><Num size={26}>{value}</Num></View>)}
-            </View>
-        )}
+    <>
+      <TapCard label={`Beat your deadline, ${fmtDate(target)}: ${result}. Show the plan or change the day`} onPress={() => setOpen(true)} style={{ flexGrow: 1, justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <H style={{ flexShrink: 1 }}>Beat your deadline</H>
+          <More />
         </View>
-        {remaining === 0 ? null : (
-          <View style={{ gap: 16 }}>
-            {wide ? null : <Rule />}
-            <Lane big label="Needed a day" perDay={needed} share={needed / fastest} color={SUBJECT.deadline} />
-            <Lane label="Your pace" perDay={pace} share={Math.max(0, pace) / fastest} tag={result} color={SUBJECT.distance} />
+        <BigDay day={target} />
+        <Lane bare label="Your pace" perDay={pace} share={onTime || remaining === 0 ? 1 : Math.max(0, pace) / needed} tag={result} color={SUBJECT.distance} />
+      </TapCard>
+      {open ? <DeadlinePlan plan={{ target, ...targetRange(from, today), remaining, days, needed, pace, result }} onPick={pick} onShare={() => { setOpen(false); onShare(); }} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+function BigDay({ day }: { day: string }) {
+  return (
+    <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+      <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} style={{ flexShrink: 1, color: t.text, fontFamily: t.num, fontSize: 60, lineHeight: 66, includeFontPadding: false, textTransform: 'uppercase' }}>{fmtDateShort(day)}</Text>
+      <Muted>{day.slice(0, 4)}</Muted>
+    </View>
+  );
+}
+
+/** Pick any day ahead: your pace races the pace that day needs. */
+function DeadlinePlan({ plan: { target, min, max, remaining, days, needed, pace, result }, onPick, onShare, onClose }: { plan: Plan; onPick: (day: string) => void; onShare: () => void; onClose: () => void }) {
+  const [change, setChange] = useState(false);
+  const fastest = Math.max(pace, needed, 1);
+  return (
+    <Sheet title="Beat your deadline" onClose={onClose}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Target day ${fmtDate(target)}. Change it`} accessibilityState={{ expanded: change }} onPress={() => setChange(!change)} android_ripple={{ color: 'rgba(127,127,127,0.35)' }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+        <BigDay day={target} />
+        <View style={{ width: 48, height: 48, borderRadius: 8, borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}><CalendarDays size={22} color={SUBJECT.deadline} strokeWidth={2.25} /></View>
+      </Pressable>
+      {change ? <MonthPicker value={target} min={min} max={max} onPick={d => { onPick(d); setChange(false); }} /> : remaining === 0 ? <Muted>You've already reached 500K.</Muted> : (
+        <>
+          <View style={{ flexDirection: 'row', gap: 28 }}>
+            {[[days === 1 ? 'Day left' : 'Days left', fmt(days)], ['To go', fmt(remaining)]].map(([label, value]) => <View key={label} accessible accessibilityLabel={`${label}: ${value}`}><Muted style={{ fontSize: 13 }}>{label}</Muted><Num size={26}>{value}</Num></View>)}
           </View>
-        )}
-      </Cols>
-    </Card>
+          <Rule />
+          <Lane big label="Needed a day" perDay={needed} share={needed / fastest} color={SUBJECT.deadline} />
+          <Lane label="Your pace" perDay={pace} share={Math.max(0, pace) / fastest} tag={result} color={SUBJECT.distance} />
+        </>
+      )}
+      {change ? null : <Btn kind="outline" label="Share your target" onPress={onShare} />}
+    </Sheet>
   );
 }

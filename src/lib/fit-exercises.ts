@@ -7,6 +7,8 @@ export type Exercise = {
   muscle: Muscle;
   kind: "compound" | "isolation";
   bodyweight?: boolean;
+  /** Held, not repeated: its `reps` are seconds. */
+  timed?: boolean;
   /** This exercise's own bright colour (unique per exercise; see exerciseColor). */
   color: string;
   /**
@@ -17,7 +19,7 @@ export type Exercise = {
 };
 
 // prettier-ignore
-const ROWS: [string, string, Muscle, Exercise["kind"], boolean?][] = [
+const ROWS: [string, string, Muscle, Exercise["kind"], boolean?, boolean?][] = [
   ["bench-press", "Bench press", "chest", "compound"], ["incline-bench", "Incline bench press", "chest", "compound"],
   ["db-press", "Dumbbell press", "chest", "compound"], ["incline-db-press", "Incline dumbbell press", "chest", "compound"],
   ["chest-fly", "Chest fly (machine/cable)", "chest", "isolation"], ["db-fly", "Dumbbell fly", "chest", "isolation"],
@@ -54,6 +56,8 @@ const ROWS: [string, string, Muscle, Exercise["kind"], boolean?][] = [
   ["reverse-crunch", "Reverse crunch", "abs", "isolation", true], ["decline-crunch", "Decline crunch", "abs", "isolation", true],
   ["ez-bar-curl", "EZ-bar curl (curved bar)", "biceps", "isolation"], ["reverse-lat-pulldown", "Reverse-grip lat pulldown", "back", "compound"],
   ["machine-row", "Machine row (Hammer Strength)", "back", "compound"],
+  ["plank", "Plank", "abs", "isolation", true, true], ["side-plank", "Side plank", "abs", "isolation", true, true],
+  ["mountain-climber", "Mountain climber", "abs", "compound", true],
 ];
 
 /**
@@ -68,12 +72,13 @@ export const exerciseColor = (i: number) =>
 export const EXERCISE_INK = "#141414";
 
 export const EXERCISES: Exercise[] = ROWS.map(
-  ([key, name, muscle, kind, bodyweight], i) => ({
+  ([key, name, muscle, kind, bodyweight, timed], i) => ({
     key,
     name,
     muscle,
     kind,
     bodyweight,
+    timed,
     color: exerciseColor(i),
     image: `/fit/exercises/${key}`,
   }),

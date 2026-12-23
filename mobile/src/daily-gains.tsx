@@ -7,9 +7,9 @@ import { ArrowDown, ArrowUp, Crown } from './icons';
 import { PitBoard } from './pit-board';
 import { CarIcon } from './race-icons';
 import { LAP, useTheme } from './theme';
-import { LAP_NAMES, LapKey, Muted, Num, Rule } from './ui';
+import { H, LAP_NAMES, LapKey, More, Muted, Num, Rule, Sheet, TapCard } from './ui';
 
-const BARS = 130;
+const BARS = 96;
 
 function Change({ pct, size = 18 }: { pct: number | null; size?: number }) {
   const t = useTheme();
@@ -25,8 +25,51 @@ function Change({ pct, size = 18 }: { pct: number | null; size?: number }) {
 }
 const says = (pct: number | null) => (pct === null ? '' : pct === 0 ? ', same as the week before' : `, ${pct > 0 ? 'up' : 'down'} ${Math.abs(pct)}% on the week before`);
 
-/** One week of daily gains as tall bars with the exact number above each, and the last weeks to pick from. Same as the website's. */
-export function DailyGains({ rows, today }: { rows: DayRow[]; today: string }) {
+type Props = { rows: DayRow[]; today: string };
+
+/** The whole "Daily gains" card: the newest week's total, how it compares, and its seven days. A tap opens the exact numbers and the weeks before. */
+export function DailyGains({ rows, today }: Props) {
+  const t = useTheme();
+  const [open, setOpen] = useState(false);
+  const week = gainWeeks(rows, today)[0];
+  const byDate = new Map(rows.map(r => [r.date, r]));
+  const lap = laps(rows);
+  const gain = (d: string) => Math.max(0, byDate.get(d)?.delta ?? 0);
+  const max = Math.max(1, ...week.days.map(gain));
+  return (
+    <>
+      <TapCard label={`Daily gains, ${weekLabel(week.start)}: +${fmt(week.total)}${says(week.change)}. Show each day`} onPress={() => setOpen(true)} style={{ flexGrow: 1, gap: 16, justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <H>Daily gains</H>
+          <View style={{ flex: 1 }}><Muted lines={1} style={{ fontSize: 13 }}>{weekLabel(week.start)}</Muted></View>
+          <More />
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 8 }}>
+          <PitBoard total={week.total} turn={week.start} card={week.total >= 100_000 ? 30 : 34} />
+          {week.change === null ? null : <Change pct={week.change} size={26} />}
+        </View>
+        {/* A slot a day: how full says how much, the colour says how it went. Empty is a day without a gain. */}
+        <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 4 }}>
+          {week.days.map((d, i) => {
+            const timing = lap.get(d);
+            return (
+              <View key={d} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+                <View style={{ width: '100%', height: 36, justifyContent: 'flex-end', backgroundColor: d > today ? 'transparent' : t.track, borderWidth: d > today ? 1 : 0, borderColor: t.track, transform: [{ skewX: '-12deg' }] }}>
+                  {timing ? <View style={{ height: Math.max(4, (gain(d) / max) * 36), backgroundColor: LAP[timing] }} /> : null}
+                </View>
+                <Text maxFontSizeMultiplier={1.2} style={{ color: d === today ? t.text : t.muted, fontFamily: d === today ? t.bold : t.body, fontSize: 12, lineHeight: 16 }}>{WEEKDAYS[i][0]}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </TapCard>
+      {open ? <GainDetails rows={rows} today={today} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+/** One week as tall bars with the exact number above each, and the last weeks to pick from. Same as the website's. */
+function GainDetails({ rows, today, onClose }: Props & { onClose: () => void }) {
   const t = useTheme();
   const list = gainWeeks(rows, today);
   const [picked, setPicked] = useState('');
@@ -38,24 +81,19 @@ export function DailyGains({ rows, today }: { rows: DayRow[]; today: string }) {
   const bestWeek = Math.max(1, ...list.map(w => w.total));
 
   return (
-    <View style={{ gap: 16 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 24, rowGap: 14 }}>
-        <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${weekLabel(week.start)}: +${fmt(week.total)}`} style={{ gap: 8 }}>
-          <Muted lines={1} style={{ fontSize: 13 }}>{weekLabel(week.start)}</Muted>
-          <PitBoard total={week.total} turn={week.start} />
+    <Sheet title="Daily gains" onClose={onClose}>
+      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${weekLabel(week.start)}: +${fmt(week.total)}`} style={{ gap: 8 }}>
+        <Muted lines={1} style={{ fontSize: 13 }}>{weekLabel(week.start)}</Muted>
+        <PitBoard total={week.total} turn={week.start} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 28 }}>
+        <View accessible accessibilityLabel={`A day: ${fmt(week.perDay)}`}>
+          <Muted style={{ fontSize: 13 }}>A day</Muted>
+          <Num size={22}>{fmt(week.perDay)}</Num>
         </View>
-        <View style={{ flex: 1, minWidth: 150 }}>
-          <Rule />
-          <View accessible style={{ minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <Muted style={{ fontSize: 13 }}>A day</Muted>
-            <Num size={20}>{fmt(week.perDay)}</Num>
-          </View>
-          <Rule />
-          <View accessible accessibilityLabel={`Against the week before${says(week.change) || ': nothing to compare'}`} style={{ minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <Muted style={{ fontSize: 13 }}>vs week before</Muted>
-            <Change pct={week.change} size={20} />
-          </View>
-          <Rule />
+        <View accessible accessibilityLabel={`Against the week before${says(week.change) || ': nothing to compare'}`}>
+          <Muted style={{ fontSize: 13 }}>vs week before</Muted>
+          <Change pct={week.change} size={22} />
         </View>
       </View>
 
@@ -118,6 +156,6 @@ export function DailyGains({ rows, today }: { rows: DayRow[]; today: string }) {
           );
         })}
       </View>
-    </View>
+    </Sheet>
   );
 }
