@@ -36,11 +36,11 @@
 - [ ] Back up the upload key somewhere off the laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it, but the domain has no MX records (checked 2026-12-21), so mail sent there bounces.
 - [ ] Remove `progresshub://auth` from Supabase → Authentication → Redirect URLs if it was added. The app no longer uses it.
-- [ ] Check on a phone: offline use. (TalkBack was checked on the tablet and the website's coffee links on 2026-12-24.)
+- [x] Check on a phone. Offline on 2026-12-24 with airplane mode: a set logged with no signal survives a restart and is sent once back online. TalkBack was checked on the tablet the same day.
 - [x] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
 - [x] Banner redrawn to match the start screen (`store/feature-1024x500.png`)
 - [x] Screenshots retaken with sample data on 2026-12-24: eight for phones in `store/screenshots/`, eight for tablets in `store/screenshots/tablet/` (upload the same eight for the 7-inch and the 10-inch slot). To retake: install the debug build (`space.progresshub.app.dev`, beside the real app), serve it with `SAMPLE_DATA=1 npx react-native start`, and crop to at most a 2:1 shape.
-- [x] Build the `.aab` again: done 2026-12-24, 1.0.0 (1), signed with the upload key. It includes "Say it or paste it", which needs the website's new `/api/mobile/workout` live first. Build again whenever anything under `mobile/` or `src/lib` changes.
+- [x] Build the `.aab` again: done 2026-12-24, 1.0.0 (1), signed with the upload key. The website part that "Say it or paste it" needs is live. Build again whenever anything under `mobile/` or `src/lib` changes.
 
 ## 2. Publishing
 

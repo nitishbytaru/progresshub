@@ -993,7 +993,7 @@ function Saved({ day, today, logs, unit, done, offline, onRetry, onEdit, onClose
         {done.gym ? <Animated.View pointerEvents="none" style={{ width: short ? '55%' : '100%', maxWidth: 640, transform: [{ translateY: jolt }] }}><WeekBarbell days={week} slam={day} onDay={() => undefined} /></Animated.View> : <Moon size={72} color={STEEL} />}
         <View style={{ width: short ? '45%' : '100%', alignItems: 'center', gap: short ? 12 : 24 }}>
         <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', gap: 6 }}>
-          <Stamp header size={40}>{done.gym ? 'Bar loaded' : 'Logged'}</Stamp>
+          <Stamp header size={40}>{done.gym ? 'Workout saved' : 'Logged'}</Stamp>
           {offline ? <View style={{ flexDirection: 'row', alignItems: 'center' }}><Tag Icon={Smartphone} label="On this phone" say="No signal. Kept on this phone." /><Link label="Try again" onPress={onRetry} /></View> : null}
         </View>
         <View style={{ flexDirection: 'row', gap: 32 }}>
