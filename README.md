@@ -46,10 +46,10 @@ Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on 
 **Play Store release, in this order** (details in [`mobile/RELEASE.md`](mobile/RELEASE.md))
 
 - [x] Put the new start page live: `android-app` merged into `main` on 2026-12-23.
-- [x] Build the `.aab` again: done 2026-12-24, 1.0.0 (1), signed with the upload key. It includes "Say it or paste it", which needs the website's new `/api/mobile/workout` live first. Build again whenever anything under `mobile/` or `src/lib` changes.
+- [x] Build the `.aab` again: done 2026-12-24, 1.0.0 (1), signed with the upload key. The website part that "Say it or paste it" needs is live. Build again whenever anything under `mobile/` or `src/lib` changes.
 - [ ] Back up the upload key off this laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Set up the support@progresshub.space mailbox, or pick another address. It can't receive mail now, and the live privacy page shows it.
-- [ ] Check the app offline on a phone. (TalkBack was checked on the tablet on 2026-12-24: start page, Fit home, a window and the workout log up to picking muscles.)
+- [x] Check the app offline on a phone. Offline on 2026-12-24 with airplane mode: a set logged with no signal survives a restart and is sent once back online. TalkBack was checked on the tablet the same day.
 - [ ] Play Console: create the app and upload `mobile/android/app/build/outputs/bundle/release/app-release.aab` to Internal testing.
 - [ ] Copy the SHA-1 from Play Console → App signing and add a second Android client in Google Cloud. Google sign-in fails in the Play version until then.
 - [ ] Test Google sign-in in the version installed from Play.
