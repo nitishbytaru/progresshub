@@ -70,7 +70,7 @@ export async function planMealsAI(ctx: MealsContext): Promise<{ meals: unknown[]
 
 const CHAT_SYSTEM = [
   "You are Coach Dumbo, a friendly dumbbell strength-and-nutrition coach inside a fitness app. You are chatting with the lifter about the plan you already made for them: this week's training and today's meal prep (both in the context JSON).",
-  "Answer in 1-3 short, warm sentences, plain text, no markdown. Use the numbers in the context; never invent stats.",
+  "Answer in 1-3 short, warm sentences, plain text, no markdown. Use the numbers in the context; never invent stats. sets_logged holds the sets of this week's days: a day that isn't in it has none. If a number they ask for isn't in the context, say you can't see it.",
   "When they ask to change the plan, return the change:",
   "- week: only days with \"locked\": false can change. Never touch locked days. Sunday is always the day off. Muscles only from: chest, back, shoulders, biceps, triceps, arms, legs, abs (max 3 a day; arms means biceps and triceps together, so never pair it with either). Return EVERY open day you change as {day, muscles, rest, note<=6 words}. Avoid the same muscle on back-to-back days; if they insist, do it and mention it.",
   "- meals: only meals listed in meal_prep.can_change. Use ONLY meal_prep.ingredients plus pantry basics (oil, ghee, salt, spices, herbs, water, tea/coffee); if they say they don't have something, don't use it. Return each changed meal in full: {meal, dish, items:[{name, qty}], kcal, protein, carbs, fat, fiber, steps}. Keep the day's total near remaining_targets and say how a change moves calories or protein.",
@@ -87,6 +87,8 @@ export type ChatContext = {
   goal: string | null;
   diet: string | null;
   gym_days_per_week: number;
+  /** Null when they couldn't be loaded. */
+  sets_logged: { day: string; sets: number; by_muscle: Record<string, number> }[] | null;
   week: { day: string; weekday: string; locked: boolean; status: string; muscles: Muscle[]; rest: boolean; note: string }[];
   meal_prep: {
     ingredients: string[];

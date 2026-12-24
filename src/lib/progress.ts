@@ -99,6 +99,8 @@ export function forecast(total: number, pace: number, fromDate: string, target =
   if (total >= target) return { daysLeft: 0, etaDate: fromDate };
   if (pace <= 0) return null;
   const daysLeft = Math.ceil((target - total) / pace);
+  // Over a century is no forecast, and a date that far off can't be written.
+  if (daysLeft > 36_500) return null;
   return { daysLeft, etaDate: addDays(fromDate, daysLeft) };
 }
 
@@ -154,10 +156,14 @@ export function pickTarget(saved: string | undefined, from: string, today: strin
   return start < `${year}-12-31` ? `${year}-12-31` : `${year + 1}-12-31`;
 }
 
-/** What it takes to reach 500K by `target`, counting from the latest log on `from`. */
-export function targetPlan(total: number, from: string, target: string) {
+/**
+ * What it takes to reach 500K by `target`, counting the days still left: from the latest log on `from`,
+ * or from yesterday when that is older, because today can still be earned but the unlogged days are gone.
+ */
+export function targetPlan(total: number, from: string, target: string, today: string) {
   const remaining = Math.max(0, GOAL - total);
-  const days = Math.max(1, daysBetween(from, target));
+  const yesterday = addDays(today, -1);
+  const days = Math.max(1, daysBetween(from > yesterday ? from : yesterday, target));
   return { remaining, days, perDay: remaining / days };
 }
 

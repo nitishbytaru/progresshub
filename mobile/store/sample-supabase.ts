@@ -143,3 +143,7 @@ export const supabase: any = {
     stopAutoRefresh() {},
   },
 };
+
+/** Nothing is kept on the phone for the made-up account. */
+export const storedSession = async () => null;
+export const within = (_ms: number, input: Parameters<typeof fetch>[0], init?: RequestInit) => fetch(input, init);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -8,15 +8,17 @@ import { targets } from '../../../src/lib/fit-nutrition';
 import { addDays, weekStart } from '../../../src/lib/fit-stats';
 import { fmt, fmtDateShort } from '../../../src/lib/format';
 import { MonthPicker } from '../calendar';
-import { OFFLINE, localToday, must, useLoad } from '../data';
+import { OFFLINE, localToday, must, tellSaved, useLoad, useSaved } from '../data';
 import { MAX_BACK, loadBurn, loadFitProfile, loadWeights } from '../fit-data';
 import { Big, Slab, Stamp } from '../fit-kit';
 import { FuelPlate, MacroSheet, fuelLabel } from '../fuel-plate';
 import { Apple, CakeSlice, Check, CalendarDays, ChevronLeft, ChevronRight, Cookie, Copy, Drumstick, Dumbbell, Egg, GlassWater, Milk, Minus, Moon, Nut, Plus, Salad, Soup, Sun, Sunrise, UtensilsCrossed, Wheat, X } from '../icons';
 import { supabase } from '../supabase';
 import { MACRO, STEEL, useTheme } from '../theme';
-import { Btn, Cols, Field, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note, useLayout } from '../ui';
+import { Btn, Pair, Cols, Field, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note, useLayout, NotLoaded } from '../ui';
+import { uuid } from '../uuid';
 import { Offline } from './fit-home';
+import { Empty } from '../visual';
 
 type IconType = typeof Sun;
 export const MEAL_ICON: Record<Meal, IconType> = { breakfast: Sunrise, lunch: Sun, snack: Cookie, dinner: Moon, custom: UtensilsCrossed };
@@ -47,6 +49,7 @@ export function FoodScreen() {
     const [week, profile, w] = await Promise.all([loadRange(id, addDays(mon, -1), addDays(mon, 6)), loadFitProfile(id), loadWeights(id)]);
     return { mon, week, goal: profile && w.logs[0] ? targets(profile, w.logs[0].kg, today, await loadBurn(id, w.logs)) : null };
   });
+  useSaved(reload);
   const [note, setNote] = useState<Note>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<'macros' | Meal | null>(null);
@@ -64,10 +67,13 @@ export function FoodScreen() {
     await reload();
     setBusy(false);
   }
+  /** Ids of a copy that is still to be confirmed: trying again after a lost answer can't add it twice. */
+  const copying = useRef<Record<string, string>>({});
   const before = day === today ? 'yesterday' : fmtDateShort(addDays(day, -1));
   const copy = (meal: Meal) => {
     const from = week.filter(r => r.day === addDays(day, -1) && r.meal === meal);
-    run(supabase.from('food_logs').insert(from.map(r => ({ user_id: uid, day, meal, source: r.source, food_key: r.food_key, name: r.name, serving_label: r.serving_label, servings: r.servings, kcal: r.kcal, protein_g: r.protein, carbs_g: r.carbs, fat_g: r.fat, fiber_g: r.fiber }))), `Copied ${mealLabel(meal).toLowerCase()} from ${before}.`);
+    const id = (r: Row) => (copying.current[`${day} ${r.id}`] ??= uuid());
+    run(supabase.from('food_logs').upsert(from.map(r => ({ id: id(r), user_id: uid, day, meal, source: r.source, food_key: r.food_key, name: r.name, serving_label: r.serving_label, servings: r.servings, kcal: r.kcal, protein_g: r.protein, carbs_g: r.carbs, fat_g: r.fat, fiber_g: r.fiber })), { onConflict: 'id' }).then(r => { if (!r.error) copying.current = {}; return r; }), `Copied ${mealLabel(meal).toLowerCase()} from ${before}.`);
   };
   const portion = (r: Row, servings: number) => {
     const n = (v: number) => Math.round((v / r.servings) * servings * 10) / 10;
@@ -83,12 +89,13 @@ export function FoodScreen() {
   // Beside the plate when there is room, so the page needs no scroll.
   const { short, tall, wide } = useLayout();
   const side = short || wide;
-  const strip = <WeekStrip mon={mon} day={day} today={today} kcal={d => week.reduce((n, r) => n + (r.day === d ? r.kcal : 0), 0)} target={goal?.kcal ?? null} onPick={d => { setDay(d); setNote(null); }} />;
+  const strip = <WeekStrip mon={mon} day={day} today={today} kcal={d => (ready ? week.reduce((n, r) => n + (r.day === d ? r.kcal : 0), 0) : null)} target={goal?.kcal ?? null} onPick={d => { setDay(d); setNote(null); }} />;
   return (
     <Screen onRefresh={reload}>
-      <Offline stale={stale} />
-      {side ? null : strip}
-      <Cols stack={tall}>
+      {ready || !stale ? <Offline stale={stale} /> : null}
+      {side && (ready || !stale) ? null : strip}
+      {!ready && stale ? <NotLoaded onRetry={reload} /> : null}
+      {!ready && stale ? null : <Cols stack={tall}>
         <Slab gap={12}>
           <Pressable accessibilityRole="button" disabled={!ready} accessibilityLabel={ready ? `${fuelLabel(totals, goal)}. Show all macros` : 'Loading'} onPress={() => setOpen('macros')}>
             <FuelPlate key={day} totals={totals} targets={goal} loading={!ready} />
@@ -134,7 +141,7 @@ export function FoodScreen() {
           })}
         </Slab>
         </>
-      </Cols>
+      </Cols>}
       {open === 'macros' ? <MacroSheet totals={totals} targets={goal} onClose={() => setOpen(null)} /> : null}
       {open && open !== 'macros' ? (
         <Sheet title={mealLabel(open)} onClose={() => { setOpen(null); setNote(null); }}>
@@ -149,11 +156,13 @@ export function FoodScreen() {
   );
 }
 
-/** Less and more of a serving. Steps past the ends are ignored. */
-function Portion({ servings, serving, onChange }: { servings: number; serving: string; onChange: (n: number) => void }) {
+/** The most calories one entry can hold, the same as the database. */
+const MAX_KCAL = 20_000;
+/** Less and more of a serving. Steps past the ends are ignored; `kcal` is per serving. */
+function Portion({ servings, serving, kcal, onChange }: { servings: number; serving: string; kcal: number; onChange: (n: number) => void }) {
   const t = useTheme();
   const step = servingStep(serving);
-  const to = (n: number) => n >= 0.25 && n <= 20 && onChange(n);
+  const to = (n: number) => n >= 0.25 && (n < servings || (n <= 20 && n * kcal <= MAX_KCAL)) && onChange(n);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <IconBtn label="Less" onPress={() => to(servings - step)}><Minus size={22} color={t.text} /></IconBtn>
@@ -182,7 +191,7 @@ function FoodRow({ row: r, first, busy, onPortion, onRemove }: { row: Row; first
       </Pressable>
       {open ? (
         <View style={{ gap: 12, paddingBottom: 14 }}>
-          <Portion servings={servings} serving={r.serving_label} onChange={setServings} />
+          <Portion servings={servings} serving={r.serving_label} kcal={r.kcal / r.servings} onChange={setServings} />
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 1 }}><Btn kind="outline" label="Remove" accessibilityLabel={`Remove ${r.name}`} disabled={busy} onPress={onRemove} /></View>
             <View style={{ flex: 1 }}><Btn label="Save" disabled={busy || by === 1} onPress={() => onPortion(servings)} /></View>
@@ -196,12 +205,12 @@ function FoodRow({ row: r, first, busy, onPortion, onRemove }: { row: Row; first
 const R = 17;
 const RING = 2 * Math.PI * R;
 /** The day as the page's title (a tap opens the calendar), over Mon to Sun as calorie rings filling toward the target. The picked day is the chalk disc, today's letter is lit. */
-function WeekStrip({ mon, day, today, kcal, target, onPick }: { mon: string; day: string; today: string; kcal: (d: string) => number; target: number | null; onPick: (d: string) => void }) {
+function WeekStrip({ mon, day, today, kcal, target, onPick }: { mon: string; day: string; today: string; kcal: (d: string) => /** Null until it is loaded. */ number | null; target: number | null; onPick: (d: string) => void }) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
   const min = addDays(today, -MAX_BACK);
   const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
-  const max = target ?? Math.max(1, ...days.map(kcal));
+  const max = target ?? Math.max(1, ...days.map(d => kcal(d) ?? 0));
   const back = addDays(day, -7) >= min;
   const on = mon < weekStart(today);
   const next = addDays(day, 7) > today ? today : addDays(day, 7);
@@ -226,11 +235,12 @@ function WeekStrip({ mon, day, today, kcal, target, onPick }: { mon: string; day
         {days.map((d, i) => {
           const picked = d === day;
           const off = d > today || d < min;
-          const eaten = kcal(d);
+          const loaded = kcal(d);
+          const eaten = loaded ?? 0;
           const r = R + (picked ? 3 : 0);
           const over = target !== null && eaten > target * 1.1;
           return (
-            <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: picked, disabled: off }} accessibilityLabel={`${d === today ? 'Today' : fmtDateShort(d)}: ${fmt(eaten)} kcal${target ? ` of ${fmt(target)}` : ''}`} disabled={off} onPress={() => onPick(d)} style={{ flex: 1, alignItems: 'center', gap: 3, opacity: off ? 0.35 : 1 }}>
+            <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: picked, disabled: off }} accessibilityLabel={`${d === today ? 'Today' : fmtDateShort(d)}${loaded === null ? '' : `: ${fmt(eaten)} kcal${target ? ` of ${fmt(target)}` : ''}`}`} disabled={off} onPress={() => onPick(d)} style={{ flex: 1, alignItems: 'center', gap: 3, opacity: off ? 0.35 : 1 }}>
               <Text maxFontSizeMultiplier={1.2} style={{ color: d === today ? t.text : t.muted, fontFamily: t.bold, fontSize: 12 }}>{'MTWTFSS'[i]}</Text>
               <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
                 <Svg width={42} height={42} viewBox="0 0 44 44" style={{ position: 'absolute' }}>
@@ -265,7 +275,7 @@ export function AddFoodScreen() {
   const insets = useSafeAreaInsets();
   const { day, meal } = useRoute().params as { day: string; meal: Meal };
   const today = localToday();
-  const { uid, data } = useLoad('food-recent', async id => {
+  const { uid, data, stale, reload } = useLoad('food-recent', async id => {
     const [month, own] = await Promise.all([loadRange(id, addDays(today, -28), today), supabase.from('custom_foods').select('*').eq('user_id', id).order('created_at', { ascending: false })]);
     const seen = new Map<string, { n: number; last: Row }>();
     month.forEach(r => { const k = r.food_key ?? r.name; seen.set(k, { n: (seen.get(k)?.n ?? 0) + 1, last: r }); });
@@ -291,6 +301,8 @@ export function AddFoodScreen() {
   // Searching: what you ate before comes first, with its usual portion, then the food table.
   const list = q ? [...often.filter(has), ...mine.filter(has), ...found.filter(f => !often.some(o => o.key === f.key && has(o))).map(f => fromTable(f))] : [...often, ...mine];
 
+  /** The id each food is being added with, kept until the server answers, so adding again after a lost answer can't add it twice. */
+  const ids = useRef<Record<string, string>>({});
   async function work<T>(key: string, job: PromiseLike<{ data: T | null; error: unknown }>, done: (d: T | null) => void) {
     setBusy(b => [...b, key]);
     setNote(null);
@@ -298,9 +310,11 @@ export function AddFoodScreen() {
     setBusy(b => b.filter(k => k !== key));
     if (res.error) return setNote({ text: `Not saved. ${OFFLINE}` });
     done(res.data);
+    tellSaved();
   }
   const insert = (key: string, row: { source: string; food_key: string | null; name: string; serving_label: string; servings: number; kcal: number; protein_g: number; carbs_g: number; fat_g: number; fiber_g: number }, typed = false) =>
-    work<{ id: string }>(key, supabase.from('food_logs').insert({ user_id: uid, day, meal, ...row }).select('id').single(), saved => {
+    work<{ id: string }>(key, supabase.from('food_logs').upsert({ id: (ids.current[key] ??= uuid()), user_id: uid, day, meal, ...row }, { onConflict: 'id' }).select('id').single(), saved => {
+      delete ids.current[key];
       setAdded(a => ({ ...a, [key]: [...(a[key] ?? []), ...(saved ? [saved.id] : [])] }));
       AccessibilityInfo.announceForAccessibility(`Added ${row.name}, ${fmt(row.kcal)} kcal.`);
       // Only the window that sent this save: another one may be open by now, with something typed in it.
@@ -318,16 +332,19 @@ export function AddFoodScreen() {
   function addOwn() {
     if (!own) return;
     const name = own.name.trim().slice(0, 80);
-    const kcal = Number(own.kcal.replace(',', '.'));
-    const protein = Number(own.protein.replace(',', '.') || 0);
+    // "1,200" is twelve hundred; "72,5" is a decimal.
+    const typed = (v: string) => Number((/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(v.trim()) ? v.replace(/,/g, '') : v.replace(',', '.')).trim() || NaN);
+    const kcal = typed(own.kcal);
+    const protein = own.protein.trim() ? typed(own.protein) : 0;
     if (!name) return setNote({ text: 'Give the food a name.' });
-    if (!own.kcal || !(kcal >= 0 && kcal <= 5000)) return setNote({ text: 'Calories must be 0 to 5,000.' });
+    if (!(kcal >= 0 && kcal <= 5000)) return setNote({ text: 'Calories must be 0 to 5,000.' });
     if (!(protein >= 0 && protein <= 500)) return setNote({ text: 'Protein must be 0 to 500 g.' });
     insert(name, { source: 'custom', food_key: null, name, serving_label: '1 serving', servings: 1, kcal, protein_g: protein, carbs_g: 0, fat_g: 0, fiber_g: 0 }, true);
   }
   const sheet = picked ?? own;
   const where = `${mealLabel(meal)}${day === today ? '' : `, ${fmtDateShort(day)}`}`;
 
+  const enter = <Btn kind="outline" label={total ? 'Enter calories' : 'Not listed? Enter calories'} onPress={() => { setOwn({ name: query.trim(), kcal: '', protein: '' }); setNote(null); }} />;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Screen max={720} gap={12}>
@@ -336,7 +353,8 @@ export function AddFoodScreen() {
           {query ? <View style={{ position: 'absolute', right: 2, bottom: 2 }}><IconBtn label="Clear search" onPress={() => setQuery('')}><X size={18} color={t.muted} /></IconBtn></View> : null}
         </View>
         <View>
-          {data && !q && !list.length ? <Muted>Foods you eat often will show here.</Muted> : null}
+          {!data && !q && stale ? <View style={{ gap: 12 }}><NotLoaded onRetry={reload} /></View> : null}
+          {data && !q && !list.length ? <Empty Icon={Apple} title="Your usual foods" say="Foods you eat often will show here." /> : null}
           {list.map(i => {
             const on = Boolean(added[i.key]?.length);
             const saving = busy.includes(i.key);
@@ -359,13 +377,16 @@ export function AddFoodScreen() {
             );
           })}
         </View>
-        <Btn kind="outline" label="Not listed? Enter calories" onPress={() => { setOwn({ name: query.trim(), kcal: '', protein: '' }); setNote(null); }} />
+        {total ? null : enter}
       </Screen>
       {/* Outside the scroll, so a failed add far down the list is still seen. */}
       {!sheet && note ? <View style={{ paddingHorizontal: 16, paddingVertical: 12, paddingBottom: total ? 12 : 12 + insets.bottom }}><Notice note={note} /></View> : null}
       {total ? (
         <View style={{ borderTopWidth: 1, borderColor: t.line, padding: 12, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: 12 + insets.bottom }}>
-          <Btn label={`Done, ${total} added`} onPress={() => navigation.goBack()} />
+          <Pair>
+            {enter}
+            <Btn label={`Done, ${total} added`} onPress={() => navigation.goBack()} />
+          </Pair>
         </View>
       ) : null}
       {picked ? (
@@ -375,7 +396,7 @@ export function AddFoodScreen() {
             <FoodDisc food={picked.food} size={56} />
             <View style={{ flex: 1 }}><Big size={44} unit="kcal">{fmt(picked.kcal * servings)}</Big></View>
           </View>
-          <Portion servings={servings} serving={picked.serving} onChange={setServings} />
+          <Portion servings={servings} serving={picked.serving} kcal={picked.kcal} onChange={setServings} />
           <Rule />
           <View style={{ flexDirection: 'row', gap: 12 }}>
             {(['protein', 'carbs', 'fiber'] as const).map(k => (

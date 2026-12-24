@@ -4,7 +4,7 @@
  */
 import { MUSCLES, type Muscle } from "./fit-units";
 
-export type FitLog = { day: string; kg: number; gym: boolean; muscles: Muscle[] };
+export type FitLog = { day: string; kg: number; gym: boolean; muscles: Muscle[]; /** When it was last saved, in ms. Only the app asks for it. */ at?: number };
 
 const DAY = 86_400_000;
 const utc = (d: string) => Date.parse(`${d}T00:00:00Z`);

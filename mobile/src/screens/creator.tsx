@@ -1,20 +1,21 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
-import { useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { fmt, fmtCompact, fmtDate, fmtDateShort, fmtPct, fmtSigned } from '../../../src/lib/format';
 import { GOAL, MILESTONE_STEP, addDays, daysBetween, forecast, milestones, paceOver, streak, type DayRow } from '../../../src/lib/progress';
 import { DailyGains } from '../daily-gains';
-import { OFFLINE, localToday, must, useLoad } from '../data';
-import { ArrowUpRight, Crown, Flame } from '../icons';
+import { localToday, must, useLoad } from '../data';
+import { ArrowUpRight, Crown, Flame, EyeOff, Lock, ChartSpline, UserRound, Image, Eye } from '../icons';
 import { CarIcon, Finish, FinishIcon, StoppedIcon } from '../race-icons';
 import { supabase } from '../supabase';
 import { LAP, SUBJECT, race as t } from '../theme';
-import { Bar, Btn, Card, H, More, Muted, Num, Rule, Screen, Sheet, Stat, TapCard, Cols, useLayout } from '../ui';
+import { Bar, Btn, Card, More, Muted, Num, Rule, Screen, Sheet, Stat, TapCard, Cols, useLayout, NotLoaded } from '../ui';
 import { fmtSoon } from '../pace';
 import { ReportSheet } from '../report-sheet';
 import { Trajectory } from './analytics';
 import { PlacePlate, SlantPhoto, nameSize } from './profile';
 import { Offline, loadBoard, loadRows } from './x';
+import { Empty } from '../visual';
 
 export type CreatorParams = { id: string; handle: string; name: string; photo: string | null };
 type Rival = { handle: string; gap: number } | null;
@@ -25,6 +26,7 @@ const big = { color: t.text, fontFamily: t.num, includeFontPadding: false } as c
 /** Another creator's public page, the same one the website shows at /u/handle. */
 export function CreatorScreen() {
   const seen = useRoute<any>().params as CreatorParams;
+  const navigation = useNavigation<any>();
   const { tall } = useLayout();
   const today = localToday();
   const { uid, data, stale, reload } = useLoad(`creator:${seen.id}`, async () => {
@@ -47,8 +49,8 @@ export function CreatorScreen() {
     return (
       <Screen onRefresh={reload}>
         <Card>
-          <H>{`@${seen.handle} isn't public`}</H>
-          <Muted>This creator made their profile private or deleted it.</Muted>
+          <Empty Icon={seen.id === uid ? EyeOff : Lock} title={seen.id === uid ? 'Only you see this' : `@${seen.handle} is private`} say={seen.id === uid ? 'Your profile is private. Nobody else sees this page or your place.' : 'This creator made their profile private or deleted it.'} />
+          {seen.id === uid ? <Btn kind="outline" label="Open Profile" onPress={() => navigation.navigate('Profile')} /> : null}
         </Card>
       </Screen>
     );
@@ -69,13 +71,10 @@ export function CreatorScreen() {
       </>
       {!data ? (
         stale ? (
-          <>
-            <Muted>{OFFLINE}</Muted>
-            <Btn label="Try again" onPress={reload} />
-          </>
+          <NotLoaded onRetry={reload} />
         ) : <ActivityIndicator color={t.accent} style={{ marginTop: 60 }} />
       ) : !last ? (
-        <Card><Muted>{`@${handle} hasn't logged any impressions yet.`}</Muted></Card>
+        <Empty Icon={ChartSpline} title="No logs yet" say={`@${handle} hasn't logged any impressions yet.`} />
       ) : (
         <>
           <View style={{ flexDirection: 'row', gap: 10, marginBottom: -8 }}>
@@ -178,7 +177,7 @@ function Road({ rows, total }: { rows: DayRow[]; total: number }) {
           </Stat>
           {latest ? <Stat label={`${fmtCompact(latest.target)} reached`} value={fmtSoon(latest.reachedOn!, last.date)} /> : null}
           {next ? <Stat label={`${fmtCompact(next.target)} next${next.estimatedOn ? ', around' : ''}`} value={next.estimatedOn ? fmtSoon(next.estimatedOn, last.date) : `${fmt(next.target - total)} to go`} /> : null}
-          <Muted style={{ fontSize: 13 }}>Self-reported from X analytics.</Muted>
+          <Muted style={{ fontSize: 13 }}>Self-reported</Muted>
         </Sheet>
       ) : null}
     </>
@@ -326,7 +325,7 @@ function Report({ id, handle, name }: { id: string; handle: string; name: string
       <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={({ pressed }) => ({ minHeight: 48, alignSelf: 'center', paddingHorizontal: 16, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
         <Text style={{ color: t.muted, fontFamily: t.body, fontSize: 14, textDecorationLine: 'underline' }}>Report creator</Text>
       </Pressable>
-      {open ? <ReportSheet title={`Report @${handle}`} line="We review the name and photo." kind="creator" detail={`@${handle} · ${name}`} id={id} onClose={() => setOpen(false)} /> : null}
+      {open ? <ReportSheet title={`Report @${handle}`} line="We review the name and photo." facts={[{ Icon: UserRound, label: 'Name' }, { Icon: Image, label: 'Photo' }, { Icon: Eye, label: 'We review' }]} kind="creator" detail={`@${handle} · ${name}`} id={id} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }

@@ -5,7 +5,7 @@ import { streakStats } from '../../../src/lib/fit-insights';
 import { mergeWeek, type WeekPlanRow } from '../../../src/lib/fit-coach-plan';
 import { addDays, analyze, weekStart, type FitLog, type FitStats } from '../../../src/lib/fit-stats';
 import { fmtWeight, muscleLabel, type Muscle, type Unit } from '../../../src/lib/fit-units';
-import { localToday, must, useLoad } from '../data';
+import { localToday, must, useLoad, useSaved } from '../data';
 import { loadFitProfile, loadWeights, useUnit } from '../fit-data';
 import { NextCard, OnlyMuscle, WeightCard } from '../fit-home-cards';
 import { StreakCard } from '../streak-card';
@@ -13,10 +13,12 @@ import { gymTarget, livePlan } from '../week-plan';
 import { Slab, Stamp, WeekBarbell, worksOn, type BarbellDay } from '../fit-kit';
 import { supabase } from '../supabase';
 import { useTheme } from '../theme';
-import { Btn, Muted, Notice, Screen, Cols, useLayout } from '../ui';
+import { Btn, Muted, Screen, Cols, useLayout, NotLoaded, OfflineTag } from '../ui';
+import { Scale, Dumbbell } from '../icons';
+import { Facts } from '../visual';
 
 const fullDay = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
-export const Offline = ({ stale }: { stale: boolean }) => (stale ? <Notice note={{ text: 'Offline. Showing the last loaded logs.' }} /> : null);
+export const Offline = OfflineTag;
 
 function barbellDays(s: FitStats, logs: FitLog[], today: string, unit: Unit): BarbellDay[] {
   const byDay = new Map(logs.map(l => [l.day, l]));
@@ -58,6 +60,7 @@ export function FitHomeScreen() {
     const [w, profile, plan] = await Promise.all([loadWeights(id), loadFitProfile(id), supabase.from('coach_week_plans').select('week_start, days, generated_at').eq('user_id', id).eq('week_start', weekStart(today)).maybeSingle()]);
     return { ...w, profile, plan: must(plan) as WeekPlanRow | null };
   });
+  useSaved(reload);
   const [highlight, setHighlight] = useState<Muscle | null>(null);
   const logs = useMemo(() => data?.logs ?? [], [data]);
   const s = useMemo(() => {
@@ -68,7 +71,7 @@ export function FitHomeScreen() {
   }, [logs, today, data]);
   const open = (day?: string) => navigation.navigate('LogDay', { day });
 
-  if (!data) return <Screen onRefresh={reload}>{stale ? <Offline stale /> : <ActivityIndicator color={t.accent} style={{ marginTop: 120 }} />}</Screen>;
+  if (!data) return <Screen onRefresh={reload}>{stale ? <NotLoaded onRetry={reload} /> : <ActivityIndicator color={t.accent} style={{ marginTop: 120 }} />}</Screen>;
   if (!logs.length) {
     return (
       <Screen onRefresh={reload}>
@@ -79,7 +82,7 @@ export function FitHomeScreen() {
             <Stamp size={46} color={t.muted}>is empty</Stamp>
           </View>
           <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={{ alignSelf: 'stretch' }}><WeekBarbell days={[]} onDay={() => undefined} /></View>
-          <Muted style={{ textAlign: 'center' }}>Log a weigh-in and your gym days to start loading it.</Muted>
+          <View style={{ alignSelf: 'stretch' }}><Facts say="Log a weigh-in and your gym days to start loading it." items={[{ Icon: Scale, label: 'Weigh in' }, { Icon: Dumbbell, label: 'Gym days' }]} /></View>
           <View style={{ alignSelf: 'stretch' }}><Btn label="Log today" onPress={() => open()} /></View>
         </View>
       </Screen>

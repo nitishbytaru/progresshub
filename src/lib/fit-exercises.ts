@@ -1,5 +1,6 @@
 /** Exercise library for set logging, mapped to the muscle groups. Client-safe. */
-import type { Muscle } from "./fit-units";
+import { MORE } from "./fit-exercises-more";
+import { withArmParts, type Muscle } from "./fit-units";
 
 export type Exercise = {
   key: string;
@@ -9,17 +10,23 @@ export type Exercise = {
   bodyweight?: boolean;
   /** Held, not repeated: its `reps` are seconds. */
   timed?: boolean;
-  /** This exercise's own bright colour (unique per exercise; see exerciseColor). */
+  /** This exercise's own bright colour (see exerciseColor). */
   color: string;
   /**
    * Photo base path (frames `${image}-0.webp` start, `${image}-1.webp` end), from the public-domain
-   * free-exercise-db (Unlicense). Own exercises have none.
+   * free-exercise-db (Unlicense). Your own exercise borrows them from the closest built-in one.
    */
   image?: string;
+  /** The built-in exercise the photos show, when that isn't this very exercise. */
+  like?: string;
 };
 
+/** Key, name, muscle, kind, bodyweight, timed. */
+export type ExerciseRow = [string, string, Muscle, Exercise["kind"], boolean?, boolean?];
+
+/** The everyday exercises. They are listed before the long list until you have favourites of your own. */
 // prettier-ignore
-const ROWS: [string, string, Muscle, Exercise["kind"], boolean?, boolean?][] = [
+const ROWS: ExerciseRow[] = [
   ["bench-press", "Bench press", "chest", "compound"], ["incline-bench", "Incline bench press", "chest", "compound"],
   ["db-press", "Dumbbell press", "chest", "compound"], ["incline-db-press", "Incline dumbbell press", "chest", "compound"],
   ["chest-fly", "Chest fly (machine/cable)", "chest", "isolation"], ["db-fly", "Dumbbell fly", "chest", "isolation"],
@@ -61,7 +68,7 @@ const ROWS: [string, string, Muscle, Exercise["kind"], boolean?, boolean?][] = [
 ];
 
 /**
- * A bright, unique colour per exercise. Hues step by the golden angle (137.5°), so exercises listed
+ * A bright colour per exercise (unique among the everyday ones). Hues step by the golden angle (137.5°), so exercises listed
  * next to each other (the same muscle group) land far apart on the wheel, and lightness cycles
  * through three steps so near-hue neighbours still differ in brightness. All read as neon on the
  * rubber ground and take rubber ink (#141414) on top.
@@ -71,7 +78,7 @@ export const exerciseColor = (i: number) =>
   `oklch(${LIGHTNESS[i % 3]} 0.17 ${((i * 137.508 + 25) % 360).toFixed(1)})`;
 export const EXERCISE_INK = "#141414";
 
-export const EXERCISES: Exercise[] = ROWS.map(
+export const EXERCISES: Exercise[] = [...ROWS, ...MORE].map(
   ([key, name, muscle, kind, bodyweight, timed], i) => ({
     key,
     name,
@@ -94,7 +101,36 @@ export type CustomExerciseRow = { id: string; name: string; muscle: Muscle; body
 export const customKey = (id: string) => `c:${id}`;
 export const isCustomKey = (key: string) => key.startsWith("c:");
 
-/** Turn your own exercises into library entries, each with its own colour after the built-in ones. */
+const plain = (name: string) => name.toLowerCase().split(/[^a-z0-9]+/).map((w) => w.replace(/s$/, "")).filter(Boolean).sort().join(" ");
+const BY_NAME = new Map(EXERCISES.map((e) => [plain(e.name), e]));
+/** Words that say how the body moves. One of these has to match: two "cable" exercises can look nothing alike. */
+const MOVES = new Set("curl press row pulldown pushdown pullup chinup pushup raise fly extension squat lunge deadlift shrug dip crunch situp plank kickback pullover snatch clean thrust bridge twist stepup walk rollout swing".split(" "));
+const joinedUp = (name: string) => plain(name.toLowerCase().replace(/\b(pull|push|chin|sit|step)[\s-]?(up|down)s?\b/g, "$1$2").replace(/\bflyes\b/g, "fly")).split(" ");
+const WORDS = EXERCISES.map((e, i) => ({ e, words: joinedUp(e.name), everyday: i < ROWS.length }));
+/** Shown when no name comes close: a well-known exercise for the same muscle. */
+const TYPICAL: Partial<Record<Muscle, string>> = { arms: "barbell-curl" };
+for (const e of EXERCISES) TYPICAL[e.muscle] ??= e.key;
+/**
+ * Photos for an exercise of your own: the built-in one with the same words, else the closest name (same movement, the same
+ * muscle first), else a typical one for its muscle. `like` names it whenever it isn't the same exercise.
+ */
+export function borrowed(name: string, muscle: Muscle): Pick<Exercise, "image" | "like"> {
+  const same = BY_NAME.get(plain(name));
+  if (same) return { image: same.image };
+  const mine = new Set(joinedUp(name));
+  let best: Exercise | undefined;
+  let top = 0;
+  for (const { e, words, everyday } of WORDS) {
+    const shared = words.filter((w) => mine.has(w));
+    if (!shared.some((w) => MOVES.has(w))) continue;
+    const score = shared.length * 3 - (words.length - shared.length) + (withArmParts([muscle]).includes(e.muscle) ? 4 : 0) + (everyday ? 2 : 0);
+    if (score > top) [best, top] = [e, score];
+  }
+  best ??= EXERCISES.find((e) => e.key === TYPICAL[muscle]);
+  return best ? { image: best.image, like: best.name } : {};
+}
+
+/** Turn your own exercises into library entries, each with its own colour. */
 export const toExercises = (rows: CustomExerciseRow[]): Exercise[] =>
   rows.map((r, i) => ({
     key: customKey(r.id),
@@ -102,5 +138,7 @@ export const toExercises = (rows: CustomExerciseRow[]): Exercise[] =>
     muscle: r.muscle,
     kind: "isolation",
     bodyweight: r.bodyweight,
-    color: exerciseColor(EXERCISES.length + i),
+    // Counted from the everyday list, so a longer library never recolours them.
+    color: exerciseColor(ROWS.length + i),
+    ...borrowed(r.name, r.muscle),
   }));

@@ -2,7 +2,7 @@ import React, { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Image, Pressable, Text, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { EXERCISE_PHOTOS } from './exercise-photos';
-import { EXERCISES, type Exercise, type CustomExerciseRow, customKey } from '../../src/lib/fit-exercises';
+import { EXERCISES, borrowed, type Exercise, type CustomExerciseRow, customKey } from '../../src/lib/fit-exercises';
 import type { WorkoutSet } from '../../src/lib/fit-sheet';
 import { muscleLabel, overlaps, type Muscle } from '../../src/lib/fit-units';
 import { Dumbbell, Moon, Plus, X } from './icons';
@@ -134,7 +134,7 @@ function SidePlate({ d, width, tall, from, delay, dim }: { d: BarbellDay; width:
         const size = Math.min((17 * tall) / BAR_H, width * 0.62, (h - 10) / (name.length * 0.56));
         return (
           <View key={name} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: solid ? 0 : 6, backgroundColor: solid ? c.fill : t.bg, borderWidth: solid ? 0 : 3, borderColor: c.fill }}>
-            {size >= 9 ? <Text allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', width: h, textAlign: 'center', color: solid ? c.ink : t.text, fontFamily: t.display, fontSize: size, includeFontPadding: false, textTransform: 'uppercase', transform: [{ rotate: '-90deg' }] }}>{name}</Text> : null}
+            {size >= 9 && bands.length < 4 ? <Text allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', width: h, textAlign: 'center', color: solid ? c.ink : t.text, fontFamily: t.display, fontSize: size, includeFontPadding: false, textTransform: 'uppercase', transform: [{ rotate: '-90deg' }] }}>{name}</Text> : null}
           </View>
         );
       })}
@@ -227,7 +227,7 @@ export function hexOf(oklch: string) {
   return `#${rgb.map(v => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))).toString(16).padStart(2, '0')).join('')}`;
 }
 export const LIBRARY: Exercise[] = EXERCISES.map(e => ({ ...e, color: hexOf(e.color) }));
-export const ownExercises = (rows: CustomExerciseRow[]): Exercise[] => rows.map(r => ({ key: customKey(r.id), name: r.name, muscle: r.muscle, kind: 'isolation', bodyweight: r.bodyweight, color: PLATE[r.muscle].fill }));
+export const ownExercises = (rows: CustomExerciseRow[]): Exercise[] => rows.map(r => ({ key: customKey(r.id), name: r.name, muscle: r.muscle, kind: 'isolation', bodyweight: r.bodyweight, color: PLATE[r.muscle].fill, ...borrowed(r.name, r.muscle) }));
 
 /** Start and end frames; `move` runs between them. Your own exercises get their muscle's plate colour. */
 export function ExercisePic({ ex, width, height, move, round }: { ex: Exercise; width: number; height: number; move?: boolean; round?: boolean }) {
@@ -241,7 +241,8 @@ export function ExercisePic({ ex, width, height, move, round }: { ex: Exercise; 
     loop.start();
     return () => loop.stop();
   }, [move, reduce, end]);
-  const photos = EXERCISE_PHOTOS[ex.key];
+  // One of your own shows the photos of the built-in exercise with the same name.
+  const photos = EXERCISE_PHOTOS[ex.image?.split('/').pop() ?? ex.key];
   const box = { width, height, borderRadius: round ? width / 2 : 8, overflow: 'hidden' as const };
   if (!photos) return <View style={[box, { alignItems: 'center', justifyContent: 'center', backgroundColor: PLATE[ex.muscle].fill }]}><Dumbbell size={height * 0.5} color={PLATE[ex.muscle].ink} /></View>;
   return (

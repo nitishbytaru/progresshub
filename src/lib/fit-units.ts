@@ -14,9 +14,9 @@ export const fromKg = (kg: number, unit: Unit) => (unit === "lb" ? kg / KG_PER_L
 /** A weight in the chosen unit with one decimal, e.g. "72.4" or "159.6". */
 export const fmtWeight = (kg: number, unit: Unit) => fromKg(kg, unit).toFixed(1);
 
-/** The allowed input range in the chosen unit (20–400 kg ≈ 44–882 lb). */
+/** The allowed input range in the chosen unit (20–400 kg, 44.1–881.8 lb): to one decimal, so a saved limit can be saved again. */
 export const unitRange = (unit: Unit) =>
-  unit === "lb" ? { min: Math.ceil(KG_MIN / KG_PER_LB), max: Math.floor(KG_MAX / KG_PER_LB) } : { min: KG_MIN, max: KG_MAX };
+  unit === "lb" ? { min: Math.ceil((KG_MIN / KG_PER_LB) * 10) / 10, max: Math.floor((KG_MAX / KG_PER_LB) * 10) / 10 } : { min: KG_MIN, max: KG_MAX };
 
 /** Parses a typed weight ("72.4" or "72,4") in `unit` and returns kg (2 decimals), or an error message. */
 export function parseWeight(raw: string, unit: Unit): { kg: number } | { error: string } {

@@ -1,12 +1,15 @@
-import { localToday } from './data';
+import { OFFLINE, localToday } from './data';
 import { API_URL } from './env';
-import { supabase } from './supabase';
+import { supabase, within } from './supabase';
+
+/** Coach may think for forty seconds. */
+const ANSWER_MS = 50_000;
 
 async function post(path: string, body: unknown) {
-  const { data } = await supabase.auth.getSession();
+  const { data, error } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw new Error('Your session expired. Sign in again.');
-  const res = await fetch(`${API_URL}${path}`, {
+  if (!token) throw new Error(error ? OFFLINE : 'Your session expired. Sign in again.');
+  const res = await within(ANSWER_MS, `${API_URL}${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

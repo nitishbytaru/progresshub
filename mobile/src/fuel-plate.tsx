@@ -7,6 +7,8 @@ import { Big, Stamp } from './fit-kit';
 import { useReduceMotion } from './motion';
 import { MACRO, PLATE_BODY, useTheme } from './theme';
 import { Bar, Muted, Rule, Sheet, useLayout } from './ui';
+import { UserRound, Scale } from './icons';
+import { Facts } from './visual';
 
 export type Macros = { kcal: number; protein: number; carbs: number; fiber: number };
 type Key = keyof Macros;
@@ -121,7 +123,7 @@ export function MacroSheet({ totals, targets, onClose }: { totals: Macros; targe
           </React.Fragment>
         );
       })}
-      <Muted style={{ fontSize: 13, textAlign: 'center' }}>{targets ? 'Targets are estimates, not medical advice.' : 'Add your details and a weigh-in to get targets.'}</Muted>
+      {targets ? <Muted style={{ fontSize: 13, textAlign: 'center' }}>Estimates, not medical advice</Muted> : <Facts say="Add your details and a weigh-in to get targets." items={[{ Icon: UserRound, label: 'Your details' }, { Icon: Scale, label: 'Weigh in' }]} />}
     </Sheet>
   );
 }

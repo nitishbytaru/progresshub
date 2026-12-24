@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, type ReactNode } from 'react';
+import React, { useContext, useEffect, useRef, type ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -18,9 +18,10 @@ import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { HeaderHeightContext } from '@react-navigation/elements';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Lap } from '../../src/lib/progress';
-import { ChevronRight, X } from './icons';
+import { ChevronRight, X, WifiOff, CircleAlert, Check } from './icons';
 import { useReduceMotion } from './motion';
 import { DANGER, LAP, useTheme } from './theme';
+import { Empty, Tag } from './visual';
 
 /**
  * The shape of the window, asked in one place. A phone held upright is the plain page. Everything wider has the rail on
@@ -46,6 +47,16 @@ export function Cols({ children, gap = 16, top, split = [1, 1], stack }: { child
       {React.Children.toArray(children).map((group, i) => <View key={i} style={{ gap, width: row ? `${(split[i] / (split[0] + split[1])) * 100}%` : '100%', paddingHorizontal: row ? gap / 2 : 0 }}>{group}</View>)}
     </View>
   );
+}
+
+/** The keyboard is up. */
+export function useTyping() {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const subs = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];
+    return () => subs.forEach(s => s.remove());
+  }, []);
+  return typing;
 }
 
 /** Extra room at the end of a page, so the floating log plate never covers its last row. */
@@ -147,6 +158,11 @@ export function Field({ label, style, ...props }: TextInputProps & { label: stri
   );
 }
 
+/** A window's two choices, side by side: never one on top of the other. The one that does something goes last. */
+export function Pair({ children }: { children: ReactNode }) {
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{React.Children.toArray(children).map((c, i) => <View key={i} style={{ flexGrow: 1, flexBasis: 120 }}>{c}</View>)}</View>;
+}
+
 export function Btn({ label, accessibilityLabel, onPress, busy, disabled, kind = 'primary' }: { label: string; accessibilityLabel?: string; onPress: () => void; busy?: boolean; disabled?: boolean; kind?: 'primary' | 'outline' | 'danger' }) {
   const t = useTheme();
   const ink = kind === 'primary' ? t.accentInk : kind === 'danger' ? '#ffffff' : t.text;
@@ -159,10 +175,10 @@ export function Btn({ label, accessibilityLabel, onPress, busy, disabled, kind =
       disabled={busy || disabled}
       android_ripple={{ color: 'rgba(127,127,127,0.35)' }}
       style={[
-        { minHeight: 50, borderRadius: t.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, overflow: 'hidden', opacity: disabled ? 0.4 : 1 },
+        { minHeight: 50, borderRadius: t.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, overflow: 'hidden', opacity: disabled ? 0.4 : 1 },
         kind === 'outline' ? { borderWidth: 1, borderColor: t.line } : { backgroundColor: kind === 'danger' ? DANGER : t.accent },
       ]}>
-      {busy ? <ActivityIndicator color={ink} /> : <Text style={{ color: ink, fontFamily: t.bold, fontSize: 16 }}>{label}</Text>}
+      {busy ? <ActivityIndicator color={ink} /> : <Text style={{ color: ink, fontFamily: t.bold, fontSize: 16, textAlign: 'center' }}>{label}</Text>}
     </Pressable>
   );
 }
@@ -212,12 +228,23 @@ export const Rule = () => <View style={{ height: 1, backgroundColor: useTheme().
 
 export type Note = { text: string; ok?: boolean } | null;
 /** Result of an action, announced to screen readers. */
+/** The page shows its saved copy: one quiet word at the top. */
+export const OfflineTag = ({ stale }: { stale: boolean }) => (stale ? <Tag Icon={WifiOff} label="Offline" say="Offline. Showing what was loaded last." /> : null);
+
+/** A page whose first load failed with nothing saved to show. */
+export const NotLoaded = ({ onRetry }: { onRetry: () => void }) => (
+  <Empty Icon={WifiOff} title="Couldn't load" say="Couldn't load this page. Check your connection and try again.">
+    <Btn label="Try again" onPress={onRetry} />
+  </Empty>
+);
+
 export function Notice({ note }: { note: Note }) {
   const t = useTheme();
   if (!note) return null;
   return (
-    <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={{ borderWidth: 1, borderColor: note.ok ? t.accent : t.muted, borderRadius: t.radius, padding: 12 }}>
-      <Txt style={{ fontSize: 14, lineHeight: 20 }}>{note.text}</Txt>
+    <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={{ borderWidth: 1, borderColor: note.ok ? t.accent : t.muted, borderRadius: t.radius, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      {note.ok ? <Check size={18} color={t.text} strokeWidth={3} /> : <CircleAlert size={18} color={t.text} />}
+      <View style={{ flex: 1 }}><Txt style={{ fontSize: 14, lineHeight: 20 }}>{note.text}</Txt></View>
     </View>
   );
 }

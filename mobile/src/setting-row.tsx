@@ -10,7 +10,7 @@ export type SettingIcon = React.ComponentType<{ size?: number; color?: string }>
  * A row with `onPress` is a button. `end` says what a tap does: opens a window (default), leaves the app, or acts at once.
  * Put a hairline (`Rule`) between rows. Works in both themes.
  */
-export function SettingRow({ icon: Icon, label, value, onPress, danger, right, accessibilityLabel, end = 'window' }: { icon: SettingIcon; label: string; value?: string; onPress?: () => void; danger?: boolean; right?: ReactNode; accessibilityLabel?: string; end?: 'window' | 'web' | 'none' }) {
+export function SettingRow({ icon: Icon, label, value, show, onPress, danger, right, accessibilityLabel, end = 'window' }: { icon: SettingIcon; label: string; value?: string; /** Drawn in place of the value, which screen readers still get. */ show?: ReactNode; onPress?: () => void; danger?: boolean; right?: ReactNode; accessibilityLabel?: string; end?: 'window' | 'web' | 'none' }) {
   const t = useTheme();
   const End = end === 'web' ? ArrowUpRight : ChevronRight;
   const row = { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16 } as const;
@@ -18,7 +18,7 @@ export function SettingRow({ icon: Icon, label, value, onPress, danger, right, a
     <>
       <Icon size={20} color={danger ? DANGER : t.text} />
       <Text numberOfLines={1} style={{ ...(value ? { maxWidth: '60%' } : right ? { flexShrink: 1 } : { flex: 1 }), color: t.text, fontFamily: t.bold, fontSize: 16 }}>{label}</Text>
-      {value ? <Text numberOfLines={1} style={{ flex: 1, textAlign: 'right', color: t.muted, fontFamily: t.body, fontSize: 15 }}>{value}</Text> : null}
+      {show ? <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>{show}</View> : value ? <Text numberOfLines={1} style={{ flex: 1, textAlign: 'right', color: t.muted, fontFamily: t.body, fontSize: 15 }}>{value}</Text> : null}
     </>
   );
   const spoken = accessibilityLabel ?? (value ? `${label}: ${value}` : label);

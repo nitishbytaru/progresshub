@@ -38,7 +38,7 @@ test('a window saves its own part and leaves the rest of the profile as it was',
   await press(/^Goal:/);
   await type(/^Target weight/, '10');
   await press('Save');
-  expect(says(/^Target weight must be/)).toBe(true);
+  expect(says(/^Target: /)).toBe(true);
   await type(/^Target weight/, '70.5');
   await press('Save');
   expect(await saved()).toMatchObject({ ...before, target_kg: 70.5, updated_at: expect.any(String) });
@@ -88,7 +88,11 @@ test('a new account is led through all three parts, and a slip does not lose the
   await press('Next');
   expect(says(/^Pick male or female/)).toBe(true);
   await press('Female');
-  await type(/^Birth year/, '1996');
+  await press(/^Birth year/);
+  await press('Earlier years');
+  await press('Later years');
+  await press('1996');
+  expect(buttons(/^Birth year, 1996/).length).toBeGreaterThan(0);
   await type(/^Height/, '164');
   await press('Close');
   await press('Set up your profile');

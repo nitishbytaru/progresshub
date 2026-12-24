@@ -7,8 +7,13 @@ const log = (...days: [number, number][]) => withDeltas(days.map(([ago, total]) 
 test('weeks: a running week is compared with the same days of the week before', () => {
   const [now, before] = gainWeeks(log([8, 1000], [7, 2000], [6, 9000], [1, 20000], [0, 21500]), MON);
   expect(now).toMatchObject({ start: MON, total: 1500, change: 50 });
-  // The 11,000 gained over five days counts as its daily average, 2,200.
-  expect(before.total).toBe(10200);
+  // The 11,000 gained over five days all belong to that week.
+  expect(before.total).toBe(19000);
+  // Days nobody logged are not lost: Monday 7,350, then 4,600 over three days.
+  const gap = withDeltas([['2026-12-20', 180050], ['2026-12-21', 187400], ['2026-12-24', 192000]].map(([date, total]) => ({ date: String(date), total: Number(total) })));
+  expect(gainWeeks(gap, '2026-12-24')[0]).toMatchObject({ total: 11950, perDay: 11950 / 4 });
+  // A gap across two weeks is shared by its days.
+  expect(gainWeeks(log([2, 0], [-2, 4000]), '2026-12-23').map(w => w.total)).toEqual([3000, 1000]);
 });
 test('weeks: never before the first log, and an empty account still gets one', () => {
   expect(gainWeeks(log([1, 500], [0, 900]), MON)).toHaveLength(2);

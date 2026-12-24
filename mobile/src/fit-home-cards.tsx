@@ -61,7 +61,7 @@ export function NextCard({ muscles, session, onPick }: { muscles: Split; session
   const next = nextUp.length > 0 && ranked[0];
   const why = muscles.filter(m => nextUp.includes(m.muscle));
   const name = nextUp.length ? nextUp.map(muscleLabel).join(' + ') : 'Your pick';
-  const line = session ? session.when : next ? 'Rested the longest' : 'No muscles logged yet';
+  const line = session ? session.when : next ? 'Longest rest' : 'No muscles logged yet';
   const spoken = why.map(m => `${muscleLabel(m.muscle)}: ${agoText(m.daysAgo).toLowerCase()}`).join(', ');
   return (
     <>
@@ -114,7 +114,6 @@ export function NextCard({ muscles, session, onPick }: { muscles: Split; session
               );
             })}
           </View>
-          <Muted style={{ fontSize: 13, textAlign: 'center' }}>Tap one to light it up on the bar</Muted>
         </Sheet>
       ) : null}
     </>

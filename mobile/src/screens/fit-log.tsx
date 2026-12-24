@@ -3,7 +3,9 @@ import { StatusBar, ActivityIndicator, Animated, AppState, BackHandler, Keyboard
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Exercise } from '../../../src/lib/fit-exercises';
-import { buildBlocks, bySet, inUnit, repeatable, rowGap, rowKg, numText, scoreOf, withoutRow, type DaySheet, type Row, type Session } from '../../../src/lib/fit-sheet';
+import { buildBlocks, bySet, inUnit, mostUsed, repeatable, rowGap, rowKg, numText, scoreOf, withoutRow, type DaySheet, type Row, type Session, nextFrom, type DoneSet } from '../../../src/lib/fit-sheet';
+import { LastTime } from '../last-time';
+import { LoadBar, type Plate } from '../load-bar';
 import { muscleAlert, weightVerdict, type FlowGoal } from '../../../src/lib/fit-mascot';
 import { addDays, weekStart, type FitLog } from '../../../src/lib/fit-stats';
 import { MUSCLES, fmtWeight, fromKg, isMuscle, muscleLabel, overlaps, parseWeight, unitRange, withArmParts, type Muscle, type Unit } from '../../../src/lib/fit-units';
@@ -11,26 +13,29 @@ import { MonthPicker } from '../calendar';
 import { localToday, useLoad } from '../data';
 import { ExercisePicker } from '../exercise-picker';
 import { MAX_BACK, keepAim, keepUnit, loadFitProfile, loadSheet, loadWeights, readAim, readUnit, savedSheet, type Aim } from '../fit-data';
-import { Big, ExercisePic, LIBRARY, PLATE, SLAM_MS, SectionHead, SessionBar, Slices, Stamp, Tap, WeekBarbell, goalDir, ownExercises, worksOn } from '../fit-kit';
-import { AimSheet, HOLD_CUTS, HoldTimer, SetSheet, Stepper, holdText, lighter, setText, stepOf, type HoldHandle } from '../fit-log-set';
-import { Ask, GymStep, ScaleStep } from '../fit-log-steps';
-import { ArrowLeft, CalendarDays, Check, ChevronLeft, ChevronRight, Moon, Plus, Repeat2, Scale, X } from '../icons';
+import { Big, ExercisePic, LIBRARY, PLATE, SLAM_MS, SectionHead, SessionBar, Slices, Stamp, Tap, useClank, WeekBarbell, goalDir, ownExercises, worksOn } from '../fit-kit';
+import { AimSheet, HOLD_CUTS, HoldTimer, SetSheet, Stepper, gapText, holdText, lighter, setText, stepOf, type HoldBar, type HoldHandle } from '../fit-log-set';
+import { Ask, ScaleStep } from '../fit-log-steps';
+import { GymStep } from '../gym-step';
+import { ArrowLeft, ArrowRight, Keyboard as KeyboardIcon, Search, Timer, CalendarDays, Check, ChevronLeft, ChevronRight, Moon, Plus, Repeat2, Scale, X, WifiOff, Smartphone } from '../icons';
 import { useReduceMotion } from '../motion';
-import { MiniPlates, PlateRack, RepDial, RepPlate } from '../rep-plate';
+import { RepDial, RepPlate } from '../rep-plate';
 import { supabase } from '../supabase';
+import { Tally, type Stroke } from '../tally';
 import { STEEL, useTheme } from '../theme';
-import { Btn, IconBtn, More, Muted, Rule, Sheet, Stat, useLayout } from '../ui';
+import { Btn, Pair, IconBtn, More, Muted, Rule, Sheet, Stat, useLayout, useTyping } from '../ui';
 import { uuid } from '../uuid';
-import { isLive, putWorkout, readCarried, readWorkout, rowIds, syncWorkout, trained, type Entry, type Workout } from '../workout';
+import { isLive, putWorkout, readCarried, readWorkout, rowIds, syncWorkout, trained, type Entry, type Workout, forgetWorkout, sentIds, withoutGone } from '../workout';
+import { Empty, Tag } from '../visual';
 
 const dDay = new Intl.DateTimeFormat('en', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const dayName = (d: string) => dDay.format(new Date(`${d}T00:00:00Z`));
+const dayName = (d: string) => `${dDay.format(new Date(`${d}T00:00:00Z`))}${d.slice(0, 4) === localToday().slice(0, 4) ? '' : ` ${d.slice(0, 4)}`}`;
 const names = (ms: Muscle[]) => ms.map(muscleLabel).join(' + ');
 /** On a button: at most three names, so they stay readable. */
 /** The muscle alert in plain words. */
 const headsUp = ({ muscle, kind }: NonNullable<ReturnType<typeof muscleAlert>>) => {
   const m = muscleLabel(muscle);
-  return { yesterday: `${m} was trained yesterday`, twice: `${m} was already trained this week`, thrice: `${m} was already trained twice this week`, first: `First ${m.toLowerCase()} session`, comeback: `${m}: first time in two weeks or more` }[kind];
+  return { yesterday: `${m}: yesterday`, twice: `${m}: once this week`, thrice: `${m}: twice this week`, first: `${m}: first time`, comeback: `${m}: 2+ weeks ago` }[kind];
 };
 const brief = (ms: Muscle[]) => (ms.length > 3 ? `${names(ms.slice(0, 2))} + ${ms.length - 2}` : names(ms));
 const s = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -59,6 +64,9 @@ export function LogDayScreen() {
   const go = (d: string) => { Keyboard.dismiss(); setPicking(false); setDay(d); };
   const arrow = (label: string, off: boolean, to: string, Icon: typeof ChevronLeft) => <View style={{ opacity: off ? 0.3 : 1 }}><IconBtn label={label} onPress={() => !off && go(to)}><Icon size={22} color={t.text} /></IconBtn></View>;
   const [badge, setBadge] = useState<Badge | null>(null);
+  // Days saved in this window. They outlive the day on screen, so going to another day and back shows them as saved.
+  const [mine, setMine] = useState<FitLog[]>([]);
+  const base = useMemo(() => data && { ...data, logs: [...mine, ...data.logs.filter(l => !mine.some(m => m.day === l.day))].sort((a, b) => b.day.localeCompare(a.day)) }, [data, mine]);
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top + (short ? 4 : rail ? 8 : 0), paddingLeft: insets.left, paddingRight: insets.right }}>
       <StatusBar hidden={short} />
@@ -78,10 +86,10 @@ export function LogDayScreen() {
         </View>
       </View>
       {picking ? <Sheet title="Pick a day" onClose={() => setPicking(false)}><MonthPicker value={day} min={first} max={today} onPick={go} /></Sheet> : null}
-      {data ? (
-        <DayLoader key={day} onBadge={setBadge} uid={uid} day={day} today={today} base={data} onClose={() => navigation.goBack()} />
+      {base ? (
+        <DayLoader key={day} onBadge={setBadge} uid={uid} day={day} today={today} base={base} onSaved={l => setMine(all => [l, ...all.filter(m => m.day !== l.day)])} onClose={() => navigation.goBack()} />
       ) : (
-        <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}>{stale ? <Muted style={{ textAlign: 'center' }}>Couldn't load your logs. Check your connection, then open this again.</Muted> : <ActivityIndicator color={t.accent} />}</View>
+        <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}>{stale ? <Empty Icon={WifiOff} title="Couldn't load" say="Couldn't load your logs. Check your connection, then open this again." /> : <ActivityIndicator color={t.accent} />}</View>
       )}
     </KeyboardAvoidingView>
   );
@@ -89,16 +97,14 @@ export function LogDayScreen() {
 
 type Badge = { kg: number | null; unit: Unit; onPress: () => void };
 type OnBadge = (b: Badge | null) => void;
-type LoaderProps = { onBadge: OnBadge; uid: string; day: string; today: string; base: Base; onClose: () => void };
+type LoaderProps = { onBadge: OnBadge; uid: string; day: string; today: string; base: Base; onSaved: (l: FitLog) => void; onClose: () => void };
 type Start = { w: Workout | null; unit: Unit; aims: Record<Aim, number>; carried: boolean; round: number };
 /** Reads the phone's copy first, then the day's sets. With a slow or no signal, what this phone saw last fills in. */
-function DayLoader({ onBadge, uid, day, today, base, onClose }: LoaderProps) {
+function DayLoader({ onBadge, uid, day, today, base, onSaved, onClose }: LoaderProps) {
   const [start, setStart] = useState<Start | null>(null);
-  const [got, setGot] = useState<{ sheet: DaySheet; /** Its sets are really this day's. */ sure: boolean } | null>(null);
+  const [got, setGot] = useState<{ sheet: DaySheet; /** Its sets are really this day's. */ sure: boolean; /** Sets deleted on another device. */ gone?: ReadonlySet<string> } | null>(null);
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
-  // What this screen saved itself, so "Edit" starts from it without another trip.
-  const [mine, setMine] = useState<FitLog | null>(null);
   useEffect(() => {
     let live = true;
     setFailed(false);
@@ -110,13 +116,18 @@ function DayLoader({ onBadge, uid, day, today, base, onClose }: LoaderProps) {
     });
     const fromPhone = () => savedSheet(uid, day).then(x => live && x && setGot(now => now ?? { sheet: x.sheet, sure: x.sameDay }));
     const slow = setTimeout(fromPhone, 800);
-    loadSheet(uid, day).then(sheet => { if (live) setGot({ sheet, sure: true }); }, () => { fromPhone(); if (live) setFailed(true); }).finally(() => clearTimeout(slow));
+    // What was sent is read before the server is asked, so a set saved meanwhile never looks deleted.
+    readWorkout(uid, day).then(async w => {
+      const sent = w ? sentIds(w) : [];
+      const sheet = await loadSheet(uid, day);
+      const there = new Set(sheet.sets.map(x => x.id));
+      return { sheet, sure: true, gone: new Set(sent.filter(id => !there.has(id))) };
+    }).then(x => { if (live) setGot(x); }, () => { fromPhone(); if (live) setFailed(true); }).finally(() => clearTimeout(slow));
     return () => {
       live = false;
       clearTimeout(slow);
     };
   }, [uid, day, round]);
-  const logs = useMemo(() => (mine ? [mine, ...base.logs.filter(l => l.day !== mine.day)] : base.logs), [mine, base.logs]);
   if (!start) return null;
   return (
     <LogDay
@@ -125,16 +136,17 @@ function DayLoader({ onBadge, uid, day, today, base, onClose }: LoaderProps) {
       uid={uid}
       day={day}
       today={today}
-      logs={logs}
+      logs={base.logs}
       gymBefore={base.gymBefore}
       goal={base.goal}
       plan={day === today ? base.plan : []}
       start={start}
       sheet={got?.sheet ?? null}
       sure={got?.sure ?? false}
+      gone={got?.gone}
       failed={failed}
       onRetry={() => { setStart(null); setGot(null); setRound(r => r + 1); }}
-      onSaved={setMine}
+      onSaved={onSaved}
       onClose={onClose}
     />
   );
@@ -143,7 +155,7 @@ function DayLoader({ onBadge, uid, day, today, base, onClose }: LoaderProps) {
 type DayProps = {
   onBadge: OnBadge;
   uid: string; day: string; today: string; logs: FitLog[]; gymBefore: number; goal: FlowGoal | null; plan: Muscle[];
-  start: Start; sheet: DaySheet | null; sure: boolean; failed: boolean;
+  start: Start; sheet: DaySheet | null; sure: boolean; gone?: ReadonlySet<string>; failed: boolean;
   onRetry: () => void; onSaved: (l: FitLog) => void; onClose: () => void;
 };
 
@@ -152,11 +164,12 @@ type DayProps = {
  * exercise at a time: it stays on the screen, each set is logged as it is done, and the list comes back for the next one.
  * Weight is a badge that can be tapped at any point. Everything is on the phone at once and on the server after each exercise.
  */
-function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, sheet, sure, failed, onRetry, onSaved, onClose }: DayProps) {
+function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, sheet, sure, gone, failed, onRetry, onSaved, onClose }: DayProps) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { width: screenW, height: screenH, rail, short, tall, wide } = useLayout();
   const side = short || wide;
+  const typing = useTyping();
   const saved = useMemo(() => logs.find(l => l.day === day) ?? null, [logs, day]);
   const prev = useMemo(() => logs.filter(l => l.day < day).sort((a, b) => b.day.localeCompare(a.day))[0] ?? null, [logs, day]);
   const after = useMemo(() => logs.filter(l => l.day > day).sort((a, b) => a.day.localeCompare(b.day))[0] ?? null, [logs, day]);
@@ -176,11 +189,14 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
   const [note, setNote] = useState<string | null>(null);
   const [offline, setOffline] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [holding, setHolding] = useState(false);
+  const [holding, setHolding] = useState<HoldBar | null>(null);
   const [byHand, setByHand] = useState(day !== today);
+  /** The bodyweight exercise whose weight field is open: emptying it to type another number must not close it. */
+  const [adding, setAdding] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ text: string; w: Workout } | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const hold = useRef<HoldHandle | null>(null);
+  const loggedAt = useRef(0);
   const weightField = useRef<React.ComponentRef<typeof TextInput>>(null);
   const repsField = useRef<React.ComponentRef<typeof TextInput>>(null);
 
@@ -188,18 +204,34 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
   const exercises = useMemo(() => [...LIBRARY, ...own], [own]);
   const byKey = useMemo(() => new Map(exercises.map(e => [e.key, e])), [exercises]);
   const blocks = useMemo(() => (sheet ? buildBlocks(sheet, w, unit) : w?.blocks ?? []).filter(b => b.rows.length), [sheet, w, unit]);
-  const muscles = w?.muscles ?? saved?.muscles ?? [];
+  /** Muscles another device saved for this day after this phone's last change. Its sets are added by buildBlocks. */
+  const joined = (x: Workout): Workout => {
+    const more = saved?.gym && (saved.at ?? 0) > x.at ? saved.muscles.filter(m => !x.muscles.includes(m)) : [];
+    return more.length ? { ...x, muscles: [...x.muscles, ...more], kept: [...x.kept, ...more] } : x;
+  };
+  const muscles = (w && joined(w).muscles) ?? saved?.muscles ?? [];
   // A saved gym day whose sets didn't load must not get new ones next to them: they would be numbered from 1 again.
   const known = sure || !saved?.gym || Boolean(w?.blocks.length);
 
   // ---- One change at a time, on the phone before anything else
   const latest = useRef(w);
+  useEffect(() => {
+    const x = latest.current;
+    if (!x || !gone?.size || !x.blocks.some(b => b.rows.some(r => gone.has(r.id)))) return;
+    const pruned = withoutGone(x, gone);
+    const left = pruned && { ...pruned, rev: uuid() };
+    latest.current = left;
+    setW(left);
+    if (left) return putWorkout(uid, left);
+    forgetWorkout(uid, day);
+    setPage(saved?.gym ? 'session' : 'ask');
+  }, [gone, uid, day, saved?.gym]);
   /** The day as it stands, with everything on screen in it. */
   const current = (): Workout => {
     const x = latest.current;
     const kept = saved?.gym ? saved.muscles : [];
     return x
-      ? { ...x, blocks: sheet ? buildBlocks(sheet, x, x.unit).filter(b => b.rows.length) : x.blocks, carry, own: sheet?.custom ?? x.own }
+      ? { ...joined(x), blocks: sheet ? buildBlocks(sheet, x, x.unit).filter(b => b.rows.length) : x.blocks, carry, own: sheet?.custom ?? x.own }
       : { day, at: 0, rev: '', unit, gym: saved?.gym ?? null, muscles: kept, kept, blocks, removed: [], queue: [], kg: null, carry, own: sheet?.custom ?? [], cur: null, entries: {}, short: null, live: day === today, open: true, pending: false };
   };
   const update = (fn: (x: Workout) => Partial<Workout>) => {
@@ -238,6 +270,11 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
     const rows = rowsOf(key);
     const b = sheet?.bests[key] ?? 0;
     return b > 0 && score(r) > b && rows.slice(0, rows.findIndex(x => x.id === r.id)).every(x => score(x) < score(r));
+  };
+  /** An exercise's sets today, as chalk marks. */
+  const strokesOf = (key: string): Stroke[] => {
+    const aim = byKey.get(key)?.timed ? aims.hold : aims.reps;
+    return bySet(rowsOf(key)).map(rows => ({ full: rows.reduce((n, r) => n + Number(r.reps), 0) / Math.max(1, aim), pr: rows.some(r => isPr(key, r)) }));
   };
   const onBar = blocks.flatMap(b => b.rows.map(r => ({ id: r.id, day, exercise_key: b.key, muscle: byKey.get(b.key)?.muscle ?? ('chest' as Muscle), set_no: 1, reps: Number(r.reps), weight_kg: rowKg(r, unit) })));
   const total = blocks.reduce((n, b) => n + bySet(b.rows).length, 0);
@@ -290,30 +327,44 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
     Keyboard.dismiss();
     update(x => ({ cur: e.key, gym: true, muscles: withMuscles(x.muscles, [e.muscle]), short: x.short?.key === e.key ? x.short : null }));
     setAll(false);
+    setAdding(null);
     setUndo(null);
     setPage('session');
   };
-  /** What the next set starts from: the weight you just used, or last time's first; the reps you aim for. */
+  const piecesOf = (rows: Row[]): DoneSet[] => rows.map(r => ({ kg: rowKg(r, unit), reps: Number(r.reps) || 0, ...(r.drop && { drop: true }) }));
+  /** What the next set starts from: the same set last time, so beating it is one turn of the dial (nextFrom). */
   const planned = (e: Exercise): Entry => {
-    // The heavier part of the last set, not the lighter reps that finished it.
-    const before = bySet(rowsOf(e.key)).at(-1)?.[0];
-    const was = sheet?.last[e.key]?.sets[0];
-    return { reps: String(e.timed ? aims.hold : aims.reps), ...(before ? { weight: before.weight, kg: before.kg } : was?.kg ? { weight: numText(was.kg, unit), kg: was.kg } : { weight: '' }) };
+    const did = bySet(rowsOf(e.key));
+    const from = nextFrom(did.map(piecesOf), bySet(sheet?.last[e.key]?.sets ?? []));
+    // Typed text stays as it was typed: 135 lb never comes back as 134.9.
+    const before = did.at(-1)?.[0];
+    const text = from && before && rowKg(before, unit) === from.kg ? { weight: before.weight, kg: before.kg } : from && (from.kg || !e.bodyweight) ? { weight: numText(from.kg, unit), kg: from.kg } : { weight: '' };
+    return { reps: String(e.timed ? aims.hold : from?.reps ?? aims.reps), ...text };
   };
   const entry = ex ? w?.entries[ex.key] ?? planned(ex) : null;
   const setEntry = (patch: Partial<Entry> | null) => ex && update(x => {
     const { [ex.key]: now, ...others } = x.entries;
     return { entries: patch ? { ...others, [ex.key]: { ...(now ?? planned(ex)), ...patch } } : others };
   });
+  /** Says what a set still needs before it can be saved, and opens that field. */
+  const missing = (row: Entry): boolean => {
+    const gap = ex && rowGap(row, unit, ex.bodyweight, ex.timed);
+    if (!gap) return false;
+    setNote(gapText(gap, row, unit, ex.timed));
+    (gap === 'weight' ? weightField : repsField).current?.focus();
+    return true;
+  };
   const logSet = (sec?: number): boolean => {
     if (!ex || !entry) return false;
-    const row: Row = { ...entry, ...(sec !== undefined && { reps: String(sec) }), id: uuid(), done: true };
-    const gap = rowGap(row, unit, ex.bodyweight, ex.timed);
-    if (gap) {
-      setNote(gap === 'weight' ? 'How heavy?' : ex.timed ? 'How many seconds?' : 'Reps must be 1 to 100.');
-      (gap === 'weight' ? weightField : repsField).current?.focus();
+    // The button for the next set is under the same thumb: a double tap is one set.
+    if (Date.now() - loggedAt.current < 600) return false;
+    if (!entry.drop && setsOf(ex.key) >= 30) {
+      setNote('30 sets is the most');
       return false;
     }
+    const row: Row = { ...entry, ...(sec !== undefined && { reps: String(sec) }), id: uuid(), done: true };
+    if (missing(row)) return false;
+    loggedAt.current = Date.now();
     Keyboard.dismiss();
     update(x => {
       const rows = [...(x.blocks.find(b => b.key === ex.key)?.rows ?? []), row];
@@ -333,7 +384,11 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
   };
   const drop = () => {
     const from = ex && rowsOf(ex.key).at(-1);
-    if (from && w?.short) setEntry({ weight: String(lighter(fromKg(rowKg(from, unit), unit), unit)), kg: undefined, reps: String(w.short.left), drop: true });
+    if (!ex || !from || !w?.short) return;
+    // The weight this set dropped to last time, or a lighter one already used today: those dumbbells are at hand.
+    const heavy = rowKg(from, unit);
+    const was = bySet(last ? last.sets : [])[setsOf(ex.key) - 1]?.find(p => p.drop && p.kg < heavy)?.kg ?? Math.max(0, ...rowsOf(ex.key).map(r => rowKg(r, unit)).filter(kg => kg < heavy));
+    setEntry({ ...(was ? { weight: numText(was, unit), kg: was } : { weight: String(lighter(fromKg(heavy, unit), unit)), kg: undefined }), reps: String(w.short.left), drop: true });
   };
   /** Rows taken off or shortened: their database rows go too. Rows still there are never deleted (syncWorkout). */
   const setRows = (key: string, fn: (rows: Row[]) => Row[]) => update(x => ({
@@ -396,7 +451,7 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
   /** Buttons, with an undo or a problem above them. A bar at the foot of a phone; inside the page (`inline`) where there is room. */
   const bottom = (children: ReactNode, inline = rail) => (
     <View style={inline ? { gap: 8, width: '100%', maxWidth: 440, alignSelf: 'center' } : { gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 + insets.bottom, borderTopWidth: 1, borderColor: t.line }}>
-      {undo ? (
+      {undo && !holding ? (
         <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}><Muted>{undo.text}</Muted></View>
           <Link label="Undo" onPress={() => { const was = undo.w; update(() => ({ blocks: was.blocks, removed: was.removed, entries: was.entries, short: was.short })); setUndo(null); }} />
@@ -410,6 +465,8 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
     <Windows
       window={window} unit={unit} ex={ex} entry={entry} carry={carry} prev={prev} goal={goal} weighedKg={weighedKg} aims={aims} total={total}
       last={last} best={best} hasSets={Boolean(block)}
+      sets={ex ? bySet(rowsOf(ex.key)).map(rows => ({ rows, pr: rows.some(r => isPr(ex.key, r)) })) : []}
+      onSet={(no, rows) => setWindow({ kind: 'set', no, rows })}
       onUnit={switchUnit}
       onClose={() => setWindow(null)}
       onWeigh={kg => { const then = window?.kind === 'weight' ? window.then : undefined; setWindow(null); if (then) return then(kg); update(() => ({ kg })); sync(); }}
@@ -428,7 +485,7 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
   if (done) return <Saved day={day} today={today} logs={logs} unit={unit} done={done} offline={offline} onRetry={sync} onEdit={onRetry} onClose={onClose} />;
 
   if (all) {
-    return <ExercisePicker all={exercises} unit={unit} muscles={muscles} last={sheet?.last ?? {}} sets={new Map(blocks.map(b => [b.key, setsOf(b.key)]))} onPick={open} onDone={() => setAll(false)} bottom={insets.bottom} />;
+    return <ExercisePicker all={exercises} unit={unit} muscles={muscles} last={sheet?.last ?? {}} order={mostUsed(sheet)} sets={new Map(blocks.map(b => [b.key, setsOf(b.key)]))} onPick={open} onDone={() => setAll(false)} bottom={insets.bottom} />;
   }
 
   if (page === 'ask') {
@@ -437,7 +494,7 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
       <View key="ask" style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, gap: short ? 12 : 20, justifyContent: rail && !short ? 'center' : 'flex-start', width: '100%', maxWidth: 1000, alignSelf: 'center', padding: pad, paddingTop: short ? 4 : pad, paddingBottom: 24 + insets.bottom }}>
           <Ask title={day === today ? 'Gym or rest today?' : 'Gym or rest?'} />
-          <GymStep gym={answered} gymDay={gymDay} onPick={g => !busy && pickGym(g)} />
+          <GymStep gym={answered} gymDay={gymDay} week={logs.filter(l => l.gym && l.day >= weekStart(day) && l.day < day).sort((a, b) => a.day.localeCompare(b.day)).map(l => l.muscles)} onPick={g => !busy && pickGym(g)} />
           {busy ? <ActivityIndicator accessibilityLabel="Saving" color={t.accent} /> : answered !== null && !rail ? <View style={{ alignItems: 'center' }}>{badge}</View> : null}
         </ScrollView>
         {windows}
@@ -453,7 +510,7 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
       <View key="muscles" style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, gap: short ? 12 : rail ? 32 : 16, justifyContent: rail && !short ? 'center' : 'flex-start', paddingBottom: 16 + (rail ? insets.bottom : 0), width: '100%', maxWidth: 960, alignSelf: 'center' }}>
           {rail ? null : <View style={{ paddingHorizontal: 16, alignItems: 'flex-end' }}>{badge}</View>}
-          <View style={{ paddingHorizontal: 16 }}><Ask title="What are you training?" line={heads || 'Pick all that apply'} /></View>
+          <View style={{ paddingHorizontal: 16 }}><Ask title="What are you training?" line={heads || undefined} /></View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, paddingHorizontal: 16 }}>
             {MUSCLES.map(m => {
               const on = muscles.includes(m);
@@ -484,23 +541,31 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
   if (ex && entry) {
     const sets = bySet(block?.rows ?? []);
     const no = entry.drop ? sets.length : sets.length + 1;
-    const aim = ex.timed ? aims.hold : aims.reps;
     // As large as the screen allows, so the thumb has room to turn it.
     const dial = short ? Math.round(Math.max(150, Math.min(250, screenH * 0.58))) : rail ? Math.round(Math.min(380, screenW * 0.42, screenH * 0.42)) : Math.round(Math.max(170, Math.min(250, screenW * 0.6, screenH * 0.27)));
     const others = [...blocks.map(b => b.key), ...(w?.queue ?? [])].filter((k, i, a) => k !== ex.key && a.indexOf(k) === i && byKey.has(k));
-    const weighted = !ex.bodyweight || entry.weight !== '';
+    const weighted = !ex.bodyweight || entry.weight !== '' || adding === ex.key;
     const timer = ex.timed && !byHand;
     const reps = Number(entry.reps) || 0;
+    const offer = w?.short?.key === ex.key && !entry.drop ? { label: `Finish ${w.short.left} ${w.short.left === 1 ? 'rep' : 'reps'} lighter`, onPress: drop } : undefined;
+    const doneLabel = `${s(sets.length, 'set')} done: ${sets.map(rows => rows.map(x => setText({ reps: Number(x.reps), kg: rowKg(x, unit) }, unit, ex)).join(' + ')).join(', ')}. Show or change them`;
     const aside = { pointerEvents: holding ? ('none' as const) : ('auto' as const), importantForAccessibility: holding ? ('no-hide-descendants' as const) : ('auto' as const) };
     const small = sets.length > 0 || timer;
+    /** As many sets as a day can hold. */
+    const full = sets.length >= 30 && !entry.drop;
     const addWeight = () => setEntry({ weight: numText(Math.max(...(last?.sets ?? []).map(x => x.kg), 0), unit) === '0' ? String(unit === 'lb' ? 10 : 5) : numText(Math.max(...(last?.sets ?? []).map(x => x.kg)), unit), kg: undefined });
-    const weight = <Stepper inputRef={weightField} label={`${ex.bodyweight ? 'Added weight' : 'Weight'} in ${unit}`} text={entry.weight} step={stepOf(unit)} max={unit === 'lb' ? 1320 : 600} decimal empty={ex.bodyweight ? 'BW' : '–'} under={<Muted>{ex.bodyweight ? `+ ${unit}` : unit}</Muted>} onText={v => setEntry({ weight: v, kg: undefined })} />;
-    const photo = short ? 96 : rail ? (small ? 200 : 260) : small ? 108 : 156;
-    const actions = (
-      <View style={{ flexDirection: rail ? 'column-reverse' : 'row', gap: 8 }}>
-        <View style={{ flex: rail ? undefined : 1 }}><Btn kind={timer && sets.length ? 'primary' : 'outline'} label={sets.length ? 'Next exercise' : 'Other exercise'} onPress={leave} /></View>
-        {timer || sets.length >= 30 ? null : <View style={{ flex: rail ? undefined : 1 }}><Btn label={entry.drop ? 'Log lighter reps' : `Log set ${no}`} onPress={() => { if (logSet()) Vibration.vibrate(12); }} /></View>}
-      </View>
+    const weight = <Stepper inputRef={weightField} label={`${ex.bodyweight ? 'Added weight' : 'Weight'} in ${unit}`} text={entry.weight} step={stepOf(unit)} max={unit === 'lb' ? 1320 : 600} decimal zero={!ex.bodyweight} empty={ex.bodyweight ? 'BW' : '–'} under={<Muted>{ex.bodyweight ? `+ ${unit}` : unit}</Muted>} onText={v => { setAdding(ex.key); setEntry({ weight: v, kg: undefined }); }} />;
+    const photo = short ? 96 : rail ? (small ? 200 : 260) : small && screenH < 760 ? 108 : small ? 138 : 156;
+    const next: Plate = { Icon: ArrowRight, label: sets.length ? 'Next exercise' : 'Other exercise', short: sets.length ? 'Next' : 'Other', onPress: leave };
+    const actions = holding ? (
+      <LoadBar label={holding.label} quiet={holding.label !== 'Done'} onPress={() => hold.current?.stop()} left={holding.extra ? { Icon: Plus, label: `Add ${holding.extra} s`, short: `${holding.extra} s`, onPress: () => hold.current?.longer() } : undefined} />
+    ) : full ? <LoadBar label={next.label} onPress={leave} /> : (
+      <LoadBar
+        label={timer ? 'Start the timer' : entry.drop ? 'Log lighter reps' : `Log set ${no}`}
+        onPress={() => { if (timer) hold.current?.start(); else if (logSet()) Vibration.vibrate(12); }}
+        left={ex.timed ? { Icon: byHand ? Timer : KeyboardIcon, label: byHand ? 'Use the timer' : 'Type it in', short: byHand ? 'Timer' : 'Type', onPress: () => setByHand(x => !x) } : ex.bodyweight && !weighted ? { Icon: Plus, label: 'Add weight', short: unit, onPress: addWeight } : undefined}
+        right={next}
+      />
     );
     // Three pieces: the exercise with its rack, the plate you turn, and the weight with the buttons. Under each other on a
     // phone, beside each other when there is width. The pieces stay the same ones, so a running hold survives a rotation.
@@ -519,40 +584,44 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
             </ScrollView>
             {rail ? null : badge}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}. ${last ? `Last time ${last.sets.map(x => setText(x, unit, ex.timed)).join(', ')}. ` : ''}Show how it moves and your best`} onPress={() => { Keyboard.dismiss(); setWindow({ kind: 'about' }); }} android_ripple={{ color: t.soft }} style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            {/* Larger until the first set is in, then the rack needs the room. */}
+          <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}. ${last ? `Last time ${last.sets.map(x => setText(x, unit, ex)).join(', ')}. ` : ''}Show how it moves and your best`} onPress={() => { Keyboard.dismiss(); setWindow({ kind: 'about' }); }} android_ripple={{ color: t.soft }} style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            {/* Larger until the first set is in, then the marks need the room. */}
             <View style={{ alignSelf: 'flex-start', padding: 3, borderRadius: 11, backgroundColor: ex.color }}><ExercisePic ex={ex} width={photo} height={Math.round(photo / 1.5)} move /></View>
             <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1, gap: 4 }}>
               <Stamp header size={rail && !short ? 36 : 26} lines={2}>{ex.name}</Stamp>
-              {last ? <Muted lines={1}>{`Last ${setText(last.sets[0], unit, ex.timed)}`}</Muted> : null}
             </View>
             <More /></View>
           </Pressable>
-          {sets.length ? (
-            <PlateRack
-              of={aim} cuts={ex.timed ? HOLD_CUTS : undefined} color={ex.color}
-              sets={sets.map((rows, k) => {
-                const parts = rows.map(x => ({ reps: Number(x.reps), kg: rowKg(x, unit) }));
-                const lines = parts.map(x => setText(x, unit, ex.timed));
-                const pr = rows.some(x => isPr(ex.key, x));
-                return { id: rows[0].id, parts, lines, pr, label: `${ex.name}, set ${k + 1}: ${lines.join(' + ')}${pr ? ', new record' : ''}. Change it`, onPress: () => { Keyboard.dismiss(); setWindow({ kind: 'set', no: k + 1, rows }); } };
-              })}
-              offer={w?.short?.key === ex.key && !entry.drop ? { label: `Finish ${w.short.left} ${w.short.left === 1 ? 'rep' : 'reps'} lighter`, onPress: drop } : undefined}
+          {last ? (
+            <LastTime
+              key={`last-${ex.key}`} ex={ex} unit={unit} last={{ day: last.day, sets: bySet(last.sets) }} done={sets.map(piecesOf)} at={no - 1}
+              live={full ? null : [...(entry.drop ? piecesOf(sets.at(-1) ?? []) : []), ...piecesOf([{ ...entry, id: '', done: false }])]}
+              doneLabel={doneLabel} onPress={sets.length ? () => { Keyboard.dismiss(); setWindow({ kind: 'sets' }); } : undefined}
+            />
+          ) : null}
+          {/* Last time's strip already says today's sets. */}
+          {sets.length && !last ? (
+            <SetRow
+              key={ex.key} color={ex.color} strokes={strokesOf(ex.key)}
+              text={sets.at(-1)!.map(x => setText({ reps: Number(x.reps), kg: rowKg(x, unit) }, unit, ex))}
+              label={doneLabel}
+              onPress={() => { Keyboard.dismiss(); setWindow({ kind: 'sets' }); }}
+              offer={offer}
             />
           ) : null}
           </View>
           <View style={{ width: short ? '66%' : wide ? '55%' : '100%', maxWidth: wide ? 560 : tall ? 640 : undefined, alignSelf: short ? 'flex-start' : 'center', marginTop: rail ? 0 : 'auto', marginBottom: timer && !rail ? 'auto' : 0, gap: rail && !short ? 20 : 8, paddingLeft: short ? 8 : 16, paddingRight: 16, flexDirection: short ? 'row' : 'column', alignItems: short ? 'center' : 'stretch', justifyContent: 'center' }}>
           <View style={{ gap: 8, width: short ? '62%' : '100%' }}>
-            {timer ? (
+            {full ? <Muted style={{ textAlign: 'center', paddingVertical: 32 }}>30 sets is the most</Muted> : timer ? (
               <>
-                {weighted && !rail ? <View style={{ alignSelf: 'center', width: 230 }}>{weight}</View> : null}
-                <HoldTimer target={Math.max(1, reps)} color={ex.color} handle={hold} onRun={setHolding} onLog={sec => { logSet(sec); }} onLonger={sec => setRows(ex.key, rows => rows.map((r, i) => (i === rows.length - 1 ? { ...r, reps: String(sec) } : r)))} onTarget={() => setWindow({ kind: 'aim', aim: 'hold' })} />
+                {weighted && !rail ? <View {...aside} style={{ alignSelf: 'center', width: 230, opacity: holding ? 0 : 1 }}>{weight}</View> : !weighted ? <View {...aside} style={{ alignItems: 'center', opacity: holding ? 0 : 1 }}><Link label="Add weight" onPress={addWeight} /></View> : null}
+                <HoldTimer small={typing && !rail} target={Math.max(1, reps)} color={ex.color} handle={hold} ready={() => !missing({ ...entry, reps: String(Math.max(1, reps)) })} onRun={setHolding} onLog={sec => { logSet(sec); }} onLonger={sec => setRows(ex.key, rows => rows.map((r, i) => (i === rows.length - 1 ? { ...r, reps: String(sec) } : r)))} onTarget={() => setWindow({ kind: 'aim', aim: 'hold' })} />
               </>
             ) : (
               <>
                 <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Stamp size={28}>{entry.drop ? `Set ${no}, lighter` : `Set ${no}`}</Stamp>
-                  {entry.drop ? <Link label="Skip" onPress={() => setEntry(null)} /> : ex.timed ? null : (
+                  {entry.drop ? <Link label="Skip" onPress={() => setEntry(null)} /> : last && offer ? <Offer {...offer} /> : ex.timed ? (weighted ? null : <Link label="Add weight" onPress={addWeight} />) : (
                     <Pressable accessibilityRole="button" accessibilityLabel={`${aims.reps} reps per set. Change it for every exercise`} onPress={() => { Keyboard.dismiss(); setWindow({ kind: 'aim', aim: 'reps' }); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
                       <Muted>{`of ${aims.reps} reps`}</Muted><ChevronRight size={16} color={t.muted} />
                     </Pressable>
@@ -568,19 +637,12 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
             )}
           </View>
           <View style={{ gap: 8, width: short ? '38%' : '100%', paddingLeft: short ? 12 : 0 }}>
-            {weighted && rail ? <View {...aside} style={{ alignSelf: 'center', width: '100%', maxWidth: 250, opacity: holding ? 0 : 1 }}>{weight}</View> : null}
-            {/* Out of sight during a hold, but still taking its room, so the ring stays where it is. */}
-            {ex.bodyweight ? (
-              <View {...aside} style={{ minHeight: 48, flexDirection: 'row', justifyContent: 'center', gap: 8, opacity: holding ? 0 : 1 }}>
-                {ex.bodyweight && !weighted ? <Link label="Add weight" onPress={addWeight} /> : null}
-                {ex.timed ? <Link label={byHand ? 'Use the timer' : 'Type it in'} onPress={() => setByHand(x => !x)} /> : null}
-              </View>
-            ) : null}
-            {rail ? <View {...aside} style={{ opacity: holding ? 0 : 1 }}>{bottom(actions)}</View> : null}
+            {weighted && rail && !full ? <View {...aside} style={{ alignSelf: 'center', width: '100%', maxWidth: 250, opacity: holding ? 0 : 1 }}>{weight}</View> : null}
+            {rail ? bottom(actions) : null}
           </View>
           </View>
         </ScrollView>
-        {rail ? null : <View {...aside} style={{ opacity: holding ? 0 : 1 }}>{bottom(actions)}</View>}
+        {rail ? null : bottom(actions)}
         {windows}
       </View>
     );
@@ -588,21 +650,26 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
 
   // ---- The workout: what is done, and what comes next
   const queue = (w?.queue ?? []).flatMap(k => byKey.get(k) ?? []);
-  const lastDay = (e: Exercise) => sheet?.last[e.key]?.day ?? '';
   const pool = exercises.filter(e => !blocks.some(b => b.key === e.key) && !queue.includes(e) && (!muscles.length || withArmParts(muscles).includes(e.muscle)));
-  const fresh = [...pool].sort((a, b) => lastDay(b).localeCompare(lastDay(a)));
+  // The ones you do most, first.
+  const fresh = [...pool].sort(mostUsed(sheet));
   const next = [...queue, ...(muscles.length > 1 ? spread(fresh, muscles) : fresh)].slice(0, Math.max(TILES, queue.length));
   const again = sheet && !blocks.length && !queue.length ? repeatable(sheet.sessions, withArmParts(muscles), 1)[0] : undefined;
   const finishBar = bottom(
     <>
-          {offline && w?.pending !== false ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><View style={{ flex: 1 }}><Muted>{carry === null && w?.kg == null ? 'Weigh in to save this' : 'No signal. Kept on this phone.'}</Muted></View>{carry === null && w?.kg == null ? null : <Link label="Try again" onPress={sync} />}</View> : null}
-          <Btn kind={total ? 'primary' : 'outline'} label={total ? 'Finish workout' : 'Save without sets'} onPress={() => finish()} />
+          {offline && w?.pending !== false ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><View style={{ flex: 1 }}>{carry === null && w?.kg == null ? <Tag Icon={Scale} label="Weigh in to save" say="Weigh in to save this" /> : <Tag Icon={Smartphone} label="On this phone" say="No signal. Kept on this phone." />}</View>{carry === null && w?.kg == null ? null : <Link label="Try again" onPress={sync} />}</View> : null}
+          <LoadBar
+            label={total ? 'Finish workout' : 'Save without sets'} quiet={!total} onPress={() => finish()}
+            left={{ Icon: Moon, label: 'Make it a rest day', short: 'Rest', onPress: () => pickGym(false) }}
+            right={known ? { Icon: Search, label: 'All exercises', short: 'All', onPress: () => setAll(true) } : undefined}
+          />
         </>,
+    side,
   );
   return (
     <View key="session" style={{ flex: 1 }}>
       {/* With width to spare, today's workout stands on the left and what to do next on the right. */}
-      <ScrollView contentContainerStyle={{ flexGrow: 1, flexDirection: side ? 'row' : 'column', gap: side ? 0 : 18, paddingHorizontal: side ? pad - 12 : pad, paddingBottom: 18 + (rail ? insets.bottom : 0) }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, flexDirection: side ? 'row' : 'column', gap: side ? 0 : 18, paddingHorizontal: side ? pad - 12 : pad, paddingBottom: 18 + (side ? insets.bottom : 0) }}>
         <View style={{ gap: 18, width: short ? '40%' : side ? '36%' : '100%', paddingHorizontal: side ? 12 : 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${names(muscles) || 'No muscles picked'}. Change muscles`} onPress={() => { setHeads(''); setPage('muscles'); }} android_ripple={{ color: t.soft }} style={{ flexShrink: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -614,19 +681,32 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
         </View>
         {total ? (
           <View style={{ gap: 6 }}>
-            <SessionBar sets={onBar} colorOf={colorOf} />
-            {blocks.map(b => {
+            <SectionHead title="Done"><Muted>{s(total, 'set')}</Muted></SectionHead>
+            {rail ? blocks.map(b => {
               const e = byKey.get(b.key);
-              const sets = bySet(b.rows);
               return (
-                <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={`${e?.name ?? 'Deleted exercise'}, ${s(sets.length, 'set')}. Open it`} disabled={!e} onPress={() => e && open(e)} android_ripple={{ color: t.soft }} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={`${e?.name ?? 'Deleted exercise'}, ${s(setsOf(b.key), 'set')}. Open it`} disabled={!e} onPress={() => e && open(e)} android_ripple={{ color: t.soft }} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   {e ? <View style={{ padding: 2, borderRadius: 10, backgroundColor: e.color }}><ExercisePic ex={e} width={60} height={40} /></View> : null}
                   <View style={{ flex: 1 }}><Text numberOfLines={2} style={{ color: t.text, fontFamily: t.bold, fontSize: 15, lineHeight: 19 }}>{e?.name ?? 'Deleted exercise'}</Text></View>
-                  <MiniPlates sets={sets.map(x => x.map(r => ({ reps: Number(r.reps), kg: rowKg(r, unit) })))} of={e?.timed ? aims.hold : aims.reps} cuts={e?.timed ? HOLD_CUTS : undefined} color={e?.color} />
+                  <Tally strokes={strokesOf(b.key)} color={e?.color ?? STEEL} height={26} most={10} />
                   <More />
                 </Pressable>
               );
-            })}
+            }) : (
+              // One row on a phone, however long the workout gets.
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -pad }} contentContainerStyle={{ gap: 12, paddingHorizontal: pad - 4 }}>
+                {blocks.map(b => {
+                  const e = byKey.get(b.key);
+                  return (
+                    <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={`${e?.name ?? 'Deleted exercise'}, ${s(setsOf(b.key), 'set')}. Open it`} disabled={!e} onPress={() => e && open(e)} style={({ pressed }) => ({ minWidth: 80, alignItems: 'center', gap: 5, opacity: pressed ? 0.7 : 1 })}>
+                      <View style={{ padding: 2, borderRadius: 32, backgroundColor: e?.color ?? STEEL }}>{e ? <ExercisePic ex={e} width={56} height={56} round /> : <View style={{ width: 56, height: 56 }} />}</View>
+                      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ maxWidth: 84, color: t.muted, fontFamily: t.bold, fontSize: 12 }}>{e?.name ?? 'Deleted'}</Text>
+                      <Tally strokes={strokesOf(b.key)} color={e?.color ?? STEEL} height={20} most={10} />
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
           </View>
         ) : null}
         {side ? finishBar : null}
@@ -644,18 +724,39 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
                 left={<View style={{ flexDirection: 'row' }}>{again.exercises.slice(0, 3).map((e, i) => <View key={e.key} style={{ marginLeft: i ? -16 : 0, borderRadius: 24, borderWidth: 2, borderColor: t.bg }}><ExercisePic ex={byKey.get(e.key)!} width={44} height={44} round /></View>)}</View>} />
             ) : null}
             <Tiles list={next} unit={unit} last={sheet?.last ?? {}} onPick={open} />
-            <Pressable accessibilityRole="button" onPress={() => setAll(true)} android_ripple={{ color: t.soft }} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 1, borderColor: t.line, overflow: 'hidden' }}>
-              <Text style={{ color: t.text, fontFamily: t.bold, fontSize: 16 }}>All exercises</Text>
-              <More />
-            </Pressable>
           </View>
         )}
-        <View style={{ alignItems: 'center' }}><Link label="Make it a rest day" onPress={() => pickGym(false)} /></View>
-        {tall ? finishBar : null}
         </View>
       </ScrollView>
-      {side || tall ? null : finishBar}
+      {side ? null : finishBar}
       {windows}
+    </View>
+  );
+}
+
+/** Carry on with less weight. */
+function Offer({ label, onPress }: { label: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} android_ripple={{ color: 'rgba(127,127,127,0.35)' }} style={{ height: 48, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 24, borderWidth: 2, borderColor: t.accent, overflow: 'hidden' }}>
+      <Text maxFontSizeMultiplier={1.2} style={{ color: t.text, fontFamily: t.bold, fontSize: 14 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** The sets so far on one line: chalk marks and the last set. A tap lists them all. A new set drops its numbers in. */
+function SetRow({ strokes, color, text, label, onPress, offer }: { strokes: Stroke[]; color: string; text: string[]; label: string; onPress: () => void; offer?: { label: string; onPress: () => void } }) {
+  const t = useTheme();
+  const [was] = useState(strokes.length);
+  const drop = useClank(0, strokes.length > was ? -26 : 0);
+  return (
+    <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} android_ripple={{ color: t.soft }} style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1 }}><Tally strokes={strokes} color={color} most={offer ? 10 : 25} /></View>
+        {offer ? null : <Animated.View style={{ transform: [{ translateY: drop }] }}><Big size={24}>{text.join(' + ')}</Big></Animated.View>}
+        {offer ? null : <More />}
+      </Pressable>
+      {offer ? <Offer {...offer} /> : null}
     </View>
   );
 }
@@ -711,11 +812,11 @@ function Tiles({ list, unit, last, onPick }: { list: Exercise[]; unit: Unit; las
       {list.map(e => {
         const was = last[e.key]?.sets[0];
         return (
-          <Pressable key={e.key} accessibilityRole="button" accessibilityLabel={`${e.name}${was ? `, last time ${setText(was, unit, e.timed)}` : ''}`} onPress={() => onPick(e)} android_ripple={{ color: 'rgba(127,127,127,0.35)', foreground: true }} style={{ width: width ? w : '47%', borderRadius: 14, borderWidth: 1, borderColor: t.line, overflow: 'hidden' }}>
+          <Pressable key={e.key} accessibilityRole="button" accessibilityLabel={`${e.name}${was ? `, last time ${setText(was, unit, e)}` : ''}`} onPress={() => onPick(e)} android_ripple={{ color: 'rgba(127,127,127,0.35)', foreground: true }} style={{ width: width ? w : '47%', borderRadius: 14, borderWidth: 1, borderColor: t.line, overflow: 'hidden' }}>
             {width ? <ExercisePic ex={e} width={w} height={Math.round(w * 0.62)} /> : null}
             <View style={{ flex: 1, gap: 2, padding: 10, borderTopWidth: 3, borderColor: PLATE[e.muscle].fill }}>
               <Text numberOfLines={2} style={{ color: t.text, fontFamily: t.bold, fontSize: 14, lineHeight: 18 }}>{e.name}</Text>
-              {was ? <Big size={18} color={t.muted}>{setText(was, unit, e.timed)}</Big> : null}
+              {was ? <Big size={18} color={t.muted}>{setText(was, unit, e)}</Big> : null}
             </View>
           </Pressable>
         );
@@ -728,20 +829,41 @@ type Window =
   | { kind: 'weight'; then?: (kg: number) => void }
   | { kind: 'aim'; aim: Aim }
   | { kind: 'set'; no: number; rows: Row[] }
-  | { kind: 'about' | 'unlogged' | 'rest' }
+  | { kind: 'about' | 'unlogged' | 'rest' | 'sets' }
   | { kind: 'empty'; muscles: Muscle[] };
 type WindowsProps = {
   window: Window | null; unit: Unit; ex?: Exercise; entry: Entry | null; carry: number | null; prev: FitLog | null; goal: FlowGoal | null; weighedKg: number | null; aims: Record<Aim, number>; total: number;
-  last?: DaySheet['last'][string]; best: number; hasSets: boolean;
+  last?: DaySheet['last'][string]; best: number; hasSets: boolean; sets: { rows: Row[]; pr: boolean }[]; onSet: (no: number, rows: Row[]) => void;
   onUnit: (u: Unit) => void; onClose: () => void; onWeigh: (kg: number) => void; onAim: (a: Aim, n: number) => void; onRest: () => void; onSaveSet: (rows: Row[]) => void; onRemoveSet: () => void; onRemoveExercise: () => void; onLogIt: () => void; onLeaveIt: () => void; onEmpty: (did: boolean) => void;
 };
 /** Everything that opens over the page. */
-function Windows({ window, unit, ex, entry, carry, prev, goal, weighedKg, aims, total, last, best, hasSets, onUnit, onClose, onWeigh, onAim, onRest, onSaveSet, onRemoveSet, onRemoveExercise, onLogIt, onLeaveIt, onEmpty }: WindowsProps) {
+function Windows({ window, unit, ex, entry, carry, prev, goal, weighedKg, aims, total, last, best, hasSets, sets, onSet, onUnit, onClose, onWeigh, onAim, onRest, onSaveSet, onRemoveSet, onRemoveExercise, onLogIt, onLeaveIt, onEmpty }: WindowsProps) {
   switch (window?.kind) {
     case 'weight':
       return <WeighSheet start={weighedKg ?? carry} unit={unit} prev={prev} goal={goal} onUnit={onUnit} onWeigh={onWeigh} onClose={onClose} />;
     case 'aim':
       return <AimSheet aim={window.aim} color={ex?.color} value={window.aim === 'hold' ? Number(entry?.reps) || aims.hold : aims.reps} onPick={n => onAim(window.aim, n)} onClose={onClose} />;
+    case 'sets':
+      return ex ? (
+        <Sheet title={ex.name} onClose={onClose}>
+          <View>
+            {sets.map(({ rows, pr }, i) => {
+              const parts = rows.map(r => ({ reps: Number(r.reps), kg: rowKg(r, unit) }));
+              const text = parts.map(p => setText(p, unit, ex)).join(' + ');
+              return (
+                <View key={rows[0].id}>
+                  {i ? <Rule /> : null}
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Set ${i + 1}: ${text}${pr ? ', new record' : ''}. Change it`} onPress={() => onSet(i + 1, rows)} android_ripple={{ color: 'rgba(127,127,127,0.25)' }} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                    <RepPlate size={44} parts={parts} of={ex.timed ? aims.hold : aims.reps} cuts={ex.timed ? HOLD_CUTS : undefined} color={ex.color}><Big size={14} color={pr ? ex.color : undefined}>{pr ? 'PR' : String(i + 1)}</Big></RepPlate>
+                    <View style={{ flex: 1 }}><Big size={24}>{text}</Big></View>
+                    <More />
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        </Sheet>
+      ) : null;
     case 'set':
       return <SetSheet title={`Set ${window.no}`} ex={ex} aim={ex?.timed ? aims.hold : aims.reps} rows={window.rows} unit={unit} onSave={onSaveSet} onRemove={onRemoveSet} onClose={onClose} />;
     case 'about':
@@ -749,25 +871,30 @@ function Windows({ window, unit, ex, entry, carry, prev, goal, weighedKg, aims, 
     case 'unlogged':
       return entry ? (
         <Sheet title="Not logged yet" onClose={onClose}>
-          <View style={{ alignItems: 'center', gap: 10 }}><RepPlate size={130} parts={[{ reps: Number(entry.reps) || 0, kg: 0 }]} of={ex?.timed ? aims.hold : aims.reps} cuts={ex?.timed ? HOLD_CUTS : undefined} color={ex?.color ?? STEEL} /><Big size={48}>{setText({ kg: rowKg(entry, unit), reps: Number(entry.reps) || 0 }, unit, ex?.timed)}</Big></View>
-          <Btn label="Log it" onPress={onLogIt} />
-          <Btn kind="outline" label="Leave it out" onPress={onLeaveIt} />
+          <View style={{ alignItems: 'center', gap: 10 }}><RepPlate size={130} parts={[{ reps: Number(entry.reps) || 0, kg: 0 }]} of={ex?.timed ? aims.hold : aims.reps} cuts={ex?.timed ? HOLD_CUTS : undefined} color={ex?.color ?? STEEL} /><Big size={48}>{!ex?.bodyweight && entry.kg === undefined && !entry.weight.trim() ? `–×${entry.reps}` : setText({ kg: rowKg(entry, unit), reps: Number(entry.reps) || 0 }, unit, ex)}</Big></View>
+          <Pair>
+            <Btn kind="outline" label="Leave it out" onPress={onLeaveIt} />
+            <Btn label="Log it" onPress={onLogIt} />
+          </Pair>
         </Sheet>
       ) : null;
     case 'rest':
       return (
         <Sheet title="Rest day?" onClose={onClose}>
-          <Muted>{`This removes the ${s(total, 'set')} logged for this day.`}</Muted>
-          <Btn kind="danger" label={`Remove ${s(total, 'set')}`} onPress={onRest} />
-          <Btn kind="outline" label="Keep them" onPress={onClose} />
+          <Pair>
+            <Btn kind="outline" label="Keep them" onPress={onClose} />
+            <Btn kind="danger" label={`Remove ${s(total, 'set')}`} onPress={onRest} />
+          </Pair>
         </Sheet>
       );
     case 'empty':
       return (
         <Sheet title={`No sets for ${names(window.muscles)}`} onClose={onClose}>
           <View style={{ alignItems: 'center', paddingVertical: 8 }}><Slices muscles={window.muscles} size={84} ring /></View>
-          <Btn label="Leave out" onPress={() => onEmpty(false)} />
-          <Btn kind="outline" label="I trained it" onPress={() => onEmpty(true)} />
+          <Pair>
+            <Btn kind="outline" label="I trained it" onPress={() => onEmpty(true)} />
+            <Btn label="Leave out" onPress={() => onEmpty(false)} />
+          </Pair>
         </Sheet>
       );
     default:
@@ -803,13 +930,14 @@ function AboutSheet({ ex, aim, unit, last, best, onRemove, onClose }: { ex: Exer
   return (
     <Sheet title={ex.name} onClose={onClose}>
       <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ height: 190, alignItems: 'center' }}>{width ? <ExercisePic ex={ex} width={Math.min(width, 285)} height={190} move /> : null}</View>
+      {ex.like ? <Muted style={{ textAlign: 'center' }}>{`Like ${ex.like}`}</Muted> : null}
       <Stat label="Last time" value={last ? dayName(last.day) : 'Never'}>
         {last ? (
-          <View accessible accessibilityLabel={last.sets.map(x => setText(x, unit, ex.timed)).join(', ')} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 10 }}>
+          <View accessible accessibilityLabel={last.sets.map(x => setText(x, unit, ex)).join(', ')} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 10 }}>
             {bySet(last.sets).map((x, i) => (
               <View key={i} style={{ alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
                 <RepPlate size={48} parts={x} of={aim} cuts={ex.timed ? HOLD_CUTS : undefined} color={ex.color} />
-                <Big size={18}>{x.map(p => setText(p, unit, ex.timed)).join(' + ')}</Big>
+                <Big size={18}>{x.map(p => setText(p, unit, ex)).join(' + ')}</Big>
               </View>
             ))}
           </View>
@@ -842,7 +970,7 @@ function Saved({ day, today, logs, unit, done, offline, onRetry, onEdit, onClose
     const l = logs.find(x => x.day === d);
     return { day: d, muscles: l?.muscles ?? [], state: l?.gym ? ('done' as const) : l ? ('rest' as const) : ('future' as const), isToday: d === today, text: `${dayName(d)}: ${l?.gym ? names(l.muscles) || 'gym' : l ? 'rest day' : 'not logged'}` };
   });
-  const stats: [string, string, string?][] = [...(done.count ? [['Sets', String(done.count)] as [string, string]] : []), ...(done.prs ? [[done.prs === 1 ? 'PR' : 'PRs', String(done.prs)] as [string, string]] : []), ...(done.kg === null ? [] : [['Body weight', fmtWeight(done.kg, unit), unit] as [string, string, string]])];
+  const stats: [string, string, string?][] = [...(done.count ? [[done.count === 1 ? 'Set' : 'Sets', String(done.count)] as [string, string]] : []), ...(done.prs ? [[done.prs === 1 ? 'PR' : 'PRs', String(done.prs)] as [string, string]] : []), ...(done.kg === null ? [] : [['Body weight', fmtWeight(done.kg, unit), unit] as [string, string, string]])];
   const buttons = (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       <View style={{ flex: 1 }}><Btn kind="outline" label="Edit" onPress={onEdit} /></View>
@@ -856,7 +984,7 @@ function Saved({ day, today, logs, unit, done, offline, onRetry, onEdit, onClose
         <View style={{ width: short ? '45%' : '100%', alignItems: 'center', gap: short ? 12 : 24 }}>
         <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', gap: 6 }}>
           <Stamp header size={40}>{done.gym ? 'Bar loaded' : 'Logged'}</Stamp>
-          {offline ? <View style={{ flexDirection: 'row', alignItems: 'center' }}><Muted>No signal. Kept on this phone.</Muted><Link label="Try again" onPress={onRetry} /></View> : null}
+          {offline ? <View style={{ flexDirection: 'row', alignItems: 'center' }}><Tag Icon={Smartphone} label="On this phone" say="No signal. Kept on this phone." /><Link label="Try again" onPress={onRetry} /></View> : null}
         </View>
         <View style={{ flexDirection: 'row', gap: 32 }}>
           {stats.map(([label, v, of]) => (

@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { getToday } from "@/lib/data";
-import { getFoodRange, getMealPrep, getProfile, getWeekPlan, getWeights } from "@/lib/fit";
+import { getFoodRange, getMealPrep, getProfile, getSets, getWeekPlan, getWeights } from "@/lib/fit";
 import { chatCoachAI, planMealsAI, planWeekAI } from "@/lib/fit-coach-ai";
-import { MAX_TURNS, cleanMood, validateMealEdit, validateWeekEdit, type ChatTurn } from "@/lib/fit-coach-chat";
+import { MAX_TURNS, cleanMood, setCounts, validateMealEdit, validateWeekEdit, type ChatTurn } from "@/lib/fit-coach-chat";
 import { cleanIngredients, remainingMeals, validatePrep } from "@/lib/fit-coach-meals";
 import { fallbackPlan, lastTrained, lockedDays, mergeWeek, openDays, validatePlan, WEEKDAYS } from "@/lib/fit-coach-plan";
 import { MEALS, mealLabel, type CoreMeal } from "@/lib/fit-foods";
@@ -214,7 +214,7 @@ export async function chatCoach(message: string): Promise<ChatResult> {
   const turns = await loadTurns(supabase, today);
   if (!(await takeAI(supabase, today))) return { error: `You've used today's ${COACH_AI_CAP} coach requests. Try again tomorrow.` };
 
-  const s = await coachState(today);
+  const [s, sets] = await Promise.all([coachState(today), getSets(weekStart(today), today).catch(() => null)]);
   const lockedSet = new Set(lockedDays(s.merged.days).map((d) => d.day));
   const ai = await chatCoachAI(
     {
@@ -223,6 +223,7 @@ export async function chatCoach(message: string): Promise<ChatResult> {
       goal: s.profile?.goal ?? null,
       diet: s.profile?.diet ?? null,
       gym_days_per_week: s.profile?.gym_days_target ?? 4,
+      sets_logged: sets && setCounts(sets),
       week: s.merged.days.map((d) => ({ day: d.day, weekday: d.weekday, locked: lockedSet.has(d.day) || d.weekday === "Sun", status: d.status, muscles: d.muscles, rest: d.rest, note: d.note })),
       meal_prep: {
         ingredients: s.prep?.ingredients ?? [],

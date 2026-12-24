@@ -266,7 +266,7 @@ export async function getMealPrep(day: string): Promise<MealPrepRow | null> {
 
 export type FitDataCounts = { weighIns: number; sets: number; meals: number; days: number; foods: number };
 
-/** How many rows "Clear fit data" would delete, per kind (RLS scopes every count to the viewer). */
+/** How many rows "Clear fit logs" would delete, per kind (RLS scopes every count to the viewer). */
 export async function getFitDataCounts(): Promise<FitDataCounts> {
   const supabase = await createClient();
   const count = async (table: string) => {

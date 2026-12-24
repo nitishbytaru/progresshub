@@ -130,22 +130,25 @@ export function XShareDialog({ trigger, triggerLabel, title, description, hooks,
             </p>
 
             <div className="mt-auto flex flex-col gap-2 pt-2">
-              <Button
-                onClick={post}
-                disabled={over || text.trim().length === 0}
-                className="h-11 gap-2 bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed"
-              >
-                <XLogo className="size-4" />
-                Post on X
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => copy("text")}
-                className="h-11 gap-2 border-border bg-transparent text-sm font-semibold text-foreground hover:bg-hover"
-              >
-                {copied === "text" ? <Check className="size-4 text-primary" /> : <Copy className="size-4" />}
-                {copied === "text" ? "Copied" : "Copy text with link"}
-              </Button>
+              {/* Side by side, the one that posts last. */}
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => copy("text")}
+                  className="h-11 gap-2 border-border bg-transparent text-sm font-semibold text-foreground hover:bg-hover"
+                >
+                  {copied === "text" ? <Check className="size-4 text-primary" /> : <Copy className="size-4" />}
+                  {copied === "text" ? "Copied" : "Copy text"}
+                </Button>
+                <Button
+                  onClick={post}
+                  disabled={over || text.trim().length === 0}
+                  className="h-11 gap-2 bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed"
+                >
+                  <XLogo className="size-4" />
+                  Post on X
+                </Button>
+              </div>
               {/^https?:\/\/(localhost|127\.|0\.0\.0\.0|192\.168\.)/.test(shareUrl) ? (
                 <p role="note" className="rounded-lg border border-hairline p-2.5 text-xs text-foreground">
                   This link points to your own computer, so X can&apos;t show the card. Share from the live site instead.

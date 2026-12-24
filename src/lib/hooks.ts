@@ -84,7 +84,7 @@ export function gainHooks({ rows, total }: { rows: DayRow[]; total: number }) {
   const gain = rows.at(-1)?.delta ?? 0;
   const earlier = rows.slice(0, -1).filter((r) => r.delta != null && r.delta > 0);
   const record = earlier.reduce<DayRow | null>((b, r) => (!b || r.delta! > b.delta! ? r : b), null);
-  const g = fmt(gain);
+  const g = `${fmt(gain)} ${gain === 1 ? "impression" : "impressions"}`;
   const left = fmt(Math.max(0, GOAL - total));
   if (gain <= 0) {
     return [
@@ -96,12 +96,12 @@ export function gainHooks({ rows, total }: { rows: DayRow[]; total: number }) {
   return keep([
     isBest
       ? post(
-          `${record?.delta === gain ? "Matched my record" : "New personal best"}: ${g} impressions in one day.`,
+          `${record?.delta === gain ? "Matched my record" : "New personal best"}: ${g} in one day.`,
           record ? (record.delta === gain ? `First done on ${fmtDateShort(record.date)}. Next time I break it.` : `My old record was ${fmt(record.delta!)}.`) : `${fmt(total)} in total, on the way to 500K.`,
           "What was your biggest day on X?",
         )
-      : post(`${g} impressions in one day on X.`, `My record is ${fmt(record!.delta!)}, set on ${fmtDateShort(record!.date)}. I want it back.`, "What's yours?"),
-    total < GOAL && post(`One day. ${g} impressions.`, `${left} left to 500K on X.`, "What's working for you right now?"),
+      : post(`${g} in one day on X.`, `My record is ${fmt(record!.delta!)}, set on ${fmtDateShort(record!.date)}. I want it back.`, "What's yours?"),
+    total < GOAL && post(`One day. ${g}.`, `${left} left to 500K on X.`, "What's working for you right now?"),
     post(`Last log: ${fmt(total - gain)} impressions on X.\nThis one: ${fmt(total)}.`, "Same account, one log apart.", "What was your last jump?"),
   ]);
 }

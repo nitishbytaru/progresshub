@@ -1,14 +1,14 @@
-import React, { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, Pressable, Text, View, type ViewStyle } from 'react-native';
+import React, { useCallback, useState, type ReactNode } from 'react';
+import { Pressable, Text, View, type ViewStyle } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useUid } from './auth';
-import { localToday, must, useLoad } from './data';
+import { localToday, must, useLoad, useSaved } from './data';
 import { ExercisePic, LIBRARY, ownExercises } from './fit-kit';
 import { Check, Dumbbell, Plus } from './icons';
 import { supabase } from './supabase';
 import { STEEL, SUBJECT, plates, race } from './theme';
-import { PlateSpace, useLayout } from './ui';
+import { PlateSpace, useLayout, useTyping } from './ui';
 import { bySet } from '../../src/lib/fit-sheet';
 import { flushWorkouts, isLive, listWorkouts, type Workout } from './workout';
 
@@ -68,6 +68,7 @@ export function LogButton({ on, style }: { on: 'X' | 'Fit'; style?: ViewStyle })
     const q = on === 'X' ? supabase.from('progress_entries').select('entry_date').eq('user_id', uid).eq('entry_date', today) : supabase.from('weight_logs').select('day').eq('user_id', uid).eq('day', today);
     return { done: Boolean(must(await q.maybeSingle())) };
   });
+  useSaved(reload);
   const uid = useUid();
   const [waiting, setWaiting] = useState<Workout[]>([]);
   useFocusEffect(
@@ -96,21 +97,17 @@ export function LogButton({ on, style }: { on: 'X' | 'Fit'; style?: ViewStyle })
 }
 
 /** Around every tab: the log button in its corner. With the rail, the button is there and covers nothing here. */
-export function WithLogPlate({ on, children }: { on: 'X' | 'Fit'; children: ReactNode }) {
+export function WithLogPlate({ on, bare, children }: { on: 'X' | 'Fit'; /** No button on this page: its own buttons stand where it would. */ bare?: boolean; children: ReactNode }) {
   const { rail } = useLayout();
   const insets = useSafeAreaInsets();
-  const [typing, setTyping] = useState(false);
-  useEffect(() => {
-    const subs = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];
-    return () => subs.forEach(s => s.remove());
-  }, []);
+  const typing = useTyping();
   return (
-    <PlateSpace.Provider value={rail ? 0 : 80}>
+    <PlateSpace.Provider value={rail || bare ? 0 : 80}>
       {/* The rail already stands clear of a camera on the left. */}
       <SafeAreaInsetsContext.Provider value={rail ? { ...insets, left: 0 } : insets}>
         <View style={{ flex: 1 }}>
           {children}
-          {rail ? null : <LogButton on={on} style={{ display: typing ? 'none' : 'flex', position: 'absolute', right: 16 + insets.right, bottom: 16 }} />}
+          {rail || bare ? null : <LogButton on={on} style={{ display: typing ? 'none' : 'flex', position: 'absolute', right: 16 + insets.right, bottom: 16 }} />}
         </View>
       </SafeAreaInsetsContext.Provider>
     </PlateSpace.Provider>

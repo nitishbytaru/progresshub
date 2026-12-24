@@ -33,7 +33,7 @@ export async function saveProfile(_: ProfileState, formData: FormData): Promise<
   const gymDays = n("gym_days_target");
 
   if (!SEX.includes(sex)) return { error: "Pick male or female (used for the calorie formula)." };
-  if (!Number.isInteger(birth) || birth < year - 100 || birth > year - 12) return { error: `Enter a birth year between ${year - 100} and ${year - 12}.` };
+  if (!Number.isInteger(birth) || birth < 1920 || birth > Math.min(2015, year - 13)) return { error: "Pick your birth year." };
   if (!(height >= 100 && height <= 250)) return { error: "Enter your height in cm (100–250)." };
   if (!ACTIVITY.includes(activity)) return { error: "Pick an activity level." };
   if (!GOAL.includes(goal)) return { error: "Pick a goal." };

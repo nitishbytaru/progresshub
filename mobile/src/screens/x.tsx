@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { saveEntryFor } from '../../../src/lib/entries';
@@ -7,25 +7,26 @@ import { fmtCompact, fmtDate } from '../../../src/lib/format';
 import { GOAL, MAX_TARGET_YEARS, addDays, forecast, isActive, nearestRacers, paceOver, pickTarget, streak, withDeltas, type DayRow, type Entry } from '../../../src/lib/progress';
 import { buildRichCard, type RichCardProps } from '../../../src/lib/rich-card';
 import { SHARE_KINDS, buildShareCard, reachedMilestones, type ShareCard as ShareCardData, type ShareData, type ShareKind } from '../../../src/lib/share-cards';
-import { parseImpressions, validateDisplayName, validateHandle } from '../../../src/lib/validation';
+import { parseImpressions, validateDisplayName, validateEntry, validateHandle } from '../../../src/lib/validation';
 import { MonthPicker } from '../calendar';
 import { useUid } from '../auth';
 import { OFFLINE, localToday, must, useLoad } from '../data';
 import { API_URL } from '../env';
-import { CalendarDays, Flag, Lock } from '../icons';
+import { CalendarDays, Flag, Lock, UserRound, ChartSpline, Globe, Target, Flame, Trophy, ChartNoAxesColumn } from '../icons';
 import { useReduceMotion } from '../motion';
 import type { SettingIcon } from '../setting-row';
 import { ShareCard } from '../share-card';
 import { supabase } from '../supabase';
-import { useTheme } from '../theme';
-import { Btn, Card, Field, H, Muted, Notice, Pick, Screen, Sheet, type Note, Cols, useLayout } from '../ui';
+import { useTheme, SUBJECT } from '../theme';
+import { Btn, Pair, Card, Field, H, Muted, Notice, Pick, Screen, Sheet, type Note, Cols, useLayout, NotLoaded, OfflineTag } from '../ui';
+import { Empty, Facts, DayBoxes } from '../visual';
 
 export async function loadRows(uid: string): Promise<DayRow[]> {
   const data = must(await supabase.from('progress_entries').select('entry_date, total').eq('user_id', uid).order('entry_date'));
   return withDeltas((data ?? []).map((r): Entry => ({ date: r.entry_date, total: Number(r.total) })));
 }
 
-export const Offline = ({ stale }: { stale: boolean }) => (stale ? <Notice note={{ text: 'Offline. Showing the last loaded numbers.' }} /> : null);
+export const Offline = OfflineTag;
 
 export function OnboardingScreen({ onDone }: { onDone: () => void }) {
   const uid = useUid();
@@ -37,7 +38,9 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
     const h = validateHandle(form.handle);
     const n = validateDisplayName(form.name);
     const total = parseImpressions(form.total);
-    const problem = h.error ?? n.error ?? total.error ?? (total.value === null ? 'Enter your total impressions from X analytics.' : null);
+    const today = localToday();
+    // All three are checked before anything is saved: a saved handle ends onboarding, with or without a log.
+    const problem = h.error ?? n.error ?? total.error ?? (total.value === null ? 'Enter your total impressions from X analytics.' : validateEntry({ date: today, total: total.value, today, before: null, after: null }));
     if (problem || total.value === null) return setNote({ text: problem ?? '' });
     setBusy(true);
     setNote(null);
@@ -46,7 +49,6 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
       setBusy(false);
       return setNote({ text: error.code === '23505' ? `@${h.handle} is already on progresshub. Is that you? Sign in with that account instead.` : OFFLINE });
     }
-    const today = localToday();
     const saved = await saveEntryFor(supabase, uid, today, total.value, addDays(today, 1));
     if (!saved.ok) {
       setBusy(false);
@@ -61,10 +63,11 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
   return (
     <Screen>
       <H style={{ fontSize: 28, lineHeight: 34 }}>Join the race</H>
-      <Muted>Your handle, name and totals are public on the leaderboard. You can hide them later in Profile.</Muted>
+      <Facts say="Your handle, name and totals are public on the leaderboard. You can hide them later in Profile." items={[{ Icon: UserRound, label: 'Handle, name' }, { Icon: ChartSpline, label: 'Totals' }, { Icon: Globe, label: 'All public' }]} />
+      <Muted>Hide them any time in Profile.</Muted>
       <Field label="X handle" value={form.handle} onChangeText={handle => setForm({ ...form, handle })} placeholder="@handle" autoCorrect={false} />
       <Field label="Display name" value={form.name} onChangeText={name => setForm({ ...form, name })} autoCapitalize="words" maxLength={50} />
-      <Field label="Total impressions, from X analytics" value={form.total} onChangeText={total => setForm({ ...form, total })} placeholder="26800" keyboardType="number-pad" />
+      <Field label="Total impressions (X analytics)" value={form.total} onChangeText={total => setForm({ ...form, total })} placeholder="26800" keyboardType="number-pad" />
       <Notice note={note} />
       <Btn label="Start the race" onPress={save} busy={busy} />
     </Screen>
@@ -97,6 +100,7 @@ export function useTarget(uid: string) {
 }
 
 export function ShareScreen() {
+  const t = useTheme();
   const { rail, tall, wide } = useLayout();
   const navigation = useNavigation<any>();
   const today = localToday();
@@ -120,13 +124,13 @@ export function ShareScreen() {
 
   const last = data?.rows.at(-1);
   const handle = data?.profile.handle;
+  if (!data && stale) return <Screen onRefresh={reload}><NotLoaded onRetry={reload} /></Screen>;
   if (!data || !last || !handle || !data.profile.is_public) {
     return (
       <Screen onRefresh={reload}>
         <Offline stale={stale} />
         <Card>
-          <H>{!data ? 'Loading your cards' : last ? 'Your profile is private' : 'Log a day first'}</H>
-          <Muted>{!data ? 'One moment.' : last ? 'Cards link to your public page, so sharing needs a public profile.' : 'Your cards are made from your latest total.'}</Muted>
+          {!data ? <ActivityIndicator accessibilityLabel="Loading your cards" color={t.accent} style={{ marginVertical: 60 }} /> : <Empty Icon={last ? Lock : CalendarDays} title={last ? 'Private profile' : 'Log a day first'} say={last ? 'Your profile is private. Cards link to your public page, so sharing needs a public profile.' : 'Log a day first. Your cards are made from your latest total.'} />}
           {data && last ? <Btn kind="outline" label="Open Profile" onPress={() => navigation.navigate('Profile')} /> : null}
         </Card>
       </Screen>
@@ -161,7 +165,7 @@ export function ShareScreen() {
     <Screen onRefresh={reload} gap={24}>
       <Offline stale={stale} />
       <Cols top gap={24} stack={tall} split={wide ? [2, 1] : undefined}>
-        <Stage garage={garage} at={at} onSwipe={i => setKind(SHARE_KINDS[i])} bleed={!rail} />
+        <Stage logs={rows.length} run={share.streak} garage={garage} at={at} onSwipe={i => setKind(SHARE_KINDS[i])} bleed={!rail} />
         <>
           <Plates garage={garage} kind={kind} onPick={setKind} />
           <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -192,10 +196,11 @@ export function ShareScreen() {
 }
 
 const SITE = API_URL.replace(/^https?:\/\//, '');
+const KIND_ICON: Record<ShareKind, SettingIcon> = { progress: ChartSpline, target: Target, streak: Flame, rank: Trophy, gain: ChartNoAxesColumn, milestone: Flag };
 type Garage = { kind: ShareKind; card: ShareCardData; rich: RichCardProps | null }[];
 
 /** The picked card, as large as the screen allows. A sideways swipe brings the next one. */
-function Stage({ garage, at, onSwipe, bleed }: { garage: Garage; at: number; onSwipe: (i: number) => void; bleed: boolean }) {
+function Stage({ garage, at, onSwipe, bleed, logs, run }: { logs: number; run: number; garage: Garage; at: number; onSwipe: (i: number) => void; bleed: boolean }) {
   const t = useTheme();
   const reduce = useReduceMotion();
   const [width, setWidth] = useState(0);
@@ -210,8 +215,8 @@ function Stage({ garage, at, onSwipe, bleed }: { garage: Garage; at: number; onS
           <View key={kind} style={{ width }} importantForAccessibility={i === at ? 'auto' : 'no-hide-descendants'}>
             {rich ? <ShareCard p={rich} label={card.title} /> : (
               <View accessible accessibilityLabel={`${card.name} card, locked: ${card.lock}`} style={{ width: '100%', aspectRatio: 1200 / 630, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                <Lock size={34} color={t.muted} />
-                <Muted style={{ fontSize: 16 }}>{card.lock}</Muted>
+                {kind === 'streak' || kind === 'gain' ? <DayBoxes done={Math.min(1, kind === 'gain' ? logs : run)} of={2} color={SUBJECT.days}><Lock size={30} color={t.muted} /></DayBoxes> : <Lock size={40} color={t.muted} />}
+                <Muted style={{ fontSize: 14 }}>{card.lock}</Muted>
               </View>
             )}
           </View>
@@ -231,9 +236,14 @@ function Plates({ garage, kind, onPick }: { garage: Garage; kind: ShareKind; onP
           {row.map(({ kind: k, card, rich }) => {
             const on = k === kind;
             const color = rich?.accent ?? t.line;
+            const ink = !rich ? t.muted : on ? t.bg : t.text;
+            const Icon = KIND_ICON[k];
             return (
-              <Pressable key={k} accessibilityRole="radio" accessibilityLabel={rich ? card.name : `${card.name}, locked`} accessibilityState={{ checked: on }} onPress={() => onPick(k)} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: on && !rich ? t.muted : color, backgroundColor: on && rich ? color : 'transparent', transform: [{ skewX: '-12deg' }] }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={{ color: !rich ? t.muted : on ? t.bg : t.text, fontFamily: t.bold, fontSize: 15, transform: [{ skewX: '12deg' }] }}>{card.name}</Text>
+              <Pressable key={k} accessibilityRole="radio" accessibilityLabel={rich ? card.name : `${card.name}, locked`} accessibilityState={{ checked: on }} onPress={() => onPick(k)} style={{ flex: 1, height: 84, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: on && !rich ? t.muted : color, backgroundColor: on && rich ? color : 'transparent', transform: [{ skewX: '-12deg' }] }}>
+                <View style={{ alignItems: 'center', gap: 6, transform: [{ skewX: '12deg' }] }}>
+                  <View><Icon size={26} color={ink} />{rich ? null : <View style={{ position: 'absolute', right: -9, bottom: -4, backgroundColor: t.bg, borderRadius: 7, padding: 1 }}><Lock size={13} color={t.muted} /></View>}</View>
+                  <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={{ color: ink, fontFamily: t.bold, fontSize: 13 }}>{card.name}</Text>
+                </View>
               </Pressable>
             );
           })}
@@ -265,11 +275,13 @@ function PostBox({ drafts, onDrafts, url }: { drafts: string[]; onDrafts: (d: st
     <>
       <TextInput disableFullscreenUI accessibilityLabel="Post text" multiline value={text} onChangeText={v => onDrafts(drafts.map((d, i) => (i === picked ? v : d)))} selectionColor={t.accent} cursorColor={t.accent} style={{ minHeight: 150, textAlignVertical: 'top', borderWidth: 1, borderColor: t.line, borderRadius: t.radius, padding: 14, color: t.text, fontFamily: t.body, fontSize: 16, lineHeight: 23 }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <Muted style={{ fontSize: 13 }}>{length > 280 ? `${length - 280} too long for X` : `${length}/280`}</Muted>
+        <Muted style={{ fontSize: 13 }}>{length > 280 ? `${length - 280} over` : `${length}/280`}</Muted>
         <Btn kind="outline" label={`Another text  ${picked + 1}/${drafts.length}`} onPress={() => setPicked((picked + 1) % drafts.length)} />
       </View>
-      <Btn label="Post on X" disabled={length > 280 || !text.trim()} onPress={() => Linking.openURL(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`)} />
-      <Btn kind="outline" label="Share another way" onPress={() => Share.share({ message: `${text}\n${url}` })} />
+      <Pair>
+        <Btn kind="outline" label="Other apps" accessibilityLabel="Share another way" onPress={() => Share.share({ message: `${text}\n${url}` })} />
+        <Btn label="Post on X" disabled={length > 280 || !text.trim()} onPress={() => Linking.openURL(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`)} />
+      </Pair>
     </>
   );
 }

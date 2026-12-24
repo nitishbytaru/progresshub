@@ -7,14 +7,15 @@ import { fmt, fmtAgo, fmtSigned } from '../../../src/lib/format';
 import { GOAL, isActive } from '../../../src/lib/progress';
 import { Avatar } from '../avatar';
 import { localToday, must, useLoad } from '../data';
-import { Flag, Search, X } from '../icons';
+import { Flag, Search, X, EyeOff, Trophy } from '../icons';
 import { useReduceMotion } from '../motion';
 import { StoppedIcon } from '../race-icons';
 import { supabase } from '../supabase';
 import { DANGER, PODIUM, SUBJECT, race as t } from '../theme';
 import { ReportSheet } from '../report-sheet';
-import { Bar, Btn, IconBtn, Muted, Notice, PlateSpace, usePull, type Note, useLayout } from '../ui';
-import { Offline } from './x';
+import { Bar, Btn, IconBtn, Muted, Notice, PlateSpace, usePull, type Note, useLayout, NotLoaded } from '../ui';
+import { Offline, loadProfile } from './x';
+import { Empty, Tag } from '../visual';
 
 type Racer = { user_id: string; handle: string; display_name: string; avatar_url: string | null; total: number; pace7: number; streak: number; last_logged_on: string };
 type Group = 'racing' | 'finished' | 'inactive';
@@ -23,9 +24,9 @@ const ROW = 65;
 const PAD = 16;
 const HIDDEN_KEY = 'hidden-creators';
 const GROUPS: { value: Group; short: string; label: string; empty: string }[] = [
-  { value: 'racing', short: 'Racing', label: 'racing', empty: 'No one is on the board yet. Log your first day and you will be.' },
-  { value: 'finished', short: '500K', label: 'at 500K', empty: 'No one has reached 500K yet.' },
-  { value: 'inactive', short: 'Inactive', label: 'inactive', empty: 'Everyone is logging.' },
+  { value: 'racing', short: 'Racing', label: 'racing', empty: 'Be the first' },
+  { value: 'finished', short: '500K', label: 'at 500K', empty: 'No one yet' },
+  { value: 'inactive', short: 'Inactive', label: 'inactive', empty: 'Everyone is logging' },
 ];
 
 /** One slim slanted plate with the three groups and how many are in each. The white part slides to the open one. */
@@ -70,6 +71,9 @@ export function LeaderboardScreen() {
     const rows = must(await supabase.from('leaderboard').select('user_id, handle, display_name, avatar_url, total, pace7, streak, last_logged_on').order('total', { ascending: false }).limit(500));
     return (rows ?? []).map(r => ({ ...r, total: Number(r.total), pace7: Math.round(Number(r.pace7)), streak: Number(r.streak ?? 0) }) as Racer);
   });
+  // Null until known, so nobody is called private by mistake.
+  const { data: me } = useLoad('board-me', loadProfile);
+  const alone = me?.is_public === false;
   const pull = usePull(reload);
   const insets = useSafeAreaInsets();
   const { rail, short, wide } = useLayout();
@@ -144,11 +148,11 @@ export function LeaderboardScreen() {
   // Beside the list when there is width, so your place and the switch stay in sight.
   const head = (
         <View onLayout={e => setTop(side ? 0 : e.nativeEvent.layout.height)} style={{ gap: 10, paddingBottom: 10 }}>
-          <Offline stale={stale} />
+          {data ? <Offline stale={stale} /> : stale ? <NotLoaded onRetry={reload} /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: side ? 'wrap' : 'nowrap', justifyContent: 'space-between', gap: 12 }}>
             <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={{ flexShrink: 1, color: t.text, fontFamily: t.display, fontSize: 40, includeFontPadding: false, textTransform: 'uppercase' }}>Race to 500K</Text>
             {place ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`You are number ${place} of ${sets.racing.length}. Go to your row`} onPress={findMe} style={({ pressed }) => ({ height: 48, justifyContent: 'center', marginRight: 6, opacity: pressed ? 0.7 : 1 })}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`You are number ${place} of ${sets.racing.length}${alone ? '. Your profile is private, so only you see this' : ''}. Go to your row`} onPress={findMe} style={({ pressed }) => ({ height: 48, justifyContent: 'center', marginRight: 6, opacity: pressed ? 0.7 : 1 })}>
                 <View style={{ height: 44, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: SUBJECT.rank, transform: [{ skewX: '-12deg' }] }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, transform: [{ skewX: '12deg' }] }}>
                     <Text allowFontScaling={false} style={{ color: t.bg, fontFamily: t.bold, fontSize: 15 }}>You</Text>
@@ -158,6 +162,7 @@ export function LeaderboardScreen() {
               </Pressable>
             ) : null}
           </View>
+          {place && alone ? <Tag Icon={EyeOff} label="Only you see this" say="Your profile is private. Only you see your place." /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: -8 }}>
             <GroupSwitch counts={{ racing: count('racing'), finished: count('finished'), inactive: count('inactive') }} at={group} onPick={setGroup} />
             <IconBtn label={searching ? 'Close search' : 'Search creators'} onPress={() => (searching ? closeSearch() : setSearching(true))}>
@@ -184,8 +189,8 @@ export function LeaderboardScreen() {
   return (
     <>
     {flagged ? (
-      <ReportSheet title={`@${flagged.handle}`} line="Report an offensive name, or hide this creator from your leaderboard." label="Report name" kind="creator" detail={`@${flagged.handle} · ${flagged.display_name}`} id={flagged.user_id} onClose={() => setFlagged(null)}>
-        <Btn kind="outline" label="Hide from my list" onPress={() => { hide([...hidden, flagged.user_id]); setNote({ ok: true, text: `@${flagged.handle} is hidden on this phone.` }); setFlagged(null); }} />
+      <ReportSheet title={`@${flagged.handle}`} line="Report an offensive name, or hide this creator from your leaderboard." facts={[{ Icon: Flag, label: 'Offensive name' }, { Icon: EyeOff, label: 'Hide from list' }]} label="Report name" kind="creator" detail={`@${flagged.handle} · ${flagged.display_name}`} id={flagged.user_id} onClose={() => setFlagged(null)}>
+        <Btn kind="outline" label="Hide" accessibilityLabel="Hide from my list" onPress={() => { hide([...hidden, flagged.user_id]); setNote({ ok: true, text: `@${flagged.handle} hidden` }); setFlagged(null); }} />
       </ReportSheet>
     ) : null}
     <View key={side ? 'side' : 'top'} style={{ flex: 1, flexDirection: side ? 'row' : 'column', backgroundColor: t.bg }}>
@@ -202,7 +207,7 @@ export function LeaderboardScreen() {
       keyboardShouldPersistTaps="handled"
       {...pull}
       ListHeaderComponent={side ? undefined : head}
-      ListEmptyComponent={data ? <View style={{ paddingVertical: 32 }}><Muted style={{ textAlign: 'center' }}>{q ? `No creators match “${query}”.` : GROUPS.find(g => g.value === group)!.empty}</Muted></View> : stale ? undefined : <ActivityIndicator color={t.accent} style={{ marginTop: 40 }} />}
+      ListEmptyComponent={data ? <Empty Icon={q ? Search : sets[group].length ? EyeOff : Trophy} title={q ? 'No match' : sets[group].length ? 'All hidden' : GROUPS.find(g => g.value === group)!.empty} say={q ? `No creators match “${query}”.` : sets[group].length ? 'You hid everyone here.' : undefined} /> : stale ? undefined : <ActivityIndicator color={t.accent} style={{ marginTop: 40 }} />}
       ListFooterComponent={hidden.length ? <View style={{ paddingTop: 16 }}><Btn kind="outline" label={`Show ${hidden.length} hidden`} onPress={() => hide([])} /></View> : undefined}
       renderItem={({ item: r }) => {
         const { you } = r;

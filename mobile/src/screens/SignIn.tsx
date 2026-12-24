@@ -7,6 +7,8 @@ import { Mark } from '../brand';
 import { API_URL } from '../env';
 import { race } from '../theme';
 import { Btn, Muted, Notice, useLayout } from '../ui';
+import { ChartSpline, Dumbbell, Apple } from '../icons';
+import { Facts } from '../visual';
 
 export function SignInScreen() {
   const insets = useSafeAreaInsets();
@@ -27,7 +29,7 @@ export function SignInScreen() {
           ? "This build isn't set up for Google sign-in yet."
           : code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE
             ? 'Update Google Play services, then try again.'
-            : "Couldn't sign in with Google. Check your connection and try again.",
+            : "Couldn't sign in. Try again.",
       );
     }
     setBusy(false);
@@ -38,7 +40,7 @@ export function SignInScreen() {
       <View style={{ gap: 20 }}>
         <Mark />
         <Text accessibilityRole="header" style={{ color: race.text, fontFamily: race.display, fontSize: 56, lineHeight: 64 }}>progresshub</Text>
-        <Text style={{ color: race.muted, fontFamily: race.body, fontSize: 17, lineHeight: 25 }}>Race to 500K impressions on X, and log your training. One account for both.</Text>
+        <Facts say="Race to 500K impressions on X, and log your training. One account for both." items={[{ Icon: ChartSpline, label: '500K on X' }, { Icon: Dumbbell, label: 'Training' }, { Icon: Apple, label: 'Food' }]} />
       </View>
       <View style={{ gap: 14 }}>
         <Notice note={error ? { text: error } : null} />

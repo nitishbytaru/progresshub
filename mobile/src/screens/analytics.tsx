@@ -7,31 +7,36 @@ import { GOAL, MILESTONES, MILESTONE_STEP, addDays, daysBetween, forecast, laps,
 import { MonthPicker } from '../calendar';
 import { Circuit } from '../circuit';
 import { DailyGains } from '../daily-gains';
-import { localToday, useLoad } from '../data';
-import { CalendarDays } from '../icons';
+import { localToday, useLoad, useSaved } from '../data';
+import { CalendarDays, Eye } from '../icons';
 import { useReduceMotion } from '../motion';
 import { PaceDials, fmtSoon } from '../pace';
-import { CarIcon, Finish } from '../race-icons';
+import { CarIcon, Finish, FinishIcon } from '../race-icons';
 import { RangeSwitch, ShiftLights } from '../range-switch';
 import { LAP, SUBJECT, race as t } from '../theme';
-import { Btn, Card, H, More, Muted, Num, Rule, Screen, Scrub, Sheet, TapCard, Cols, useLayout } from '../ui';
+import { Btn, Card, H, More, Muted, Num, Rule, Screen, Scrub, Sheet, TapCard, Cols, useLayout, NotLoaded } from '../ui';
 import { Offline, loadRows, useTarget } from './x';
+import { Empty, DayBoxes } from '../visual';
 
 export function AnalyticsScreen() {
   const navigation = useNavigation<any>();
   const today = localToday();
   const { uid, data, stale, reload } = useLoad('rows', loadRows);
+  useSaved(reload);
   const rows = data ?? [];
   const last = rows.at(-1);
   if (!last || rows.length < 2) {
     return (
       <Screen onRefresh={reload}>
-        <Offline stale={stale} />
+        {data ? <Offline stale={stale} /> : stale ? <NotLoaded onRetry={reload} /> : null}
         {last ? <LapHero total={last.total} rows={rows} today={today} /> : null}
         {data ? (
           <Card>
-            <H>{last ? 'One more day unlocks your forecast' : 'Nothing to analyse yet'}</H>
-            <Muted>Your pace needs two days of logs.</Muted>
+            <Empty
+              title={last ? '1 more day' : 'Log 2 days'}
+              say={last ? 'One more day of logs unlocks your forecast.' : 'Nothing to analyse yet. Your pace needs two days of logs.'}
+              art={<DayBoxes done={rows.length} of={2} color={SUBJECT.days}><FinishIcon size={34} color={t.muted} /></DayBoxes>}
+            />
             {last?.date === today ? null : <Btn label="Log today" onPress={() => navigation.navigate('LogTotal', {})} />}
           </Card>
         ) : stale ? null : <ActivityIndicator color={t.accent} style={{ marginTop: 120 }} />}
@@ -91,7 +96,7 @@ export function Forecasts({ rows }: { rows: DayRow[] }) {
   return (
     <>
       <Card style={{ gap: 14, flexGrow: 0 }}>
-        <H>When you'll reach 500K</H>
+        <View accessible accessibilityRole="header" accessibilityLabel="When you'll reach 500K" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><FinishIcon size={20} color={t.text} /><H>500K around</H></View>
         <PaceDials rows={rows} />
       </Card>
       <Card style={{ gap: 14 }}>
@@ -191,15 +196,15 @@ function LapHero({ total, rows, today }: { total: number; rows: DayRow[]; today:
         <Cols gap={rail ? 24 : 6} stack={!tall} split={[2, 3]}>
         <View>
           <Num size={86}>{fmt(total)}</Num>
-          <Muted style={{ paddingHorizontal: 2, marginTop: -8 }}>impressions in total</Muted>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2, marginTop: -8 }}><Eye size={16} color={t.muted} /><Muted>impressions</Muted></View>
         </View>
         <View style={{ flexDirection: 'row', gap: 20, paddingHorizontal: 6 }}>
           {/* One block is 50K. */}
-          <Slant solid color={SUBJECT.distance} value={fmtPct(pct)} unit="of 500K">
+          <Slant solid color={SUBJECT.distance} value={fmtPct(pct)} icon={<FinishIcon size={24} color={t.bg} />}>
             {recent.map((d, i) => <Block key={d}><View style={{ height: 10, width: `${Math.min(100, Math.max(0, pct * BLOCKS - i * 100))}%`, backgroundColor: SUBJECT.distance }} /></Block>)}
           </Slant>
           {/* One block is a day; the last one is today. */}
-          <Slant color={SUBJECT.days} value={fmt(rows.length)} unit={rows.length === 1 ? 'day logged' : 'days logged'}>
+          <Slant color={SUBJECT.days} value={fmt(rows.length)} icon={<CalendarDays size={22} color={t.text} />} unit={rows.length === 1 ? 'day' : 'days'}>
             {recent.map(d => <Block key={d} ring={d === today && !done.has(d)}>{done.has(d) ? <View style={{ height: 10, backgroundColor: SUBJECT.days }} /> : null}</Block>)}
           </Slant>
         </View>
@@ -208,14 +213,15 @@ function LapHero({ total, rows, today }: { total: number; rows: DayRow[]; today:
     </View>
   );
 }
-function Slant({ value, unit, solid, color, children }: { value: string; unit: string; solid?: boolean; color: string; children: ReactNode }) {
+function Slant({ value, icon, unit, solid, color, children }: { value: string; icon: ReactNode; unit?: string; solid?: boolean; color: string; children: ReactNode }) {
   const ink = solid ? t.bg : t.text;
   return (
     <View style={{ flex: 1, gap: 6, transform: [{ skewX: '-12deg' }] }}>
       <View style={{ height: 52, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: color, backgroundColor: solid ? color : t.bg }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, transform: [{ skewX: '12deg' }] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, transform: [{ skewX: '12deg' }] }}>
+          {icon}
           <Text allowFontScaling={false} style={{ color: ink, fontFamily: t.num, fontSize: 34, includeFontPadding: false }}>{value}</Text>
-          <Text allowFontScaling={false} style={{ color: ink, fontFamily: t.bold, fontSize: 12 }}>{unit}</Text>
+          {unit ? <Text allowFontScaling={false} style={{ marginLeft: -4, color: ink, fontFamily: t.bold, fontSize: 13 }}>{unit}</Text> : null}
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 4 }}>{children}</View>
@@ -346,9 +352,10 @@ export function Deadline({ uid, total, from, today, pace, onShare }: { uid: stri
   const [saved, pick] = useTarget(uid);
   const [open, setOpen] = useState(false);
   const target = pickTarget(saved, from, today);
-  const { remaining, days, perDay: needed } = targetPlan(total, from, target);
-  const onTime = pace * days >= remaining;
-  const early = onTime && pace > 0 ? days - Math.ceil(remaining / pace) : 0;
+  const { remaining, days, perDay: needed } = targetPlan(total, from, target, today);
+  // Half an impression of slack: a pace is a division, so an exact hit can land a hair under.
+  const onTime = pace * days >= remaining - 0.5;
+  const early = onTime && pace > 0 ? days - Math.ceil((remaining - 0.5) / pace) : 0;
   const result = remaining === 0 ? '500K reached' : !onTime ? `${fmtCompact(remaining - pace * days)} short` : early > 0 ? `${fmt(early)} ${early === 1 ? 'day' : 'days'} early` : 'On time';
   return (
     <>

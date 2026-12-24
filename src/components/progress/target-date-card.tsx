@@ -57,7 +57,7 @@ export function TargetDateCard({ total, from, today, pace7, savedTarget, share }
   const { min, max } = targetRange(from, today);
   const [target, pick] = useTarget(pickTarget(savedTarget, from, today));
 
-  const { remaining, days, perDay: needed } = targetPlan(total, from, target);
+  const { remaining, days, perDay: needed } = targetPlan(total, from, target, today);
   // Whoever is faster stands at the line when the deadline comes; the other is as far as its pace gets.
   const onTime = pace7 * days >= remaining;
   const fastest = Math.max(pace7, needed, 1);

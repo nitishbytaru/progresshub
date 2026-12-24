@@ -58,11 +58,11 @@ test('Fit food: change a portion, remove, add with one tap and take it back, add
   await press(/^Boiled eggs added\. Take it back$/);
   await press(/Not listed/);
   await type(/^Name$/, 'Mango lassi');
-  await type(/^Calories$/, '220');
+  await type(/^Calories$/, '1,200');
   await press(/^Add to snacks$/);
-  expect((await logged('snack'))[0]).toMatchObject({ name: 'Mango lassi', kcal: 220, source: 'custom' });
+  expect((await logged('snack'))[0]).toMatchObject({ name: 'Mango lassi', kcal: 1200, source: 'custom' });
   await press(/^Done, 1 added$/);
-  await press(/^Snacks: 220 kcal, 1 food\b/);
+  await press(/^Snacks: 1,200 kcal, 1 food\b/);
 });
 
 test('Fit food: without a profile the plate shows what was eaten and offers to set targets', async () => {

@@ -7,12 +7,12 @@ import { fmt, fmtCompact, fmtDate, fmtDateShort } from '../../../src/lib/format'
 import { GOAL, MILESTONE_STEP, addDays, daysBetween, laps, milestoneCrossed, withDeltas, type Entry } from '../../../src/lib/progress';
 import { LIMITS, parseImpressions, validateEntry } from '../../../src/lib/validation';
 import { MonthPicker } from '../calendar';
-import { localToday, useLoad } from '../data';
+import { localToday, tellSaved, useLoad } from '../data';
 import { ArrowDown, ArrowUp, CalendarDays, Check, Crown, Flag, X } from '../icons';
 import { PitBoard } from '../pit-board';
 import { supabase } from '../supabase';
 import { LAP, race as t } from '../theme';
-import { Btn, IconBtn, Muted, Sheet, Cols, useLayout } from '../ui';
+import { Btn, Pair, IconBtn, Muted, Sheet, Cols, useLayout, NotLoaded } from '../ui';
 import { loadRows } from './x';
 
 /** The daily log on its own screen: the day, the total, and what that total gained while it is typed. */
@@ -39,10 +39,7 @@ export function LogTotalScreen() {
         {data ? (
           <LogForm tight={tight} uid={uid} entries={data} bottom={insets.bottom} onDone={close} onChange={reload} onShare={() => navigation.popTo('Main', { screen: 'X', params: { screen: 'Share' } })} />
         ) : stale ? (
-          <View style={{ padding: 16, gap: 12 }}>
-            <Muted>Couldn't load your logs, and a new one is checked against them. Check your connection.</Muted>
-            <Btn label="Try again" onPress={reload} />
-          </View>
+          <View style={{ padding: 16 }}><NotLoaded onRetry={reload} /></View>
         ) : (
           <ActivityIndicator color={t.accent} style={{ marginTop: 80 }} />
         )}
@@ -90,9 +87,10 @@ function LogForm({ tight, uid, entries, bottom, onDone, onChange, onShare }: For
     setFailed(null);
     if (error || value === null) return;
     setBusy(true);
-    const result = await saveEntryFor(supabase, uid, date, value, today).catch(() => ({ ok: false as const, error: 'No connection. Your number is still here: try again in a moment.' }));
+    const result = await saveEntryFor(supabase, uid, date, value, today).catch(() => ({ ok: false as const, error: 'Not saved. No connection.' }));
     setBusy(false);
     if (!result.ok) return setFailed(result.error);
+    tellSaved();
     Keyboard.dismiss();
     setSaved({ total: value, gain: before ? value - before.total : null, days: before ? daysBetween(before.date, date) : 0, crossed });
     onChange();
@@ -111,11 +109,13 @@ function LogForm({ tight, uid, entries, bottom, onDone, onChange, onShare }: For
           ) : (
             <PitBoard total={saved.gain} turn="saved" color={lap ? LAP[lap] : t.text} card={42} />
           )}
-          <Muted style={{ textAlign: 'center' }}>{saved.crossed ? (saved.crossed >= GOAL ? 'You reached 500K.' : `Next stop: ${fmtCompact(saved.crossed + MILESTONE_STEP)}.`) : saved.gain === null ? 'Your starting line. Gains show from the next log.' : `${saved.days > 1 ? `In ${saved.days} days, now` : 'Now'} ${fmt(saved.total)} in total`}</Muted>
+          <Muted style={{ textAlign: 'center' }}>{saved.crossed ? (saved.crossed >= GOAL ? '500K reached' : `Next: ${fmtCompact(saved.crossed + MILESTONE_STEP)}`) : saved.gain === null ? 'Your starting line' : `${fmt(saved.total)} total${saved.days > 1 ? `, ${saved.days} days` : ''}`}</Muted>
         </ScrollView>
         <View style={foot}>
-          {saved.crossed ? <Btn label="Share it on X" onPress={onShare} /> : null}
-          <Btn kind={saved.crossed ? 'outline' : 'primary'} label="Done" onPress={onDone} />
+          <Pair>
+            <Btn kind={saved.crossed ? 'outline' : 'primary'} label="Done" onPress={onDone} />
+            {saved.crossed ? <Btn label="Share it on X" onPress={onShare} /> : null}
+          </Pair>
         </View>
       </View>
     );
@@ -177,7 +177,7 @@ function LogForm({ tight, uid, entries, bottom, onDone, onChange, onShare }: For
             style={{ height: 82, padding: 0, borderBottomWidth: 2, borderColor: problem ? t.text : t.muted, color: t.text, fontFamily: t.num, fontSize: 60, includeFontPadding: false }}
           />
           <View style={{ marginTop: 10 }} accessibilityLiveRegion="polite">
-            {problem ? <Text accessibilityRole="alert" style={{ color: t.text, fontFamily: t.bold, fontSize: 14, lineHeight: 20 }}>{problem}</Text> : after ? <Muted>{`Up to ${fmt(after.total)}, your total on ${fmtDateShort(after.date)}.`}</Muted> : null}
+            {problem ? <Text accessibilityRole="alert" style={{ color: t.text, fontFamily: t.bold, fontSize: 14, lineHeight: 20 }}>{problem}</Text> : after ? <Muted>{`Up to ${fmt(after.total)} (${fmtDateShort(after.date)})`}</Muted> : null}
             {existing || problem || tight ? null : (
               <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://x.com/i/account_analytics')} style={{ minHeight: 40, justifyContent: 'center', alignSelf: 'flex-start' }}>
                 <Muted style={{ textDecorationLine: 'underline' }}>Open X analytics</Muted>
@@ -209,7 +209,7 @@ function LogGain({ tight, entries, date, value, milestone }: { tight: boolean; e
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Flag size={16} color={t.text} />
-        <View style={{ flex: 1 }}><Muted>First log: your starting line. Gains show from the next one.</Muted></View>
+        <View style={{ flex: 1 }}><Muted>Your starting line</Muted></View>
       </View>
     );
   }
@@ -218,7 +218,7 @@ function LogGain({ tight, entries, date, value, milestone }: { tight: boolean; e
   const timing = mine === null ? undefined : lap.get(date);
   const Icon = timing === 'best' ? Crown : timing === 'faster' ? ArrowUp : ArrowDown;
   const diff = mine !== null && before.delta !== null ? mine - before.delta : null;
-  const verdict = timing === 'best' ? 'Best day ever' : diff === null ? 'Your first gain' : diff === 0 ? `Same as ${fmtDateShort(before.date)}` : `${fmt(Math.abs(diff))} ${gap > 1 ? 'a day ' : ''}${diff > 0 ? 'up' : 'down'} on ${fmtDateShort(before.date)}`;
+  const verdict = timing === 'best' ? 'Best day ever' : mine === 0 ? 'No new impressions' : diff === null ? 'Your first gain' : diff === 0 ? `Same as ${fmtDateShort(before.date)}` : `${fmt(Math.abs(diff))} ${gap > 1 ? 'a day ' : ''}${diff > 0 ? 'up' : 'down'} on ${fmtDateShort(before.date)}`;
   const bars = past.filter(r => r.delta !== null).slice(-6);
   const max = Math.max(1, mine ?? 0, ...bars.map(r => r.delta ?? 0));
   const h = (n: number) => Math.max((n / max) * BAR, 2);

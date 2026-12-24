@@ -1,4 +1,4 @@
-/* Doorway between the two products: one week, read from both sides. Each side keeps that product's own colours. */
+/* Doorway between the two products: one wheel, half racing tyre and half bumper plates (drawn in lib/hub-wheel.ts). */
 @import "tailwindcss";
 
 @theme inline {
@@ -8,22 +8,6 @@
   --color-night: #000000;
   --color-chalk: #f4f4f2;
   --color-chalk-dim: #a3a39e;
-  --color-steel: #9aa3ad;
-  --color-lap-best: #bd72ff;
-  --color-lap-faster: #2fd06b;
-  --color-lap-slower: #ffd23c;
-}
-
-/* Fit's plate colours, by the names `PLATE` in lib/fit-units.ts uses. Same values as fit.css. */
-:root {
-  --plate-chest: #d7262e;
-  --plate-back: #1e5bc6;
-  --plate-legs: #f2c230;
-  --plate-shoulders: #2f8f4e;
-  --plate-biceps: #f2711c;
-  --plate-triceps: #8b4fd8;
-  --plate-arms: #22c1c9;
-  --plate-abs: #f06ba8;
 }
 
 html {
@@ -47,72 +31,159 @@ body {
   color: #000000;
 }
 
-/* Both sides and the days share these heights, so every row lines up across the spine. */
-.hub-board {
-  --row: 2.25rem;
-  --total: 4.625rem;
+/* --r is the wheel's radius. Phones: title, half wheel, pictures and button in two columns that meet at the seam. */
+.hub {
+  --r: min(50vw - 1rem, 24dvh, 22rem);
 }
-@media (min-width: 64rem) {
-  .hub-board {
-    --row: 3.25rem;
-    --total: 5rem;
-  }
+.hub-doors {
+  display: grid;
+  grid-template-columns: var(--r) var(--r);
 }
-.hub-row {
-  height: var(--row);
-}
-.hub-total {
-  min-height: var(--total);
-}
-.hub-days {
-  top: var(--total);
-}
-.hub-plate {
-  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.25);
-}
-
-/* Pointing at one product lets the other step back. */
 .hub-door {
+  display: grid;
+  gap: 1.25rem;
   outline: none;
-  transition: opacity 0.25s ease-out;
 }
-.hub-door:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 6px;
+.hub-fit {
+  text-align: right;
 }
-.hub-board:has(.hub-door:hover) .hub-door:not(:hover) {
-  opacity: 0.4;
+.hub-title {
+  font-size: clamp(2.75rem, calc(var(--r) * 0.36), 6rem);
+  line-height: 0.88;
+  text-transform: uppercase;
+}
+.hub-half {
+  width: var(--r);
+  height: calc(var(--r) * 2);
+  overflow: visible;
+}
+.hub-x :is(.hub-facts, .hub-open) {
+  margin-right: 0.75rem;
+}
+.hub-fit :is(.hub-facts, .hub-open) {
+  margin-left: 0.75rem;
 }
 
-/* The week fills in a day at a time, out from the middle. */
+/* Wide or sideways: the wheel stands in the middle, each product's words on its own side. */
+@media (min-width: 60rem), (min-width: 36rem) and (max-height: 30rem) {
+  .hub {
+    --r: min(22vw, 38dvh, 24rem);
+  }
+  .hub-doors {
+    grid-template-columns: auto auto;
+  }
+  .hub-door {
+    grid-template-columns: min(16rem, 21vw) var(--r);
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: 2.5rem;
+    row-gap: 1.75rem;
+  }
+  .hub-fit {
+    grid-template-columns: var(--r) min(16rem, 21vw);
+    text-align: left;
+  }
+  .hub-title {
+    font-size: clamp(2.25rem, 6.6vw, 6rem);
+    align-self: end;
+  }
+  .hub-half {
+    grid-area: 1 / 2 / -1 / 3;
+    align-self: center;
+  }
+  .hub-fit .hub-half {
+    grid-column: 1 / 2;
+  }
+  .hub-x > :not(.hub-half) {
+    grid-column: 1;
+    margin-right: 0;
+  }
+  .hub-fit > :not(.hub-half) {
+    grid-column: 2;
+    margin-left: 0;
+  }
+}
+@media (min-width: 36rem) and (max-height: 30rem) {
+  .hub-door {
+    row-gap: 0.75rem;
+  }
+}
+
+/* Pointing at one half pulls it off the seam and turns it; the other steps back. */
+.hub-door:focus-visible .hub-open {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.hub-half {
+  transition:
+    translate 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.25s ease-out;
+}
+.hub-arrow {
+  transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hub-doors:has(.hub-door:is(:hover, :focus-visible)) .hub-door:not(:hover, :focus-visible) .hub-half {
+  opacity: 0.45;
+}
+.hub-door:is(:hover, :focus-visible) .hub-arrow {
+  translate: 0.25rem;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .hub-row {
-    --wait: calc(var(--i, 0) * 110ms + 150ms);
+  .hub-turn {
+    transition: rotate 1.4s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .hub-bar {
-    transform-origin: right;
-    animation: hub-grow 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--wait) both;
+  .hub-x:is(:hover, :focus-visible, :active) .hub-half {
+    translate: -0.5rem;
   }
-  .hub-plate {
-    animation: hub-load 0.45s cubic-bezier(0.16, 1, 0.3, 1) var(--wait) both;
+  .hub-fit:is(:hover, :focus-visible, :active) .hub-half {
+    translate: 0.5rem;
   }
-  .hub-label {
-    animation: hub-show 0.3s ease-out calc(var(--wait) + 200ms) both;
+  .hub-x:is(:hover, :focus-visible, :active) .hub-turn {
+    rotate: -360deg;
+  }
+  .hub-fit:is(:hover, :focus-visible, :active) .hub-turn {
+    rotate: 120deg;
+  }
+  /* The tyre rolls in from the left, then the plates drop onto the bar beside it. */
+  .hub-x .hub-half {
+    animation: hub-roll 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .hub-x .hub-turn {
+    animation: hub-spin 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .hub-fit .hub-half {
+    animation: hub-drop 0.75s linear 0.25s both;
   }
 }
-@keyframes hub-grow {
+@keyframes hub-roll {
   from {
-    transform: scaleX(0);
+    transform: translateX(-60vw);
   }
 }
-@keyframes hub-load {
+@keyframes hub-spin {
   from {
-    transform: translateX(6rem);
-    opacity: 0;
+    transform: rotate(-200deg);
   }
 }
-@keyframes hub-show {
-  from {
-    opacity: 0;
+@keyframes hub-drop {
+  0% {
+    transform: translateY(-100dvh);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  45% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1);
+  }
+  66% {
+    transform: translateY(-1.75rem);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4);
+  }
+  86% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  93% {
+    transform: translateY(-0.3rem);
+    animation-timing-function: ease-in;
   }
 }
