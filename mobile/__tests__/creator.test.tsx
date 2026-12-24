@@ -48,7 +48,7 @@ test('tapping a creator opens their page in the app, not the website', async () 
 test('a creator who went private shows no numbers', async () => {
   await supabase.from('profiles').update({ is_public: false }).eq('id', 'c');
   await press(/^3\. Sample Three/);
-  expect(app.root.findAll(n => n.props.children === "@sample_three isn't public").length).toBeGreaterThan(0);
+  expect(app.root.findAll(n => n.props.children === "@sample_three is private").length).toBeGreaterThan(0);
   expect(labels().filter(l => l.startsWith('338,400'))).toEqual([]);
 });
 

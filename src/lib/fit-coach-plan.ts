@@ -132,7 +132,16 @@ export function fallbackPlan(input: { today: string; merged: MergedDay[]; logs: 
       continue;
     }
     const prev = plan.at(-1)?.muscles ?? [];
-    const best = GROUPS.filter((g) => !g.some((m) => overlaps(prev, m))).sort((a, b) => Math.min(...b.map((m) => since[m])) - Math.min(...a.map((m) => since[m])))[0] ?? ["legs"];
+    const whole = GROUPS.filter((g) => !g.some((m) => overlaps(prev, m)));
+    // After a day that trained nearly everything no pairing is free, but one half of it can be.
+    const free = whole.length ? whole : GROUPS.map((g) => g.filter((m) => !overlaps(prev, m))).filter((g) => g.length);
+    const least = (g: Muscle[]) => Math.min(...g.map((m) => since[m]));
+    const mean = (g: Muscle[]) => g.reduce((n, m) => n + since[m], 0) / g.length;
+    const best = free.sort((a, b) => least(b) - least(a) || mean(b) - mean(a))[0];
+    if (!best) {
+      plan.push({ day, muscles: [], rest: true, note: "Rest & recover" });
+      continue;
+    }
     plan.push({ day, muscles: order(best), rest: false, note: "Most rested" });
     for (const m of MUSCLES) since[m] += 1;
     best.forEach((m) => (since[m] = 0));

@@ -1,6 +1,15 @@
 # Releasing progresshub on Google Play
 
-**Status on 2026-12-23: the app changed a lot after the store pictures and `.aab` of December 21, so both must be made again.** Nothing has been uploaded to Play yet. Work through the lists below in order.
+**Status on 2026-12-23: listing on Play is the next job.** The app and website are finished and live, and nothing has been uploaded to Play yet.
+
+**Next session, in this order**
+
+1. New screenshots (Claude; needs the phone plugged in and unlocked, or the tablet charged)
+2. Upload key backup and the support mailbox (you)
+3. Play Console: create the app, upload the `.aab`, fill in the forms (you, with the texts and answers below)
+4. The second Google client from Play's SHA-1, then test sign-in from the Play version (both)
+
+**Have ready:** a Google Play developer account (one-time $25 fee and an identity check, which can take days), and a spare Google account for Play's reviewers.
 
 ## Done
 
@@ -23,14 +32,14 @@
     - [x] X: daily progress as a window from a button, the analytics, leaderboard and profile redesigns, the tutorial, the new progress share card
     - [x] Check links to the X site: its main address is the landing page now, and the app is at `/analytics`
 - [x] Merge the `android-app` branch into `main`. That deploys the website. Last merged 2026-12-23, with the new chooser page.
-- [x] App round of 2026-12-23: live workout logging, calmer screens, streak chain, gym days calendar, plain labels, no mascot
+- [x] App round of 2026-12-23: live workout logging, calmer screens, streak chain, gym days calendar, plain labels, no mascot, tablet and sideways layouts
 - [ ] Back up the upload key somewhere off the laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it, but the domain has no MX records (checked 2026-12-21), so mail sent there bounces.
 - [ ] Remove `progresshub://auth` from Supabase → Authentication → Redirect URLs if it was added. The app no longer uses it.
 - [ ] Check on a phone: TalkBack, offline use, and the coffee button on the website's Connect page
 - [x] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
 - [x] Banner redrawn to match the start screen (`store/feature-1024x500.png`)
-- [ ] Retake the screenshots in `store/screenshots/`: the ones from 2026-12-21 show the old Fit screens, Dumbo and the old Ranks badge. How: a `SAMPLE_DATA=1` build, with `applicationIdSuffix '.sample'` so it installs beside the real app and nobody is signed out. Play allows at most a 2:1 shape.
+- [ ] Retake the screenshots in `store/screenshots/`: the ones from 2026-12-21 show the old Fit screens, Dumbo and the old Ranks badge. How: install the debug build (`space.progresshub.app.dev`, beside the real app, so nobody is signed out) and serve it with `SAMPLE_DATA=1 npx react-native start`. Take the same eight screens at 1080 wide, cropped to 1080x2112 like the old ones; Play allows at most a 2:1 shape. Take 7-inch and 10-inch tablet pictures too: the app has a tablet layout now.
 - [ ] Build the `.aab` again (see Build). The last one is from 2026-12-21 and is out of date. Build again whenever anything under `mobile/` or `src/lib` changes.
 
 ## 2. Publishing

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
@@ -17,6 +17,7 @@ import {
 import { UNIT_COOKIE, fmtWeight, type Unit } from "@/lib/fit-units";
 import { saveProfile, type ProfileState } from "./actions";
 import { fitBusy, fitError, fitToast } from "@/components/fit/fit-toast";
+import { YearPicker } from "./year-picker";
 import { PlateLoader } from "@/components/fit/plate-loader";
 import { SectionHead } from "@/components/fit/section-head";
 import { Dumbo } from "@/components/fit/dumbo";
@@ -107,11 +108,14 @@ export function ProfileForm({
   latestKg,
   today,
   unit: savedUnit,
+  burn,
 }: {
   profile: FitProfile | null;
   latestKg: number | null;
   today: string;
   unit: Unit;
+  /** What you really burn, once there is enough food and weight logged. */
+  burn?: number;
 }) {
   const router = useRouter();
   const setup = profile === null;
@@ -178,6 +182,7 @@ export function ProfileForm({
           },
           latestKg,
           today,
+          burn,
         )
       : null;
 
@@ -199,17 +204,8 @@ export function ProfileForm({
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Birth year">
-              <input
-                name="birth_year"
-                inputMode="numeric"
-                value={birth}
-                onChange={(e) =>
-                  setBirth(e.target.value.replace(/\D/g, "").slice(0, 4))
-                }
-                className={inputCls}
-                aria-label="Birth year"
-                required
-              />
+              {/* The database takes 1920 to 2015; the app is for ages 13 and up. */}
+              <YearPicker name="birth_year" value={birth} min={1920} max={Math.min(2015, Number(today.slice(0, 4)) - 13)} start={2000} onPick={setBirth} className={inputCls} />
             </Field>
             <Field label="Height" hint="cm">
               <input
@@ -356,6 +352,19 @@ export function ProfileForm({
     setDir(i > step ? 1 : -1);
     setStep(i);
   };
+  // The balance above links here: open the goal, then bring the form into view.
+  const form = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const open = () => {
+      if (location.hash !== "#goal") return;
+      setStep(setup ? 0 : 1);
+      form.current?.scrollIntoView({ block: "start" });
+      // So that the same link works again.
+      history.replaceState(history.state, "", location.pathname + location.search);
+    };
+    addEventListener("hashchange", open);
+    return () => removeEventListener("hashchange", open);
+  }, [setup]);
   const age = Number(birth) > 1900 ? Number(today.slice(0, 4)) - Number(birth) : null;
   const summary = [
     [height ? `${height} cm` : "—", age ? `${age}y` : null].filter(Boolean).join(" · "),
@@ -370,7 +379,7 @@ export function ProfileForm({
 
   return (
     <div className="grid gap-5 md:grid-cols-12 md:items-start md:gap-6">
-      <div className="card-in flex min-w-0 flex-col gap-4 rounded-2xl border border-outline p-4 sm:p-6 md:col-span-7" style={{ "--card-i": 1 } as CSSProperties}>
+      <div ref={form} className="card-in flex min-w-0 scroll-mt-6 flex-col gap-4 rounded-2xl border border-outline p-4 sm:p-6 md:col-span-7" style={{ "--card-i": 1 } as CSSProperties}>
         {setup ? (
           <ol className="flex gap-2" aria-label="Setup steps">
             {sections.map((s, i) => (
@@ -581,9 +590,9 @@ export function ProfileForm({
             </dl>
             <p
               className="text-xs text-ink-subtle"
-              title="Estimates from your last weigh-in; the coach adapts once you log food for 2 weeks."
+              title="Estimates, not medical advice. They adapt once you log food for 2 weeks."
             >
-              from {fmtWeight(latestKg!, unit)} {unit} · estimate
+              {burn ? "from your food + weigh-ins" : `from ${fmtWeight(latestKg!, unit)} ${unit}`} · estimate
             </p>
           </>
         ) : (

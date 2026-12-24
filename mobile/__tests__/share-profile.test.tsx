@@ -55,3 +55,15 @@ test('Profile: a new name is saved, and deleting needs the word typed', async ()
   expect(buttons(/^Delete account$/).filter(n => n.props.kind === 'danger' || n.props.accessibilityState?.disabled === false)).toHaveLength(0);
   expect(erase).not.toHaveBeenCalled();
 });
+
+test('Profile: signing out asks first, and is not in the same box as deleting', async () => {
+  const out = jest.spyOn(supabase.auth, 'signOut' as never);
+  await press(/profile/i);
+  await press(/^Sign out$/);
+  expect(out).not.toHaveBeenCalled();
+  await press(/^Stay$/);
+  expect(buttons(/^Stay$/)).toHaveLength(0);
+  const erase = app.root.findAll(n => n.props.accessibilityLabel === 'Erase')[0];
+  expect(erase.findAll(n => label(n) === 'Delete account').length).toBeGreaterThan(0);
+  expect(erase.findAll(n => label(n) === 'Sign out')).toHaveLength(0);
+});

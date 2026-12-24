@@ -306,7 +306,7 @@ export function AddFoodDialog({
           <DialogTitle className="font-display text-3xl font-bold uppercase">
             Add to {mealLabel(meal)}
           </DialogTitle>
-          <DialogDescription className="text-sm text-ink-subtle">
+          <DialogDescription className="sr-only">
             Search the list, describe it, or make your own food.
           </DialogDescription>
         </div>

@@ -5,7 +5,7 @@ import { fmt, fmtCompact, fmtDate, fmtDateShort, fmtPct, fmtSigned } from '../..
 import { GOAL, addDays, daysBetween, forecast, laps, paceOver, type DayRow } from '../../src/lib/progress';
 import { useReduceMotion } from './motion';
 import { LAP, SUBJECT, race as t } from './theme';
-import { Bar, Muted, Pick, Rule, Sheet, Stat } from './ui';
+import { Bar, Muted, Pick, Rule, Sheet, Stat, More } from './ui';
 
 const LIGHTS = 25;
 const spoke = (i: number) => {
@@ -31,7 +31,7 @@ function Dial({ perDay, best, color, small }: { perDay: number; best: number; co
   }, [lit, reduce]);
   const words = { fill: t.muted, fontFamily: t.body, fontSize: 12, textAnchor: 'middle' as const };
   return (
-    <Svg width={small ? 60 : 132} height={small ? 45 : 110} viewBox={small ? '0 0 120 90' : '0 0 120 100'}>
+    <Svg width={small ? 84 : 132} height={small ? 63 : 110} viewBox={small ? '0 0 120 90' : '0 0 120 100'}>
       <Path d={spokes(0, LIGHTS - 1)} stroke={t.track} strokeWidth={5} />
       <Path d={spokes(0, Math.min(on, LIGHTS - 1))} stroke={color} strokeWidth={5} />
       <Path d={spoke(LIGHTS - 1)} stroke={LAP.best} strokeWidth={5} />
@@ -54,14 +54,14 @@ type Span = '7' | '28';
 const SPANS: { value: Span; label: string }[] = [{ value: '7', label: 'Last 7 days' }, { value: '28', label: 'Last 28 days' }];
 const COLOR: Record<Span, string> = { 7: SUBJECT.distance, 28: SUBJECT.distanceDim };
 
-/** The two paces, small: the meter and its finish day. A tap opens everything behind that pace. */
+/** The two paces, one row each: the meter, the days it looks at and its finish day. A tap opens everything behind that pace. */
 export function PaceDials({ rows }: { rows: DayRow[] }) {
   const [open, setOpen] = useState<Span | null>(null);
   const last = rows[rows.length - 1];
   const best = Math.max(1, ...rows.map(r => r.delta ?? 0), paceOver(rows, 7), paceOver(rows, 28));
   return (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      {SPANS.map(({ value, label }) => {
+    <View>
+      {SPANS.map(({ value, label }, i) => {
         const pace = paceOver(rows, Number(value));
         const eta = forecast(last.total, pace, last.date);
         return (
@@ -71,14 +71,11 @@ export function PaceDials({ rows }: { rows: DayRow[] }) {
             accessibilityLabel={`${label}: ${fmtSigned(pace)} a day, ${eta ? `500K around ${fmtDate(eta.etaDate)}` : 'no estimate yet'}. Show details`}
             onPress={() => setOpen(value)}
             android_ripple={{ color: 'rgba(127,127,127,0.35)' }}
-            style={{ flex: 1, gap: 2, minHeight: 64, paddingHorizontal: 8, paddingVertical: 6, borderWidth: 1, borderColor: t.line, borderRadius: t.radius, overflow: 'hidden' }}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: t.muted, fontFamily: t.body, fontSize: 13, lineHeight: 17 }}>{`At last ${value} days' pace`}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Dial small perDay={pace} best={best} color={COLOR[value]} />
-              <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={{ color: t.text, fontFamily: t.num, fontSize: 26, lineHeight: 30, includeFontPadding: false, textTransform: 'uppercase' }}>{eta ? fmtSoon(eta.etaDate, last.date) : '—'}</Text>
-              </View>
-            </View>
+            style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 16, borderTopWidth: i ? 1 : 0, borderColor: t.line }}>
+            <Dial small perDay={pace} best={best} color={COLOR[value]} />
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}><Text maxFontSizeMultiplier={1.2} style={{ color: t.muted, fontFamily: t.num, fontSize: 20 }}>{value}</Text><Muted style={{ fontSize: 13 }}>days</Muted></View>
+            <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={{ flex: 1, textAlign: 'right', color: t.text, fontFamily: t.num, fontSize: 38, includeFontPadding: false, textTransform: 'uppercase' }}>{eta ? fmtSoon(eta.etaDate, last.date) : '—'}</Text>
+            <More />
           </Pressable>
         );
       })}
@@ -131,7 +128,7 @@ function PaceDetails({ rows, best, span, onSpan, onClose }: { rows: DayRow[]; be
       {SPANS.map(s => <Stat key={s.value} label={s.label} value={`${fmtSigned(paces[s.value])} a day`} main={s.value === span}><Bar pct={(paces[s.value] / fastest) * 100} color={COLOR[s.value]} /></Stat>)}
       <Rule />
       <Stat label="To go" value={fmt(toGo)}><Bar pct={(last.total / GOAL) * 100} color={SUBJECT.distance} /></Stat>
-      <Muted style={{ fontSize: 13 }}>{`${fmtPct((last.total / GOAL) * 100)} done. Dates are estimates, not promises.`}</Muted>
+      <Muted style={{ fontSize: 13 }}>{`${fmtPct((last.total / GOAL) * 100)} done. Estimated dates.`}</Muted>
     </Sheet>
   );
 }

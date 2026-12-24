@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, PixelRatio, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useUid } from './auth';
 import { supabase } from './supabase';
@@ -9,7 +9,9 @@ import type { Theme } from './theme';
 export function Avatar({ src, name, size, theme: t, square }: { src: string | null; name: string; size: number; theme: Theme; square?: boolean }) {
   const [broken, setBroken] = useState<string | null>(null);
   const frame = { width: size, height: size, borderRadius: square ? 0 : size / 2 };
-  if (src && broken !== src) return <Image source={{ uri: src }} onError={() => setBroken(src)} style={[frame, { backgroundColor: t.track }]} />;
+  // Google hands out a 96px photo; it draws any size asked for.
+  const sharp = src?.replace(/[=]s\d+-c$/, `=s${Math.min(512, PixelRatio.getPixelSizeForLayoutSize(Math.max(size, 48)))}-c`);
+  if (src && broken !== src) return <Image source={{ uri: sharp }} onError={() => setBroken(src)} style={[frame, { backgroundColor: t.track }]} />;
   return (
     <View style={[frame, { alignItems: 'center', justifyContent: 'center', backgroundColor: t.track }]}>
       <Text allowFontScaling={false} style={{ color: t.text, fontFamily: t.num, fontSize: size * 0.5, includeFontPadding: false }}>{(name.trim()[0] ?? '?').toUpperCase()}</Text>
@@ -30,7 +32,8 @@ export function useMe() {
   useEffect(() => {
     if (!uid || kept?.uid === uid) return;
     let live = true;
-    const key = `cache:${uid}:me`;
+    // Its own key: a page's saved copy (useLoad) under the same name would be read as this, and this as that.
+    const key = `cache:${uid}:face`;
     const use = (next: Me) => live && setMe(next);
     (async () => {
       const saved = await AsyncStorage.getItem(key).catch(() => null);

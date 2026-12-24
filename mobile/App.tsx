@@ -101,7 +101,8 @@ function XFrame({ children }: { children: React.ReactNode }) {
 const xBar = (p: BottomTabBarProps) => (p.descriptors[p.state.routes[p.state.index].key].options.tabBarPosition === 'left' ? <Rail {...p} on="X" theme={race} account="Profile" /> : <BottomTabBar {...p} />);
 const fitBar = (p: BottomTabBarProps) => (p.descriptors[p.state.routes[p.state.index].key].options.tabBarPosition === 'left' ? <Rail {...p} on="Fit" theme={plates} account="Me" /> : <BottomTabBar {...p} />);
 const xLayout = ({ children }: { children: React.ReactNode }) => <WithLogPlate on="X">{children}</WithLogPlate>;
-const fitLayout = ({ children }: { children: React.ReactNode }) => <WithLogPlate on="Fit">{children}</WithLogPlate>;
+// Food has a "+" on every meal; the button would cover one.
+const fitLayout = ({ children, route }: { children: React.ReactNode; route: { name: string } }) => <WithLogPlate on="Fit" bare={route.name === 'Food'}>{children}</WithLogPlate>;
 
 function XTabs() {
   const { rail } = useLayout();

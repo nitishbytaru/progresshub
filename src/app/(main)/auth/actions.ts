@@ -6,9 +6,10 @@ import { DELETE_CONFIRM_WORD } from "@/lib/validation";
 
 export type AuthState = { error?: string; message?: string } | null;
 
+/** Signs out this browser only, as the app does for its own device. */
 export async function signOut() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }
 

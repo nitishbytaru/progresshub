@@ -4,9 +4,10 @@ import { useMemo, useState, useTransition } from "react";
 import { ArrowLeft, Check, Plus, Search } from "lucide-react";
 import { addCustomExercise } from "@/app/(fit)/fit/log/set-actions";
 import { EXERCISES, EXERCISE_INK, customKey, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
-import { numText, type DaySheet } from "@/lib/fit-sheet";
+import { mostUsed, setText, type DaySheet } from "@/lib/fit-sheet";
 import { MUSCLES, PLATE, muscleLabel, withArmParts, type Muscle, type Unit } from "@/lib/fit-units";
 import { ExercisePic } from "./exercise-pic";
+import { LoadBar } from "./load-bar";
 
 type Filter = Muscle | "all" | "picked";
 /** Letters and digits only, so "pull down", "pull-down" and "pulldown" are the same search. */
@@ -18,6 +19,7 @@ export function ExercisePicker({
   muscles,
   custom,
   last,
+  uses,
   added,
   onAdd,
   onRemove,
@@ -29,6 +31,7 @@ export function ExercisePicker({
   muscles: Muscle[];
   custom: CustomExerciseRow[];
   last: DaySheet["last"];
+  uses: DaySheet["uses"];
   added: Set<string>;
   onAdd: (ex: Exercise) => void;
   onRemove: (key: string) => void;
@@ -50,9 +53,9 @@ export function ExercisePicker({
     const words = q.toLowerCase().split(/\s+/).map(flat).filter(Boolean);
     const inFilter = (e: Exercise) => filter === "all" || withArmParts(filter === "picked" ? picked : [filter]).includes(e.muscle);
     const hit = all.filter((e) => (words.length ? words.every((w) => flat(e.name).includes(w)) : inFilter(e)));
-    // What you did most recently is most likely what you did today.
-    return hit.sort((a, b) => (last[b.key]?.day ?? "").localeCompare(last[a.key]?.day ?? ""));
-  }, [all, q, filter, picked, last]);
+    // The ones you do most, first.
+    return hit.sort(mostUsed({ last, uses }));
+  }, [all, q, filter, picked, last, uses]);
   const name = q.trim().replace(/\s+/g, " ");
   const canMake = name.length >= 2 && !all.some((e) => flat(e.name) === flat(name));
 
@@ -151,14 +154,15 @@ export function ExercisePicker({
             const on = added.has(e.key);
             const l = last[e.key]?.sets;
             return (
-              <li key={e.key}>
+              <li key={e.key} className="[contain-intrinsic-height:auto_64px] [content-visibility:auto]">
                 <button type="button" aria-pressed={on} data-pick={e.key} onClick={() => (on ? onRemove(e.key) : onAdd(e))} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-hover sm:px-6">
                   <ExercisePic ex={e} className="aspect-[3/2] w-14 !rounded-lg" />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="leading-tight font-bold wrap-anywhere">{e.name}</span>
                     <span className="text-sm text-ink-variant tabular-nums">
-                      {l ? `Last: ${l.map((s) => `${s.kg ? numText(s.kg, unit) : "BW"}×${s.reps}`).slice(0, 4).join(", ")}` : muscleLabel(e.muscle)}
+                      {l ? `Last: ${l.map((s) => setText(s, unit, e)).slice(0, 4).join(", ")}` : muscleLabel(e.muscle)}
                     </span>
+                    {e.like && <span className="text-xs text-ink-variant">Like {e.like}</span>}
                   </span>
                   <span
                     className={`grid size-9 shrink-0 place-items-center rounded-full border-2 ${on ? "" : "border-outline text-ink-variant"}`}
@@ -176,9 +180,7 @@ export function ExercisePicker({
       </div>
 
       <div className="shrink-0 border-t border-outline-variant px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
-        <button type="button" onClick={onDone} className="h-14 w-full rounded-full bg-primary text-lg font-bold text-primary-foreground hover:bg-primary-hover">
-          {added.size ? `Fill in ${added.size} exercise${added.size === 1 ? "" : "s"}` : "Back to the day"}
-        </button>
+        <LoadBar label={added.size ? `Fill in ${added.size} exercise${added.size === 1 ? "" : "s"}` : "Back to the day"} quiet={!added.size} onPress={onDone} />
       </div>
     </>
   );

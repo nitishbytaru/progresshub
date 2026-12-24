@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { Minus, Moon, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import type { Mood, WeightVerdict } from "@/lib/fit-mascot";
 import type { Unit } from "@/lib/fit-units";
 import { Dumbo } from "./dumbo";
@@ -84,39 +84,6 @@ export function DumboSays({ mood, tint, text, small }: { mood: Mood; tint: strin
           </motion.p>
         </AnimatePresence>
       </div>
-    </div>
-  );
-}
-
-/** Gym or rest: two big plates. Picking one moves on by itself. */
-export function GymStep({ gym, gymDay, onPick }: { gym: boolean | null; gymDay: number; onPick: (g: boolean) => void }) {
-  return (
-    <div role="radiogroup" aria-label="Gym or rest day" className="grid grid-cols-2 gap-3">
-      {[
-        { v: true, label: "Gym", sub: `Gym day ${gymDay}`, icon: <PlateStack className="size-9" /> },
-        { v: false, label: "Rest", sub: "No gym today", icon: <Moon className="size-9" aria-hidden /> },
-      ].map(({ v, label, sub, icon }) => {
-        const on = gym === v;
-        return (
-          <motion.button
-            key={label}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onPick(v)}
-            whileTap={{ scale: 0.95 }}
-            animate={on ? { y: [0, -8, 0] } : { y: 0 }}
-            transition={{ duration: 0.35 }}
-            className={`flex h-40 flex-col items-start justify-between rounded-3xl border p-4 text-left transition-colors [@media(max-height:700px)]:h-32 ${on ? "border-ink bg-primary text-primary-foreground" : "border-outline hover:border-ink hover:bg-hover"}`}
-          >
-            {icon}
-            <span className="flex flex-col gap-1">
-              <span className="font-display text-3xl leading-none font-bold uppercase">{label}</span>
-              <span className={`text-sm font-semibold ${on ? "" : "text-ink-variant"}`}>{sub}</span>
-            </span>
-          </motion.button>
-        );
-      })}
     </div>
   );
 }
@@ -311,7 +278,7 @@ export function StepSlide({ id, dir, children }: { id: number; dir: number; chil
       initial={reduce ? { opacity: 0 } : { x: dir * 60, opacity: 0, filter: "blur(6px)" }}
       animate={{ x: 0, opacity: 1, filter: "blur(0px)" }}
       transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-      className="flex min-h-0 flex-1 flex-col gap-4 pt-4 pb-6"
+      className="flex flex-1 shrink-0 flex-col gap-4 pt-4 pb-6"
     >
       {children}
     </motion.section>
@@ -337,17 +304,5 @@ export function ChalkBurst({ big = false }: { big?: boolean }) {
         );
       })}
     </div>
-  );
-}
-
-/** Three plates edge-on: the gym-day icon (a dumbbell would echo Dumbo). */
-function PlateStack({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      {[6, 13, 20].map((x, i) => (
-        <rect key={x} x={x} y={4 + i * 2} width={5} height={24 - i * 4} rx={1.5} fill="currentColor" opacity={1 - i * 0.25} />
-      ))}
-      <rect x={2} y={15} width={28} height={2} rx={1} fill="currentColor" />
-    </svg>
   );
 }

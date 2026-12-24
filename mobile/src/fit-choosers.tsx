@@ -40,7 +40,7 @@ function Hub({ on, ink }: { on: boolean; ink?: string }) {
   );
 }
 
-const DIETS: { value: Diet; hint: string; Icon: IconType }[] = [
+export const DIETS: { value: Diet; hint: string; Icon: IconType }[] = [
   { value: 'vegan', hint: 'Plants only', Icon: Leaf },
   { value: 'veg', hint: 'Plants and dairy', Icon: Milk },
   { value: 'egg', hint: 'Plants, dairy and eggs', Icon: Egg },

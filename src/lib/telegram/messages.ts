@@ -110,13 +110,13 @@ export function etaReply(c: Creator): Reply {
 export function targetReply(c: Creator, target: string): Reply {
   if (!c.latest) return { text: "Log your first day, then ask again.", share: false };
   if (!isValidTarget(target, c.latest.date)) return { text: "Pick a date after your last log and within 5 years, like <i>by December 31</i>.", share: false };
-  const plan = targetPlan(c.latest.total, c.latest.date, target);
+  const plan = targetPlan(c.latest.total, c.latest.date, target, c.today);
   if (plan.remaining === 0) return { text: "🏁 You've already reached 500K!", share: false };
   return {
     share: true,
     text: [
       `📅 Target: <b>${fmtDate(target)}</b>`,
-      `You need <b>${fmtSigned(plan.perDay)}/day</b>: ${fmt(plan.remaining)} to go in ${fmt(plan.days)} days.`,
+      `You need <b>${fmtSigned(plan.perDay)}/day</b>: ${fmt(plan.remaining)} to go in ${fmt(plan.days)} ${plan.days === 1 ? "day" : "days"}.`,
       c.pace7 >= plan.perDay ? `✅ Your 7-day pace (${fmtSigned(c.pace7)}/day) is enough.` : `Your 7-day pace is ${fmtSigned(c.pace7)}/day.`,
     ].join("\n"),
   };

@@ -2,7 +2,8 @@
  * The log sheet's data and rules: what came before a day, exercises with their sets, what may be saved, and the
  * unsaved draft kept on this device. Client-safe, and shared with the Android app.
  */
-import { EXERCISE_BY_KEY, customKey, e1rm, type CustomExerciseRow } from "./fit-exercises";
+import { EXERCISE_BY_KEY, customKey, e1rm, type CustomExerciseRow, type Exercise } from "./fit-exercises";
+import { daysBetween } from "./fit-stats";
 import { KG_PER_LB, MUSCLES, fromKg, isMuscle, type Muscle, type Unit } from "./fit-units";
 
 export type WorkoutSet = { id: string; day: string; exercise_key: string; muscle: Muscle; set_no: number; reps: number; weight_kg: number };
@@ -51,6 +52,8 @@ export type DaySheet = {
   last: Record<string, { day: string; sets: DoneSet[] }>;
   /** Best estimated one-rep max per exercise in the year before that day; for a hold, its longest time. */
   bests: Record<string, number>;
+  /** How much each exercise is done: one per day, worth half after two months. Missing on a copy saved by an older app. */
+  uses?: Record<string, number>;
   /** The latest workout of each kind (same muscles = same kind), newest first. */
   sessions: Session[];
   custom: CustomExerciseRow[];
@@ -63,6 +66,8 @@ export const scoreOf = (kg: number, reps: number, timed?: boolean) => (timed ? r
 export function buildSheet(sets: WorkoutSet[], history: WorkoutSet[], custom: CustomExerciseRow[]): DaySheet {
   const last: DaySheet["last"] = {};
   const bests: DaySheet["bests"] = {};
+  const uses: Record<string, number> = {};
+  const newest = history.reduce((d, s) => (s.day > d ? s.day : d), "");
   const days = new Map<string, WorkoutSet[]>();
   for (const s of history) {
     days.set(s.day, [...(days.get(s.day) ?? []), s]);
@@ -79,14 +84,23 @@ export function buildSheet(sets: WorkoutSet[], history: WorkoutSet[], custom: Cu
       byEx.set(key, done);
       for (const s of done) bests[key] = Math.max(bests[key] ?? 0, scoreOf(s.kg, s.reps, isTimed(key)));
     });
-    byEx.forEach((v, key) => (last[key] ??= { day: d, sets: v }));
+    byEx.forEach((v, key) => {
+      last[key] ??= { day: d, sets: v };
+      uses[key] = (uses[key] ?? 0) + 0.5 ** (daysBetween(d, newest) / 60);
+    });
     const muscles = MUSCLES.filter((m) => rows.some((r) => r.muscle === m));
     const kind = muscles.join();
     const exercises = [...byEx].filter(([key]) => known.has(key)).map(([key, v]) => ({ key, sets: v }));
     if (exercises.length && !kinds.has(kind)) kinds.set(kind, { day: d, muscles, exercises });
   }
-  return { sets, last, bests, sessions: [...kinds.values()].slice(0, 12), custom };
+  return { sets, last, bests, uses, sessions: [...kinds.values()].slice(0, 12), custom };
 }
+
+/** Sorts exercises: the ones you do most first, the rest in the order they are listed. */
+export const mostUsed = (sheet: Pick<DaySheet, "uses" | "last"> | null) => {
+  const score = (key: string) => sheet?.uses?.[key] ?? (sheet?.last[key] ? 0.001 : 0);
+  return (a: { key: string }, b: { key: string }) => score(b.key) - score(a.key);
+};
 
 export type DayInput = {
   day: string;
@@ -98,6 +112,8 @@ export type DayInput = {
   sets: { id: string; ids?: string[]; exercise: string; reps: number; kg: number; drop?: boolean }[];
   /** Saved sets that were taken off the day. */
   removed: string[];
+  /** Set rows the server had when the day was opened. One it no longer has was deleted on another device, so it isn't sent back. */
+  had?: string[];
 };
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -129,38 +145,75 @@ export function dayRows(input: DayInput, custom: CustomExerciseRow[]) {
 /** One set. `kg` is the exact stored weight while its text is untouched, so units never drift. */
 export type Row = { id: string; /** Every database row behind it (a long hold has several). */ ids?: string[]; reps: string; weight: string; kg?: number; done: boolean; drop?: boolean };
 export type Block = { key: string; rows: Row[] };
-export type Draft = { at: number; weight: string; weightTouched: boolean; weighed?: boolean; unit: Unit; gym: boolean | null; muscles: Muscle[]; blocks: Block[] | null; removed: string[] };
+export type Draft = { at: number; weight: string; weightTouched: boolean; weighed?: boolean; unit: Unit; gym: boolean | null; muscles: Muscle[]; blocks: Block[] | null; removed: string[]; /** Set rows the server had when this was kept. One that it no longer has was deleted on another device. */ sent?: string[] };
 
 /** "20", "22.5": no trailing zero, as lifters write it. */
-export const numText = (kg: number, unit: Unit) => String(Math.round(fromKg(kg, unit) * 10) / 10);
+export const numText = (kg: number, unit: Unit) => {
+  const n = fromKg(kg, unit);
+  // Sets are stored to 0.1 kg, so 135 lb comes back as 134.9. Plates come in halves: a hair off one of those is that one.
+  const half = Math.round(n * 2) / 2;
+  return String(unit === "lb" && Math.abs(n - half) < 0.12 ? half : Math.round(n * 10) / 10);
+};
+/** 45 s, 2:05. */
+export const holdText = (sec: number) => (sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`);
+/** 20×12, 0×12, BW×12, 45 s, 10 kg 45 s: weight first, as everywhere in Fit. */
+export const setText = (x: { kg: number; reps: number }, unit: Unit, ex?: Pick<Exercise, "timed" | "bodyweight">) =>
+  ex?.timed ? `${x.kg ? `${numText(x.kg, unit)} ${unit} ` : ""}${holdText(x.reps)}` : `${x.kg || !ex?.bodyweight ? numText(x.kg, unit) : "BW"}×${x.reps}`;
+
+/** One tap of plus or minus: the smallest pair of plates most gyms have. */
+export const stepOf = (unit: Unit) => (unit === "lb" ? 5 : 2.5);
+/** Lighter by about a quarter, to a weight that exists: 20 → 15, 5 → 2.5. In the unit on screen. */
+export function lighter(now: number, unit: Unit) {
+  const step = stepOf(unit);
+  const to = Math.floor((now * 0.75) / step + 1e-6) * step;
+  return to > 0 ? to : Math.round(now) / 2;
+}
 const num = (s: string) => (s.trim() === "" ? NaN : Number(s.replace(",", ".")));
 export const rowKg = (r: Pick<Row, "weight" | "kg">, unit: Unit) => r.kg ?? Math.round((num(r.weight) || 0) * (unit === "lb" ? KG_PER_LB : 1) * 10) / 10;
 
-/** What is missing from a set, or null when it can be ticked. */
+/** What is missing from a set, or null when it can be ticked. A typed 0 is a weight (an empty bar, a machine with no plates); an empty field isn't. */
 export function rowGap(r: Pick<Row, "weight" | "kg" | "reps">, unit: Unit, bodyweight = false, timed = false): "weight" | "reps" | null {
   const kg = rowKg(r, unit);
-  if (!(kg <= 600) || kg < 0 || (!bodyweight && !(kg > 0))) return "weight";
+  if (!(kg <= 600) || kg < 0 || (r.kg === undefined && Number.isNaN(num(r.weight)) && (!bodyweight || r.weight.trim() !== ""))) return "weight";
   const reps = num(r.reps);
-  return reps >= 1 && reps <= maxReps(timed) ? null : "reps";
+  return Number.isInteger(reps) && reps >= 1 && reps <= maxReps(timed) ? null : "reps";
 }
 
-export const newRow = (s: DoneSet | null, unit: Unit, done = false, id: string = crypto.randomUUID()): Row =>
-  s ? { id, reps: String(s.reps), weight: s.kg ? numText(s.kg, unit) : "", kg: s.kg, done, ...(s.drop && { drop: true }) } : { id, reps: "", weight: "", done };
+/** No added weight reads as BW on a bodyweight exercise, and as 0 on any other. */
+export const newRow = (s: DoneSet | null, unit: Unit, done = false, id: string = crypto.randomUUID(), bodyweight = false): Row =>
+  s ? { id, reps: String(s.reps), weight: s.kg || !bodyweight ? numText(s.kg, unit) : "", kg: s.kg, done, ...(s.drop && { drop: true }) } : { id, reps: "", weight: "", done };
 
 /** A block's unticked rows: last time's sets, or one empty row. */
-export const planRows = (sets: DoneSet[] | undefined, unit: Unit) => (sets?.length ? sets.map((s) => newRow(s, unit)) : [newRow(null, unit)]);
+export const planRows = (sets: DoneSet[] | undefined, unit: Unit, bodyweight = false) => (sets?.length ? sets.map((s) => newRow(s, unit, false, undefined, bodyweight)) : [newRow(null, unit)]);
 
 export const inUnit = (blocks: Block[], from: Unit, to: Unit): Block[] =>
   blocks.map((b) => ({ ...b, rows: b.rows.map((r) => (r.weight.trim() ? { ...r, kg: rowKg(r, from), weight: numText(rowKg(r, from), to) } : r)) }));
 
-/** The saved day as blocks, under the draft if there is one. Sets saved elsewhere since then are added, not lost. */
-export function buildBlocks(sheet: DaySheet, draft: Pick<Draft, "blocks" | "removed"> | null, unit: Unit): Block[] {
-  const blocks: Block[] = (draft?.blocks ?? []).map((b) => ({ ...b, rows: [...b.rows] }));
+/** Takes off the sets another device deleted. A drop whose first piece is gone begins the set instead. */
+export function withoutGone<T extends { id: string; ids?: string[]; drop?: boolean }>(sets: T[], gone: ReadonlySet<string>): T[] {
+  let lead = false;
+  return sets.flatMap((s) => {
+    if ((s.ids?.length ? s.ids : [s.id]).every((id) => gone.has(id))) {
+      lead ||= !s.drop;
+      return [];
+    }
+    const out = lead && s.drop ? { ...s, drop: undefined } : s;
+    lead = false;
+    return [out];
+  });
+}
+
+/** The saved day as blocks, under the draft if there is one. Sets saved elsewhere since then are added, and ones deleted elsewhere stay deleted. */
+export function buildBlocks(sheet: DaySheet, draft: Pick<Draft, "blocks" | "removed" | "sent"> | null, unit: Unit): Block[] {
+  const there = new Set(sheet.sets.map((s) => s.id));
+  const gone = new Set((draft?.sent ?? []).filter((id) => !there.has(id)));
+  const blocks: Block[] = (draft?.blocks ?? []).map((b) => ({ ...b, rows: withoutGone(b.rows, gone) })).filter((b) => b.rows.length);
   const seen = new Set([...blocks.flatMap((b) => b.rows.map((r) => r.id)), ...(draft?.removed ?? [])]);
   for (const key of new Set(sheet.sets.map((s) => s.exercise_key))) {
+    const bodyweight = EXERCISE_BY_KEY.get(key)?.bodyweight ?? sheet.custom.find((c) => customKey(c.id) === key)?.bodyweight;
     for (const s of pieces(sheet.sets.filter((x) => x.exercise_key === key))) {
       if (s.ids.some((id) => seen.has(id))) continue;
-      const row = { ...newRow(s, unit, true, s.ids[0]), ...(s.ids.length > 1 && { ids: s.ids }) };
+      const row = { ...newRow(s, unit, true, s.ids[0], bodyweight), ...(s.ids.length > 1 && { ids: s.ids }) };
       const b = blocks.find((x) => x.key === key);
       if (b) b.rows.push(row);
       else blocks.push({ key, rows: [row] });
@@ -207,4 +260,28 @@ export function writeDraft(uid: string, day: string, d: Omit<Draft, "at"> | null
   } catch {
     // Private browsing or full storage: the sheet still works, it just isn't kept.
   }
+}
+
+/**
+ * Whether a set beats the same set last time: above 0 better, 0 the same, below 0 not as good. The first, heaviest piece
+ * decides, then all the work in the set, then all its reps. A hold counts its weight times its seconds.
+ */
+export function versus(now: DoneSet[], last: DoneSet[], timed = false): number {
+  const work = (s: DoneSet[]) => s.reduce((n, p) => n + p.kg * p.reps, 0);
+  const reps = (s: DoneSet[]) => s.reduce((n, p) => n + p.reps, 0);
+  const first = (s: DoneSet[]) => (timed ? 0 : e1rm(s[0].kg, s[0].reps));
+  const gaps = [first(now) - first(last), work(now) - work(last), reps(now) - reps(last)];
+  return gaps.find((g) => Math.abs(g) > 0.05) ?? 0;
+}
+
+/**
+ * What the next set starts from: the same set last time. Once you have changed the weight today, the one you just used
+ * is the better guess, and so it is for a set you didn't do last time. Null when there is nothing to go by.
+ */
+export function nextFrom(today: DoneSet[][], last: DoneSet[][]): { kg: number; reps: number | null } | null {
+  const i = today.length;
+  const before = today[i - 1]?.[0];
+  const same = last[i]?.[0];
+  if (same && (!before || before.kg === last[i - 1]?.[0].kg)) return { kg: same.kg, reps: same.reps };
+  return before ? { kg: before.kg, reps: null } : null;
 }

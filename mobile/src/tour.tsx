@@ -12,6 +12,7 @@ import { ShareCard } from './share-card';
 import { supabase } from './supabase';
 import { PODIUM, SUBJECT, race as t } from './theme';
 import { Bar, Btn, Muted, useLayout } from './ui';
+import { ArrowLeftRight, ChartSpline, Plus, Share2, Trophy, UserRound } from './icons';
 
 export const TOUR_EVENT = 'progresshub:tour';
 /** How long a new creator uses the app before the tour is offered. */
@@ -51,7 +52,7 @@ function Road() {
   }, [reduce]);
   return <Circuit pct={pct} height={140} />;
 }
-const Deadline = () => <Lane big label="Your pace" perDay={5200} share={useGrow(0.2, 0.86)} tag="4 days early" color={SUBJECT.distance} />;
+const Deadline = () => <View style={{ alignSelf: 'stretch' }}><Lane big label="Your pace" perDay={5200} share={useGrow(0.2, 0.86)} tag="4 days early" color={SUBJECT.distance} /></View>;
 const Ranks = () => (
   <View style={{ alignSelf: 'stretch', gap: 14 }}>
     {[92, 74, 51].map((pct, i) => (
@@ -74,14 +75,33 @@ const Chat = () => (
   </View>
 );
 
-const STEPS: { title: string; meaning: string; Demo: () => ReactNode }[] = [
-  { title: 'Log daily', meaning: 'This button saves your X analytics total, once a day. It shows a tick when today is logged.', Demo: () => <Pulse><PlateFace on="X" done={false} /></Pulse> },
-  { title: 'Watch your road', meaning: 'Analytics shows how far you are on the road to 500K, and your gain each day.', Demo: Road },
-  { title: 'Beat a deadline', meaning: 'Pick a day at the end of Analytics. Your pace races the pace that day needs.', Demo: Deadline },
-  { title: 'Climb the ranks', meaning: 'Every creator racing to 500K is on Ranks.', Demo: Ranks },
-  { title: 'Post on X', meaning: 'Pick a card on Share and post it to X.', Demo: Post },
-  { title: 'Switch to Fit', meaning: 'Tap the name at the top for your training and food. Tap it again to come back.', Demo: () => <Pulse><View pointerEvents="none"><ProductSwitch on="X" theme={t} onPick={() => undefined} /></View></Pulse> },
-  { title: 'Log by chat', meaning: 'Link Telegram in your profile to log by message and get reminders.', Demo: Chat },
+type Place = 'name' | 'photo' | 'log' | 'analytics' | 'ranks' | 'share';
+const TABS = [{ at: 'analytics', Icon: ChartSpline, label: 'Analytics' }, { at: 'ranks', Icon: Trophy, label: 'Ranks' }, { at: 'share', Icon: Share2, label: 'Share' }] as const;
+/** The app as a small map, with the place this step is about lit up: it says where to tap. */
+function Where({ at }: { at: Place }) {
+  const spot = (on: boolean) => ({ borderWidth: 2, borderRadius: 8, borderColor: on ? TOUR : 'transparent', opacity: on ? 1 : 0.35, padding: 4 }) as const;
+  return (
+    <View style={{ alignSelf: 'center', width: 200, borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 8, gap: 14 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={[spot(at === 'name'), { flexDirection: 'row', alignItems: 'center', gap: 5 }]}><Text allowFontScaling={false} style={{ color: t.text, fontFamily: t.bold, fontSize: 11 }}>progresshub X</Text><ArrowLeftRight size={11} color={t.text} /></View>
+        <View style={spot(at === 'photo')}><UserRound size={16} color={t.text} /></View>
+      </View>
+      <View style={[spot(at === 'log'), { alignSelf: 'flex-end' }]}><Plus size={18} color={t.text} strokeWidth={3} /></View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderColor: t.line, paddingTop: 8 }}>
+        {TABS.map(({ at: tab, Icon, label }) => <View key={tab} style={[spot(at === tab), { width: 58, alignItems: 'center' }]}><Icon size={16} color={t.text} /><Text allowFontScaling={false} style={{ color: t.text, fontFamily: t.body, fontSize: 9 }}>{label}</Text></View>)}
+      </View>
+    </View>
+  );
+}
+
+const STEPS: { title: string; /** Where it is in the app. */ at: Place; /** For screen readers: the picture and the map say it. */ meaning: string; Demo: () => ReactNode }[] = [
+  { title: 'Log daily', at: 'log', meaning: 'This button saves your X analytics total, once a day. It shows a tick when today is logged.', Demo: () => <Pulse><PlateFace on="X" done={false} /></Pulse> },
+  { title: 'Watch your road', at: 'analytics', meaning: 'Analytics shows how far you are on the road to 500K, and your gain each day.', Demo: Road },
+  { title: 'Beat a deadline', at: 'analytics', meaning: 'Pick a day at the end of Analytics. Your pace races the pace that day needs.', Demo: Deadline },
+  { title: 'Climb the ranks', at: 'ranks', meaning: 'Every creator racing to 500K is on Ranks.', Demo: Ranks },
+  { title: 'Post on X', at: 'share', meaning: 'Pick a card on Share and post it to X.', Demo: Post },
+  { title: 'Switch to Fit', at: 'name', meaning: 'Tap the name at the top for your training and food. Tap it again to come back.', Demo: () => <Pulse><View pointerEvents="none"><ProductSwitch on="X" theme={t} onPick={() => undefined} /></View></Pulse> },
+  { title: 'Log by chat', at: 'photo', meaning: 'Link Telegram in your profile to log by message and get reminders.', Demo: Chat },
 ];
 
 /** The guided tour. Offered once after ten seconds in the X app; Profile replays it any time. */
@@ -136,9 +156,9 @@ export function Tour({ offer }: { offer: boolean }) {
                 <Pressable accessibilityRole="button" onPress={finish} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, marginRight: -12 }}><Muted>Skip</Muted></Pressable>
               </View>
               <View key={step} importantForAccessibility="no-hide-descendants" style={{ height: 176, alignItems: 'center', justifyContent: 'center', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: t.line, overflow: 'hidden' }}><at.Demo /></View>
-              <View accessibilityLiveRegion="polite" style={{ minHeight: 76, gap: 4 }}>
+              <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${at.title}. ${at.meaning}`} style={{ gap: 12 }}>
                 <Text accessibilityRole="header" style={{ color: t.text, fontFamily: t.bold, fontSize: 20 }}>{at.title}</Text>
-                <Muted>{at.meaning}</Muted>
+                <Where at={at.at} />
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {step ? <Btn kind="outline" label="Back" onPress={() => setStep(step - 1)} /> : null}

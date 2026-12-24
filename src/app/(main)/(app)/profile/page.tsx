@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Flag, Trash2 } from "lucide-react";
 import { PageSkeleton } from "@/components/progress/page-skeleton";
 import { DeleteAccountDialog } from "@/components/shell/delete-account-dialog";
+import { SignOutDialog } from "@/components/shell/sign-out-dialog";
 import { ReplayTourButton } from "@/components/tour/replay-tour-button";
 import { getAccount, getLeaderboard, getProgress } from "@/lib/data";
 import { GOAL } from "@/lib/progress";
@@ -88,25 +89,26 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
         </div>
       </div>
 
-      <section
-        aria-label="Delete account"
-        className="card-in flex items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-danger/40 bg-danger-soft p-4 max-sm:flex-col max-sm:items-stretch sm:p-6"
-      >
-        <p className="text-sm text-foreground">Erase your account and all your data.</p>
+      <SignOutDialog />
+
+      {/* Well clear of Sign out, so a tap that misses one can't land on the other. */}
+      <section aria-label="Delete account" className="card-in mt-12 flex items-center justify-between gap-4 rounded-2xl border border-danger p-4 sm:p-6">
+        <span className="flex min-w-0 items-center gap-4">
+          <Trash2 className="size-6 shrink-0 text-danger-hover" aria-hidden />
+          <span className="min-w-0">
+            <span className="block font-race text-2xl leading-none font-extrabold uppercase">Delete account</span>
+            <span className="mt-1 block font-mono text-xs text-subtle">X + Fit</span>
+          </span>
+        </span>
         <DeleteAccountDialog
-          handle={profile.handle}
-          logCount={p.rows.length}
           trigger={
             <button
               type="button"
+              aria-label="Delete account"
               className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-danger px-4 text-sm font-semibold text-white transition-colors hover:bg-danger-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
             />
           }
-          triggerLabel={
-            <>
-              <Trash2 className="size-4" /> Delete account
-            </>
-          }
+          triggerLabel="Delete"
         />
       </section>
     </>

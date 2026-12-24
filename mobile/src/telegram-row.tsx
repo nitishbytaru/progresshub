@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { linkTelegram } from './api';
 import { OFFLINE, must, useLoad } from './data';
-import { Send } from './icons';
+import { Send, MessageSquare, Bell } from './icons';
 import { SettingRow } from './setting-row';
 import { supabase } from './supabase';
 import { useTheme } from './theme';
-import { Btn, Muted, Notice, Sheet, type Note } from './ui';
+import { Btn, Notice, Sheet, type Note } from './ui';
+import { Facts } from './visual';
 
 /** What you send the bot, and what it answers. */
 const CHAT = { x: ['28,400', 'Logged. +1,200 today'], fit: ['72.4 kg', 'Weight saved'] };
@@ -33,7 +34,7 @@ export function TelegramRow({ product }: { product: 'x' | 'fit' }) {
   }
   async function disconnect() {
     const { error } = await supabase.from(table).delete().eq('user_id', uid);
-    setNote(error ? { text: OFFLINE } : { ok: true, text: 'Telegram is disconnected.' });
+    setNote(error ? { text: OFFLINE } : { ok: true, text: 'Disconnected' });
     reload();
   }
 
@@ -47,7 +48,7 @@ export function TelegramRow({ product }: { product: 'x' | 'fit' }) {
             <View style={[bubble, { alignSelf: 'flex-end', backgroundColor: t.accent }]}><Text style={{ color: t.accentInk, fontFamily: t.bold, fontSize: 16 }}>{CHAT[product][0]}</Text></View>
             <View style={[bubble, { alignSelf: 'flex-start', borderWidth: 1, borderColor: t.line }]}><Text style={{ color: t.text, fontFamily: t.body, fontSize: 16 }}>{CHAT[product][1]}</Text></View>
           </View>
-          <Muted>Log by message. Get a nudge on missed days.</Muted>
+          <Facts say="Log by message. Get a nudge on missed days." items={[{ Icon: MessageSquare, label: 'Log by chat' }, { Icon: Bell, label: 'Reminders' }]} />
           <Notice note={note} />
           {data?.linked ? <Btn kind="outline" label="Disconnect Telegram" onPress={disconnect} /> : <Btn label="Link Telegram" onPress={connect} busy={busy} />}
         </Sheet>

@@ -6,7 +6,7 @@ import { addDays, weekStart, type FitLog } from '../../src/lib/fit-stats';
 import { muscleLabel } from '../../src/lib/fit-units';
 import { fmtDateShort } from '../../src/lib/format';
 import { Big, SectionHead, Slices, Stamp } from './fit-kit';
-import { ChevronLeft, ChevronRight } from './icons';
+import { ChevronLeft, ChevronRight, Check } from './icons';
 import { STEEL, useTheme } from './theme';
 import { IconBtn, More, Muted, Rule, Sheet, Stat, TapCard } from './ui';
 
@@ -135,6 +135,7 @@ function GymDays({ s, logs, today, onClose, onDay }: { s: StreakStats; logs: Fit
 }
 
 export function StreakCard({ s, logs, today, onDay }: { s: StreakStats; logs: FitLog[]; today: string; onDay: (day: string) => void }) {
+  const t = useTheme();
   const [open, setOpen] = useState(false);
   const n = s.weekStreak;
   const since = fmtDateShort(addDays(weekStart(today), -7 * (s.thisWeek ? n - 1 : n)));
@@ -147,7 +148,7 @@ export function StreakCard({ s, logs, today, onDay }: { s: StreakStats; logs: Fi
         <Chain s={s} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
           {n ? <Muted lines={1}>{`Since ${since}`}</Muted> : null}
-          <Muted lines={1}>{nudge}</Muted>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{s.thisWeek ? <Check size={16} color={t.text} strokeWidth={3} /> : <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.muted }} />}<Muted lines={1}>This week</Muted></View>
         </View>
       </TapCard>
       {open ? <GymDays s={s} logs={logs} today={today} onClose={() => setOpen(false)} onDay={day => { setOpen(false); onDay(day); }} /> : null}

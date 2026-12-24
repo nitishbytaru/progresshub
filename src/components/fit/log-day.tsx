@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { ArrowLeft, Check, Plus, Repeat2, X } from "lucide-react";
+import { ArrowLeft, Check, CloudOff, CornerDownRight, Plus, Repeat2, Save, Smartphone, TrendingDown, X } from "lucide-react";
 import { saveDay } from "@/app/(fit)/fit/log/sheet-actions";
 import { EXERCISES, EXERCISE_INK, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
 import { VERDICT_MOOD, alertLine, muscleAlert, say, weightVerdict, type FlowGoal, type Mood } from "@/lib/fit-mascot";
-import { buildBlocks, inUnit, newRow, numText, planRows, readDraft, repeatable, rowGap, rowKg, scoreOf, setRows, withoutRow, writeDraft, type Block, type DaySheet, type DoneSet, type Row, type Session } from "@/lib/fit-sheet";
+import { buildBlocks, bySet, inUnit, lighter, newRow, nextFrom, numText, planRows, readDraft, repeatable, rowGap, rowKg, scoreOf, setRows, withoutRow, writeDraft, type Block, type DaySheet, type DoneSet, type Row, type Session } from "@/lib/fit-sheet";
 import { addDays, weekStart, type FitLog } from "@/lib/fit-stats";
 import { MUSCLES, PLATE, UNIT_COOKIE, fmtWeight, fromKg, muscleLabel, parseWeight, unitRange, withArmParts, type Muscle, type Unit } from "@/lib/fit-units";
 import { Barbell } from "./barbell";
@@ -14,13 +14,17 @@ import { Dumbo } from "./dumbo";
 import { ExercisePic } from "./exercise-pic";
 import { ExercisePicker } from "./exercise-picker";
 import type { FlowData } from "./log-flow";
-import { ChalkBurst, DumboSays, GymStep, ScaleStep, StepBar, StepSlide } from "./log-steps";
-import { PlateLoader } from "./plate-loader";
+import { GymStep } from "./gym-step";
+import { LastTime } from "./last-time";
+import { LoadBar, type Plate } from "./load-bar";
+import { ChalkBurst, DumboSays, ScaleStep, StepBar, StepSlide } from "./log-steps";
 import { SessionBar } from "./session-bar";
+import { Tally } from "./tally";
 import { goalDir } from "./tri";
 
 const dDay = new Intl.DateTimeFormat("en", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const dayName = (d: string) => dDay.format(new Date(`${d}T00:00:00Z`));
+const setsIn = (s: Session) => s.exercises.reduce((n, e) => n + bySet(e.sets).length, 0);
 const names = (ms: Muscle[]) => ms.map(muscleLabel).join(" + ");
 const keepUnit = (u: Unit) => {
   document.cookie = `${UNIT_COOKIE}=${u}; path=/; max-age=31536000; samesite=lax`;
@@ -32,6 +36,26 @@ const STEPS = ["Gym", "Weight", "Muscles", "Sets"];
 const [GYM, WEIGHT, PLATES, SETS] = [0, 1, 2, 3];
 const prOf = (r: Row, unit: Unit, best = 0, timed = false) => best > 0 && r.done && scoreOf(rowKg(r, unit), Number(r.reps), timed) > best;
 const idsOf = (r: Row) => r.ids ?? [r.id];
+const asSet = (rows: Row[], unit: Unit): DoneSet[] => rows.map((r) => ({ reps: Number(r.reps), kg: rowKg(r, unit) }));
+
+/**
+ * The sets still to do, after one was changed: each starts from the same set last time, or from the weight in use now once
+ * that differs (`nextFrom`). Sets already ticked, typed in or saved keep what they say.
+ */
+function carryOn(rows: Row[], last: DoneSet[] | undefined, unit: Unit, saved: ReadonlySet<string>, bodyweight?: boolean, timed?: boolean): Row[] {
+  const before = bySet(last ?? []);
+  const today: DoneSet[][] = [];
+  return bySet(rows).flatMap((set, i) => {
+    const [first, ...drops] = set;
+    let out = set;
+    if (i && today.length === i && first.kg !== undefined && !set.some((r) => r.done || saved.has(r.id))) {
+      const from = nextFrom(today, before);
+      if (from && from.kg !== first.kg) out = [{ ...first, kg: from.kg, weight: from.kg || !bodyweight ? numText(from.kg, unit) : "" }, ...drops];
+    }
+    if (!rowGap(out[0], unit, bodyweight, timed)) today.push(asSet(out, unit));
+    return out;
+  });
+}
 
 /**
  * One day in four steps, with Dumbo reacting to each answer: gym or rest, the scale, muscles, then each exercise
@@ -109,7 +133,7 @@ export function LogDay({
   }));
 
   useEffect(() => {
-    if (dirty && !done) writeDraft(uid, day, { weight, weighed, weightTouched, unit, gym, muscles, blocks: sheet ? blocks : (draft?.blocks ?? null), removed });
+    if (dirty && !done) writeDraft(uid, day, { weight, weighed, weightTouched, unit, gym, muscles, blocks: sheet ? blocks : draft?.blocks ? inUnit(draft.blocks, draft.unit, unit) : null, removed, sent: sheet ? sheet.sets.map((s) => s.id) : draft?.sent });
   }, [dirty, done, uid, day, weight, weighed, weightTouched, unit, gym, muscles, blocks, removed, sheet, draft]);
   useEffect(() => {
     if (!undo) return;
@@ -125,11 +149,11 @@ export function LogDay({
     touch();
     setEdited((cur) => fn(cur ?? base));
   };
+  const stored = useMemo(() => new Set(sheet?.sets.map((s) => s.id)), [sheet]);
   const setRow = (key: string, id: string, fn: (r: Row) => Row) =>
     change((bs) => bs.map((b) => (b.key === key ? { ...b, rows: b.rows.map((r) => (r.id === id ? fn(r) : r)) } : b)));
   /** Keeps saved sets that come off the day, so saving can delete them. */
   const takeOff = (text: string, rows: Row[], next: (bs: Block[]) => Block[]) => {
-    const stored = new Set(sheet?.sets.map((s) => s.id));
     setUndo({ text, blocks, removed });
     setRemoved((x) => [...x, ...rows.flatMap(idsOf).filter((id) => stored.has(id))]);
     change(next);
@@ -169,7 +193,8 @@ export function LogDay({
   const switchUnit = (u: Unit) => {
     if (u === unit) return;
     if (kg !== null) setWeight(fmtWeight(weightTouched ? kg : (startKg ?? kg), u));
-    setEdited(inUnit(blocks, unit, u));
+    // Until the sheet is here there is nothing to convert, and an empty list would hide the draft's sets.
+    if (sheet) setEdited(inUnit(blocks, unit, u));
     setUnit(u);
     keepUnit(u);
   };
@@ -240,11 +265,11 @@ export function LogDay({
   };
   const addExercise = (ex: Exercise) => {
     addMuscles([ex.muscle]);
-    change((bs) => (bs.some((b) => b.key === ex.key) ? bs : [...bs, { key: ex.key, rows: planRows(sheet?.last[ex.key]?.sets, unit) }]));
+    change((bs) => (bs.some((b) => b.key === ex.key) ? bs : [...bs, { key: ex.key, rows: planRows(sheet?.last[ex.key]?.sets, unit, ex.bodyweight) }]));
   };
   const repeat = (s: Session) => {
     addMuscles(s.muscles);
-    change((bs) => [...bs, ...s.exercises.filter((e) => !bs.some((b) => b.key === e.key)).map((e) => ({ key: e.key, rows: planRows(e.sets, unit) }))]);
+    change((bs) => [...bs, ...s.exercises.filter((e) => !bs.some((b) => b.key === e.key)).map((e) => ({ key: e.key, rows: planRows(e.sets, unit, byKey.get(e.key)?.bodyweight) }))]);
     go(SETS, true);
     react("happy", say("sets", day));
   };
@@ -262,19 +287,33 @@ export function LogDay({
     const pr = prOf({ ...r, done: true }, unit, sheet?.bests[b.key], byKey.get(b.key)?.timed);
     react(pr ? "shocked" : "flex", say(pr ? "pr" : ticked.length + 1 === planned ? "allDone" : "setDone", `${r.id}${ticked.length}`), byKey.get(b.key)?.color);
   };
-  const type = (b: Block, r: Row, patch: Partial<Row>) =>
-    setRow(b.key, r.id, (x) => {
+  const type = (b: Block, r: Row, patch: Partial<Row>) => {
+    const { bodyweight, timed } = byKey.get(b.key) ?? {};
+    const typed = (x: Row) => {
       const n = { ...x, ...patch };
-      return { ...n, done: !rowGap(n, unit, byKey.get(b.key)?.bodyweight, byKey.get(b.key)?.timed) };
-    });
+      return { ...n, done: !rowGap(n, unit, bodyweight, timed) };
+    };
+    change((bs) => bs.map((x) => (x.key === b.key ? { ...x, rows: carryOn(x.rows.map((y) => (y.id === r.id ? typed(y) : y)), sheet?.last[b.key]?.sets, unit, stored, bodyweight, timed) } : x)));
+  };
   const tickAll = (keys: string[]) => {
     react("flex", say("allDone", day));
     change((bs) => bs.map((b) => (keys.includes(b.key) ? { ...b, rows: b.rows.map((r) => ({ ...r, done: r.done || !rowGap(r, unit, byKey.get(b.key)?.bodyweight, byKey.get(b.key)?.timed) })) } : b)));
   };
+  const append = (b: Block, row: Row) => change((bs) => bs.map((x) => (x.key === b.key ? { ...x, rows: [...x.rows, row] } : x)));
+  /** One more set: from the same set last time, or from the weight in use now. */
   const addRow = (b: Block) => {
-    const p = b.rows.at(-1);
-    const copy: DoneSet | null = p && !rowGap(p, unit, byKey.get(b.key)?.bodyweight, byKey.get(b.key)?.timed) ? { reps: Number(p.reps), kg: rowKg(p, unit) } : null;
-    change((bs) => bs.map((x) => (x.key === b.key ? { ...x, rows: [...x.rows, newRow(copy, unit)] } : x)));
+    const { bodyweight, timed } = byKey.get(b.key) ?? {};
+    const today = bySet(b.rows).filter((set) => !rowGap(set[0], unit, bodyweight, timed)).map((set) => asSet(set, unit));
+    const from = nextFrom(today, bySet(sheet?.last[b.key]?.sets ?? []));
+    const reps = from?.reps ?? today.at(-1)?.[0].reps;
+    append(b, newRow(from && reps ? { kg: from.kg, reps } : null, unit, false, undefined, bodyweight));
+  };
+  /** The same set carried on lighter: the weight this set dropped to last time, else a lighter one used today, else about a quarter off. */
+  const addDrop = (b: Block) => {
+    const heavy = rowKg(b.rows[b.rows.length - 1], unit);
+    const was = bySet(sheet?.last[b.key]?.sets ?? [])[bySet(b.rows).length - 1]?.find((p) => p.drop && p.kg < heavy);
+    const kg = was?.kg ?? Math.max(0, ...b.rows.map((r) => rowKg(r, unit)).filter((k) => k < heavy));
+    append(b, { ...newRow(null, unit), ...(kg ? { weight: numText(kg, unit), kg } : { weight: String(lighter(fromKg(heavy, unit), unit)) }), reps: was ? String(was.reps) : "", drop: true });
   };
   /** Enter walks the sheet: weight, reps, next set. */
   const onEnter = (el: HTMLInputElement) => {
@@ -298,10 +337,9 @@ export function LogDay({
     const all = new Set([...muscles, ...onBar.map((s) => s.muscle)]);
     const isGym = ticked.length > 0 || gym === true;
     const list = isGym ? MUSCLES.filter((m) => all.has(m)) : [];
-    const stored = sheet?.sets.map((s) => s.id) ?? [];
     const keep = new Set(ticked.flatMap((t) => setRows({ id: t.r.id, ids: t.r.ids, reps: Number(t.r.reps) }, Boolean(byKey.get(t.key)?.timed)).map((x) => x.id)));
     // A saved set that was unticked comes off the day too.
-    const gone = [...new Set([...removed, ...blocks.flatMap((b) => b.rows.flatMap(idsOf)).filter((id) => stored.includes(id) && !keep.has(id))])];
+    const gone = [...new Set([...removed, ...blocks.flatMap((b) => b.rows.flatMap(idsOf)).filter((id) => stored.has(id) && !keep.has(id))])];
     setNote(null);
     react("thinking", say("saving", day));
     start(async () => {
@@ -312,13 +350,14 @@ export function LogDay({
         muscles: list,
         sets: ticked.map(({ key, r: x }) => ({ id: x.id, ids: x.ids, drop: x.drop, exercise: key, reps: Number(x.reps), kg: rowKg(x, unit) })),
         removed: gone,
+        had: [...stored],
       }).catch(() => ({ error: "No connection. What you typed is kept here: try again in a moment." }));
       if ("error" in r && r.error) {
         react("sad", say("error", day));
         return setNote(r.error);
       }
       writeDraft(uid, day, null);
-      setDone({ sets: ticked.length, prs: ticked.filter((t) => prOf(t.r, unit, sheet?.bests[t.key], byKey.get(t.key)?.timed)).length, kg, gym: isGym, muscles: list });
+      setDone({ sets: ticked.length - (("gone" in r && r.gone) || 0), prs: ticked.filter((t) => prOf(t.r, unit, sheet?.bests[t.key], byKey.get(t.key)?.timed)).length, kg, gym: isGym, muscles: list });
       navigator.vibrate?.([15, 30, 40]);
     });
   };
@@ -331,6 +370,7 @@ export function LogDay({
         muscles={muscles}
         custom={[...sheet.custom, ...mine]}
         last={sheet.last}
+        uses={sheet.uses}
         added={new Set(blocks.map((b) => b.key))}
         onAdd={addExercise}
         onRemove={(key) => {
@@ -344,17 +384,22 @@ export function LogDay({
 
   const again = sheet ? repeatable(sheet.sessions, withArmParts(muscles)).filter((s) => s.exercises.some((e) => !blocks.some((b) => b.key === e.key))) : [];
   const unticked = planned - ticked.length;
-  const saveLabel = ticked.length ? `Save ${ticked.length} set${ticked.length === 1 ? "" : "s"}` : gym === false ? "Save rest day" : "Save gym day";
-  const main =
+  const back: Plate | undefined = step > GYM ? { Icon: ArrowLeft, label: "Back", short: "Back", onPress: () => go(step - 1), disabled: pending } : undefined;
+  const add: Plate = { Icon: Plus, label: "Add exercise", short: "Add", onPress: () => setPicking(true), disabled: !sheet || pending };
+  const main: { label: string; onPress: () => void; quiet?: boolean; right?: Plate } =
     step === GYM
-      ? { label: "Next", run: () => go(WEIGHT) }
+      ? { label: "Next", onPress: () => go(WEIGHT) }
       : step === WEIGHT && !revealed
-        ? { label: "Weigh in", run: weighIn }
+        ? { label: "Weigh in", onPress: weighIn }
         : step === WEIGHT && gym !== false
-          ? { label: gym === null ? "Next" : "Next: muscles", run: () => go(gym === null ? GYM : PLATES) }
+          ? { label: gym === null ? "Next" : "Next: muscles", onPress: () => go(gym === null ? GYM : PLATES) }
           : step === PLATES
-            ? { label: muscles.length ? "Next: sets" : "Skip muscles", run: () => go(SETS) }
-            : { label: saveLabel, run: save };
+            ? { label: muscles.length ? "Next: sets" : "Skip muscles", onPress: () => go(SETS) }
+            : step === SETS && !blocks.length && sheet
+              ? { label: "Add exercise", onPress: add.onPress, right: { Icon: Save, label: "Save without sets", short: "Save", onPress: save, disabled: pending } }
+              : step === SETS
+                ? { label: ticked.length ? `Save ${ticked.length} set${ticked.length === 1 ? "" : "s"}` : "Save without sets", onPress: save, quiet: !ticked.length, right: add }
+                : { label: "Save rest day", onPress: save };
   const repeats = again.length > 0 && !blocks.length && (
     <div className="flex flex-col gap-2 px-4 pt-3 sm:px-6">
       {again.map((s) => (
@@ -372,8 +417,12 @@ export function LogDay({
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="font-display text-xl leading-none font-bold">Repeat {names(s.muscles)}</span>
-            <span className="text-sm text-ink-variant tabular-nums">
-              {dayName(s.day)} · {s.exercises.length} exercise{s.exercises.length === 1 ? "" : "s"}, {s.exercises.reduce((n, e) => n + e.sets.length, 0)} sets
+            <span className="flex flex-wrap items-center gap-x-3 text-sm text-ink-variant tabular-nums">
+              {dayName(s.day)}
+              <span className="sr-only">
+                {s.exercises.length} exercise{s.exercises.length === 1 ? "" : "s"}, {setsIn(s)} sets
+              </span>
+              <Tally strokes={Array.from({ length: setsIn(s) }, () => ({ full: 1 }))} height={18} />
             </span>
           </span>
           <Repeat2 className="size-5 shrink-0" aria-hidden />
@@ -386,11 +435,16 @@ export function LogDay({
   return (
     <MotionConfig reducedMotion="user">
       <StepBar steps={steps} at={step} onGo={(i) => go(i)} />
-      <DumboSays mood={mood} tint={tint} text={speech} small={step === SETS} />
+      {/* A sideways phone has no room for him: the step comes first. */}
+      <div className="shrink-0 [@media(max-height:480px)]:hidden">
+        <DumboSays mood={mood} tint={tint} text={speech} small={step === SETS || step === GYM} />
+      </div>
       <div ref={body} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain">
         {draft && (
           <p className="flex items-center justify-between gap-3 border-b border-outline-variant px-4 py-1 text-sm text-ink-variant sm:px-6" role="status">
-            Not saved yet. Pick up where you left off.
+            <span className="inline-flex items-center gap-2">
+              <Smartphone className="size-4 shrink-0" aria-hidden /> Not saved yet<span className="sr-only">. Pick up where you left off.</span>
+            </span>
             <button type="button" onClick={startOver} className="h-11 shrink-0 font-bold text-ink underline-offset-4 hover:underline">
               Start over
             </button>
@@ -399,9 +453,9 @@ export function LogDay({
 
         <StepSlide key={step} id={step} dir={dir}>
           {step === GYM && (
-            <div className="flex flex-col gap-4 px-4 sm:px-6">
-              <h2 className={heading}>Gym or rest?</h2>
-              <GymStep gym={gym} gymDay={data.gymBefore + logs.filter((l) => l.gym && l.day < day).length + 1} onPick={pickGym} />
+            <div className="flex flex-1 flex-col px-4 sm:px-6">
+              <h2 className="sr-only">Gym or rest?</h2>
+              <GymStep gym={gym} gymDay={data.gymBefore + logs.filter((l) => l.gym && l.day < day).length + 1} week={logs.filter((l) => l.gym && l.day < day && l.day >= weekStart(day)).map((l) => l.muscles).reverse()} onPick={pickGym} />
             </div>
           )}
           {step === WEIGHT && (
@@ -510,7 +564,9 @@ export function LogDay({
               {!sheet && !failed && <div className="mx-4 mt-3 h-24 animate-pulse rounded-2xl border border-outline-variant sm:mx-6" role="status" aria-label="Loading your sets" />}
               {failed && !sheet && (
                 <div className="flex items-center justify-between gap-4 px-4 pt-2 sm:px-6">
-                  <p className="text-sm text-ink-variant">Your sets didn&apos;t load. Your weight can still be saved.</p>
+                  <p className="flex items-center gap-2 text-sm text-ink-variant">
+                    <CloudOff className="size-4 shrink-0" aria-hidden /> Sets didn&apos;t load<span className="sr-only">. Your weight can still be saved.</span>
+                  </p>
                   <button type="button" onClick={onRetry} className="h-11 shrink-0 rounded-full border border-outline px-4 text-sm font-bold hover:bg-hover">
                     Try again
                   </button>
@@ -534,6 +590,8 @@ export function LogDay({
                       onEnter={onEnter}
                       onTickAll={() => tickAll([b.key])}
                       onAddRow={() => addRow(b)}
+                      onAddDrop={() => addDrop(b)}
+                      onPick={(r) => focusField(r.id, "weight")}
                       onRemoveRow={(r) =>
                         b.rows.length === 1
                           ? removeBlock(b)
@@ -544,16 +602,6 @@ export function LogDay({
                   ))}
                 </AnimatePresence>
               </ol>
-              <div className="px-4 pt-3 sm:px-6">
-                <button
-                  type="button"
-                  disabled={!sheet}
-                  onClick={() => setPicking(true)}
-                  className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-outline font-bold transition-colors hover:border-ink hover:bg-hover disabled:opacity-40"
-                >
-                  <Plus className="size-5" aria-hidden /> Add exercise
-                </button>
-              </div>
             </div>
           )}
         </StepSlide>
@@ -587,34 +635,7 @@ export function LogDay({
             {note}
           </p>
         )}
-        <div className="flex gap-2">
-          {step > GYM && (
-            <button
-              type="button"
-              aria-label="Back"
-              disabled={pending}
-              onClick={() => go(step - 1)}
-              className="grid size-14 shrink-0 place-items-center rounded-full border border-outline text-ink-variant hover:bg-hover hover:text-ink"
-            >
-              <ArrowLeft className="size-5" aria-hidden />
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={pending || (step === GYM && gym === null)}
-            aria-busy={pending}
-            onClick={main.run}
-            className="inline-flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-lg font-bold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-40"
-          >
-            {pending ? (
-              <>
-                <PlateLoader size="sm" /> Saving…
-              </>
-            ) : (
-              main.label
-            )}
-          </button>
-        </div>
+        <LoadBar label={main.label} onPress={main.onPress} quiet={main.quiet} busy={pending && "Saving…"} disabled={step === GYM && gym === null} left={back} right={main.right} />
         {step === SETS && ticked.length > 0 && unticked > 0 && <p className="text-center text-xs text-ink-variant">{unticked} not ticked won&apos;t be saved</p>}
       </div>
     </MotionConfig>
@@ -632,6 +653,8 @@ function ExerciseBlock({
   onEnter,
   onTickAll,
   onAddRow,
+  onAddDrop,
+  onPick,
   onRemoveRow,
   onRemove,
 }: {
@@ -645,6 +668,9 @@ function ExerciseBlock({
   onEnter: (el: HTMLInputElement) => void;
   onTickAll: () => void;
   onAddRow: () => void;
+  onAddDrop: () => void;
+  /** Goes to a set in the table. */
+  onPick: (r: Row) => void;
   onRemoveRow: (r: Row) => void;
   onRemove: () => void;
 }) {
@@ -652,10 +678,17 @@ function ExerciseBlock({
   const color = ex?.color ?? "var(--steel)";
   const bw = ex?.bodyweight;
   const grid =
-    "grid grid-cols-[3.75rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_2rem] items-center gap-2 max-[359px]:grid-cols-[3.25rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_1.75rem] max-[359px]:gap-1.5";
+    "grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_2rem] items-center gap-2 max-[359px]:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_1.75rem] max-[359px]:gap-1.5";
   const field =
     "h-11 w-full min-w-0 rounded-lg border text-center font-display text-2xl leading-none font-bold tabular-nums outline-none placeholder:text-ink-subtle focus:border-ink";
   const open = block.rows.filter((r) => !r.done).length;
+  const sets = bySet(block.rows);
+  const before = bySet(last?.sets ?? []);
+  const today = sets.map((set) => (set.some((r) => rowGap(r, unit, bw, ex?.timed)) ? null : asSet(set, unit)));
+  const repsOf = (set: DoneSet[]) => set.reduce((n, p) => n + p.reps, 0);
+  const strokes = sets.flatMap((set, i) => (set.some((r) => r.done) ? [{ full: before[i] && today[i] ? repsOf(today[i]) / repsOf(before[i]) : 1, pr: set.some((r) => prOf(r, unit, best, ex?.timed)) }] : []));
+  const lastRow = block.rows[block.rows.length - 1];
+  const canDrop = !ex?.timed && sets[sets.length - 1].length < 5 && !rowGap(lastRow, unit, bw) && rowKg(lastRow, unit) > 0;
   return (
     <motion.li
       layout="position"
@@ -672,7 +705,11 @@ function ExerciseBlock({
             <ExercisePic ex={ex} className="aspect-[3/2] w-14 !rounded-lg" />
           </span>
         )}
-        <h3 className="min-w-0 flex-1 leading-tight font-bold wrap-anywhere">{name}</h3>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h3 className="leading-tight font-bold wrap-anywhere">{name}</h3>
+          {ex?.like && <span className="text-xs text-ink-variant">Like {ex.like}</span>}
+          {strokes.length > 0 && <Tally strokes={strokes} color={color} height={20} />}
+        </div>
         {open > 1 && (
           <button
             type="button"
@@ -692,8 +729,9 @@ function ExerciseBlock({
           <X className="size-4" aria-hidden />
         </button>
       </div>
+      {ex && last && before.length > 0 && <LastTime last={{ day: last.day, sets: before }} today={today} at={sets.findIndex((set) => set.some((r) => !r.done))} ex={ex} unit={unit} onPick={(i) => onPick(sets[i][0])} />}
       <div className={`${grid} text-center text-xs font-bold text-ink-variant`} aria-hidden>
-        <span className="text-left">Last</span>
+        <span className="text-left">Set</span>
         <span>{bw ? `+ ${unit}` : unit}</span>
         <span>{ex?.timed ? "Seconds" : "Reps"}</span>
         <span>Done</span>
@@ -701,22 +739,20 @@ function ExerciseBlock({
       </div>
       <ol className="flex flex-col gap-1.5">
         {block.rows.map((r, i) => {
-          const was = last?.sets[i];
+          const no = sets.findIndex((set) => set.includes(r)) + 1;
           const pr = prOf(r, unit, best, ex?.timed);
           const fieldLook = r.done ? "border-outline bg-transparent text-ink" : "border-outline-variant bg-transparent text-ink-variant";
           return (
             <li key={r.id} data-row={i + 1} className={grid}>
               <span className="text-left text-sm text-ink-variant tabular-nums max-[359px]:text-xs">
                 {pr ? (
-                  <span className="rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: color, color: EXERCISE_INK }}>
+                  <span className="rounded-full px-1.5 py-0.5 text-xs font-bold" style={{ background: color, color: EXERCISE_INK }}>
                     PR
                   </span>
-                ) : was ? (
-                  <span title={`Last time, ${dayName(last!.day)}`}>
-                    {was.kg ? numText(was.kg, unit) : "BW"}×{was.reps}
-                  </span>
+                ) : r.drop ? (
+                  <CornerDownRight className="size-4" role="img" aria-label="Then lighter" />
                 ) : (
-                  "new"
+                  <span className="font-display text-xl leading-none font-bold">{no}</span>
                 )}
               </span>
               <input
@@ -769,14 +805,16 @@ function ExerciseBlock({
         })}
       </ol>
       {block.rows.length < 30 && (
-        <button
-          type="button"
-          aria-label={`Add a set of ${name}`}
-          onClick={onAddRow}
-          className="inline-flex h-11 w-fit items-center gap-2 rounded-full px-3 text-sm font-bold text-ink-variant hover:bg-hover hover:text-ink"
-        >
-          <Plus className="size-4" aria-hidden /> Add set
-        </button>
+        <div className="flex gap-1">
+          <button type="button" aria-label={`Add a set of ${name}`} onClick={onAddRow} className="inline-flex h-11 w-fit items-center gap-2 rounded-full px-3 text-sm font-bold text-ink-variant hover:bg-hover hover:text-ink">
+            <Plus className="size-4" aria-hidden /> Set
+          </button>
+          {canDrop && (
+            <button type="button" aria-label={`${name}: carry on lighter in the same set`} onClick={onAddDrop} className="inline-flex h-11 w-fit items-center gap-2 rounded-full px-3 text-sm font-bold text-ink-variant hover:bg-hover hover:text-ink">
+              <TrendingDown className="size-4" aria-hidden /> Lighter
+            </button>
+          )}
+        </div>
       )}
     </motion.li>
   );

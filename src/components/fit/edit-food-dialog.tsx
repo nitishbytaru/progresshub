@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Trash2 } from "lucide-react";
+import { Sparkles, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -133,10 +133,14 @@ function EditForm({
         <DialogTitle className="font-display text-3xl font-bold uppercase">
           Edit food
         </DialogTitle>
-        <DialogDescription className="text-sm text-ink-subtle">
-          {entry.source === "ai"
-            ? "This was an AI estimate. Correct anything that's off."
-            : "Change the amount, move it to another meal, or fix the numbers."}
+        <DialogDescription className={entry.source === "ai" ? "flex items-center gap-1.5 text-sm text-ink-variant" : "sr-only"}>
+          {entry.source === "ai" ? (
+            <>
+              <Sparkles className="size-4 shrink-0" aria-hidden /> AI estimate<span className="sr-only">. Correct anything that&apos;s off.</span>
+            </>
+          ) : (
+            "Change the amount, move it to another meal, or fix the numbers."
+          )}
         </DialogDescription>
         </div>
       </div>

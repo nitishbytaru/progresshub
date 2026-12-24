@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import type { Session } from '@supabase/supabase-js';
 import { GOOGLE_WEB_CLIENT_ID } from './env';
-import { supabase } from './supabase';
+import { storedSession, supabase } from './supabase';
 
 GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
 
@@ -28,15 +28,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    supabase.auth
-      .getSession()
-      .then(({ data }) => setSession(data.session))
-      .catch(() => undefined)
-      .finally(() => setReady(true));
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    let live = true;
+    // The saved login opens the app at once. Renewing an expired one can take half a minute without a signal, and then
+    // fails: that is no reason to ask for a sign-in, everything saved on the phone still works.
+    const start = async () => {
+      const kept = await storedSession();
+      const found = kept ?? (await supabase.auth.getSession()).data.session;
+      if (live) setSession(now => now ?? found);
+    };
+    start().catch(() => undefined).finally(() => live && setReady(true));
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      // Only a real sign-out empties it, by hand or because the server ended the login.
+      if (next || event === 'SIGNED_OUT') setSession(next);
+    });
     // Timers stop in the background, so refresh the login token only while the app is open.
     const state = AppState.addEventListener('change', s => (s === 'active' ? supabase.auth.startAutoRefresh() : supabase.auth.stopAutoRefresh()));
     return () => {
+      live = false;
       sub.subscription.unsubscribe();
       state.remove();
     };

@@ -46,7 +46,7 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
 
   if (state?.cleared) {
     return (
-      <div role="status" className="flex items-center gap-4 rounded-2xl border border-outline-variant bg-surface p-4 sm:p-5">
+      <div role="status" className="flex items-center gap-4 p-4 sm:p-5">
         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-steel text-background shadow-[inset_0_0_0_4px_rgb(0_0_0/0.3)]">
           <Check className="size-5" strokeWidth={3} aria-hidden />
         </span>
@@ -64,26 +64,21 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
   };
 
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-2xl border bg-surface transition-colors duration-300",
-        open ? "border-destructive/60" : "border-outline-variant",
-      )}
-    >
+    <div>
       {/* Header: a red bumper plate, the name, and the trigger. */}
-      <div className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
+      <div className="flex items-center gap-4 p-4 sm:p-5">
         <motion.span
           aria-hidden
           animate={open && !reduce ? { rotate: 180 } : { rotate: 0 }}
           transition={{ duration: 0.6, ease: EASE }}
-          className="relative grid size-12 shrink-0 place-items-center rounded-full bg-destructive text-destructive-foreground shadow-[inset_0_0_0_4px_rgb(0_0_0/0.3)]"
+          className="relative grid size-12 shrink-0 place-items-center rounded-full bg-danger text-white shadow-[inset_0_0_0_4px_rgb(0_0_0/0.3)]"
         >
           <span className="absolute inset-[38%] rounded-full bg-background/80" />
           <span className="absolute top-1 left-1/2 h-1.5 w-0.5 -translate-x-1/2 rounded-full bg-black/30" />
         </motion.span>
-        <span className="min-w-34 flex-1">
-          <span className="block font-display text-2xl leading-none font-bold uppercase">Clear fit data</span>
-          <span className="mt-1 block text-xs text-ink-subtle">logs only · profile stays</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-2xl leading-none font-bold uppercase">Clear fit logs</span>
+          <span className="mt-1 block text-xs text-ink-subtle">profile stays</span>
         </span>
         {!open && (
           <button
@@ -91,7 +86,7 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
             onClick={() => setOpen(true)}
             disabled={total === 0}
             aria-label={total === 0 ? "Nothing to clear" : `Clear ${total} fit entries`}
-            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-destructive/60 px-4 text-sm font-semibold text-ink transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40 sm:px-5"
+            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-danger/60 px-4 text-sm font-semibold text-ink transition-colors hover:bg-danger hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40 sm:px-5"
           >
             <Trash2 className="size-4" aria-hidden />
             {total === 0 ? "Empty" : "Clear"}
@@ -108,11 +103,11 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
           const n = counts[key];
           return (
             <li key={key} aria-hidden className="flex min-w-0 flex-col items-center gap-1 px-1 py-3">
-              <Icon className={cn("size-4 transition-colors", open && n > 0 ? "text-destructive" : "text-ink-subtle")} aria-hidden />
+              <Icon className={cn("size-4 transition-colors", open && n > 0 ? "text-danger" : "text-ink-subtle")} aria-hidden />
               <span
                 className={cn(
                   "font-display text-2xl leading-none font-bold tabular-nums transition-colors sm:text-3xl",
-                  n === 0 ? "text-ink-subtle" : open ? "text-destructive" : "text-ink",
+                  n === 0 ? "text-ink-subtle" : open ? "text-danger" : "text-ink",
                   open && n > 0 && "line-through decoration-2",
                 )}
               >
@@ -153,7 +148,7 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
                   autoFocus
                   aria-describedby="clear-meter"
                   onKeyDown={(e) => e.key === "Escape" && cancel()}
-                  className="h-12 rounded-xl border border-outline bg-background px-3 text-base font-semibold tracking-[0.2em] text-ink outline-none focus-visible:border-destructive focus-visible:ring-2 focus-visible:ring-destructive/40"
+                  className="h-12 rounded-xl border border-outline bg-background px-3 text-base font-semibold tracking-[0.2em] text-ink outline-none focus-visible:border-danger focus-visible:ring-2 focus-visible:ring-danger/40"
                 />
               </label>
 
@@ -168,7 +163,7 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
                     transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
                     className={cn(
                       "grid h-9 w-6 place-items-center rounded-[5px] font-display text-sm font-bold uppercase shadow-[inset_0_0_0_2px_rgb(0_0_0/0.25)]",
-                      i < matched ? "bg-destructive text-destructive-foreground" : "bg-track text-ink-variant",
+                      i < matched ? "bg-danger text-white" : "bg-track text-ink-variant",
                     )}
                   >
                     {ch}
@@ -183,11 +178,18 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
                 </p>
               )}
 
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+                <button
+                  type="button"
+                  onClick={cancel}
+                  className="inline-flex h-12 items-center justify-center rounded-full border border-outline px-6 text-base font-semibold text-ink-variant transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  Cancel
+                </button>
                 <button
                   type="submit"
                   disabled={pending || !ready}
-                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-destructive px-6 text-base font-bold text-destructive-foreground transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40 sm:flex-none"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-danger px-4 text-base font-bold text-white transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40"
                 >
                   {pending ? (
                     <>
@@ -196,16 +198,9 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
                   ) : (
                     <>
                       <Trash2 className="size-4" aria-hidden />
-                      Clear {total} {total === 1 ? "entry" : "entries"}
+                      Clear {total}
                     </>
                   )}
-                </button>
-                <button
-                  type="button"
-                  onClick={cancel}
-                  className="inline-flex h-12 items-center rounded-full border border-outline px-6 text-base font-semibold text-ink-variant transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  Cancel
                 </button>
               </div>
             </div>

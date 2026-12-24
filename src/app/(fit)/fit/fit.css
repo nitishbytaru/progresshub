@@ -82,6 +82,9 @@
   --color-subtle: var(--chalk-subtle);
   --color-surface-low: var(--panel);
   --color-surface-highest: var(--track);
+  /* Erasing for good, and nothing else (Clear fit logs, Delete account). */
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
   --color-destructive: var(--plate-chest);
   --color-destructive-foreground: #ffffff;
 
@@ -145,6 +148,8 @@
   --viz-bad: #ff7a6b;
   /* User-approved (2026-12-20): the Buy the developer a coffee panel on Me only. */
   --coffee: #ffdd00;
+  --danger: #dc2626;
+  --danger-hover: #ef4444;
 }
 
 body {

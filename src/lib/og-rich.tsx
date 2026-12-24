@@ -11,11 +11,13 @@ import { buildRichCard } from "./rich-card";
 import type { ShareCard, ShareData } from "./share-cards";
 
 const AVATAR_TIMEOUT_MS = 2500;
+/** Creators can change their stored photo address, so the server only ever downloads from Google's photo hosts. */
+const PHOTO_HOST = /^https:\/\/lh\d+\.googleusercontent\.com\//;
 
 async function inline(url: string | null): Promise<string | null> {
-  if (!url) return null;
+  if (!url || !PHOTO_HOST.test(url)) return null;
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(AVATAR_TIMEOUT_MS) });
+    const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(AVATAR_TIMEOUT_MS) });
     const type = res.headers.get("content-type") ?? "";
     if (!res.ok || !/^image\/(png|jpe?g|webp|gif)/.test(type)) return null;
     return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;

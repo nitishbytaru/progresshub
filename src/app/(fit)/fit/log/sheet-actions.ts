@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getToday } from "@/lib/data";
 import { getCustomExercises, getSetHistory, getSets, validateDay } from "@/lib/fit";
 import { isCustomKey } from "@/lib/fit-exercises";
-import { UUID, buildSheet, dayRows, type DayInput, type DaySheet } from "@/lib/fit-sheet";
+import { UUID, buildSheet, dayRows, withoutGone, type DayInput, type DaySheet } from "@/lib/fit-sheet";
 import { addDays } from "@/lib/fit-stats";
 import { KG_MAX, KG_MIN } from "@/lib/fit-units";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +18,7 @@ export async function loadDaySheet(day: string): Promise<DaySheet> {
   return buildSheet(sets, history, custom);
 }
 
-export type DayResult = { error?: string; ok?: true };
+export type DayResult = { error?: string; ok?: true; /** Sets left out because another device deleted them. */ gone?: number };
 
 const missing = (code?: string) => code === "42P01" || code === "PGRST205";
 
@@ -36,7 +36,16 @@ export async function saveDay(input: DayInput): Promise<DayResult> {
   } = await supabase.auth.getUser();
   if (!user) return { error: "Your session expired. Sign in again." };
 
-  const checked = dayRows(input, input.sets.some((s) => isCustomKey(String(s.exercise))) ? await getCustomExercises() : []);
+  // Sets deleted on another device while this day was open must not come back.
+  const had = new Set(Array.isArray(input.had) ? input.had : []);
+  let sets = input.sets;
+  if (sets.some((s) => had.has(s.id))) {
+    const { data, error } = await supabase.from("workout_sets").select("id").eq("user_id", user.id).eq("day", input.day);
+    if (error) return { error: "Couldn't save. Try again in a moment." };
+    data.forEach((s) => had.delete(s.id));
+    sets = withoutGone(sets, had);
+  }
+  const checked = dayRows({ ...input, sets }, sets.some((s) => isCustomKey(String(s.exercise))) ? await getCustomExercises() : []);
   if ("error" in checked) return checked;
   const rows = checked.sets.map((r) => ({ ...r, user_id: user.id }));
   const entry = { gym: checked.gym, muscles: checked.muscles, updated_at: new Date().toISOString() };
@@ -68,5 +77,5 @@ export async function saveDay(input: DayInput): Promise<DayResult> {
     if (error) return explain(error.code, half);
   }
   revalidatePath("/fit", "layout");
-  return { ok: true };
+  return { ok: true, gone: input.sets.length - sets.length };
 }

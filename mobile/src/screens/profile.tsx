@@ -3,19 +3,20 @@ import { AccessibilityInfo, DeviceEventEmitter, Linking, Pressable, Switch, Text
 import { fmt, fmtDate, fmtPct } from '../../../src/lib/format';
 import { GOAL, addDays, streak, type DayRow } from '../../../src/lib/progress';
 import { validateDisplayName } from '../../../src/lib/validation';
+import { AccountEnd } from '../account-end';
 import { Avatar, forgetMe } from '../avatar';
-import { OFFLINE, localToday, signOut, useLoad } from '../data';
+import { OFFLINE, localToday, useLoad } from '../data';
 import { API_URL } from '../env';
-import { ArrowUpRight, Check, CirclePlay, Globe, LogOut, Shield, UserRound, X } from '../icons';
-import { DeleteRow } from '../delete-row';
+import { ArrowUpRight, CirclePlay, Globe, Shield, UserRound, Trophy, Link2 } from '../icons';
 import { CarIcon, Finish } from '../race-icons';
 import { SettingRow } from '../setting-row';
 import { supabase } from '../supabase';
 import { TelegramRow } from '../telegram-row';
 import { SUBJECT, race as t } from '../theme';
 import { TOUR_EVENT } from '../tour';
-import { Bar, Btn, Field, More, Muted, Notice, Rule, Screen, Sheet, Stat, type Note, Cols, useLayout } from '../ui';
+import { Bar, Btn, Field, More, Muted, Notice, Rule, Screen, Sheet, Stat, type Note, Cols, useLayout, NotLoaded } from '../ui';
 import { Offline, loadBoard, loadProfile, loadRows } from './x';
+import { Facts, type Fact } from '../visual';
 
 type Profile = Awaited<ReturnType<typeof loadProfile>>;
 /** Race names are large, so the longest word sets the size. */
@@ -105,8 +106,8 @@ function RaceNumbers({ rows, total, pct, today, onClose }: { rows: DayRow[]; tot
   );
 }
 
-/** What a public profile shows, one line each. */
-const PUBLIC = ['Your page', 'Your leaderboard place', 'Links on your share cards'];
+/** What a public profile shows. */
+const PUBLIC: Fact[] = [{ Icon: UserRound, label: 'Page' }, { Icon: Trophy, label: 'Rank' }, { Icon: Link2, label: 'Card links' }];
 
 export function ProfileScreen() {
   const { tall } = useLayout();
@@ -154,9 +155,10 @@ export function ProfileScreen() {
   const publicSwitch = <Switch style={{ height: 56 }} accessibilityLabel="Public profile" disabled={!p} value={isPublic} onValueChange={v => { setPublic(v); }} trackColor={{ false: t.track, true: t.muted }} thumbColor={isPublic ? t.accent : t.muted} />;
   return (
     <Screen onRefresh={reload}>
-      <Offline stale={stale} />
+      {data || !stale ? <Offline stale={stale} /> : <NotLoaded onRetry={reload} />}
       <Cols top stack={tall}>
         {data && p?.handle ? <Licence p={data.profile} rows={data.rows} place={p.is_public ? data.place : null} today={today} /> : null}
+        <>
         <View style={{ borderWidth: 1, borderColor: t.line, borderRadius: 16, overflow: 'hidden' }}>
           <SettingRow icon={UserRound} label="Name" value={p?.display_name} onPress={p ? () => show('name') : undefined} />
           <Rule />
@@ -172,11 +174,9 @@ export function ProfileScreen() {
             </>
           ) : null}
           <SettingRow icon={Shield} label="Privacy policy" end="web" onPress={() => Linking.openURL(`${API_URL}/privacy`)} />
-          <Rule />
-          <SettingRow icon={LogOut} label="Sign out" end="none" onPress={signOut} />
-          <Rule />
-          <DeleteRow />
         </View>
+        <AccountEnd />
+        </>
       </Cols>
       {open === 'name' ? (
         <Sheet title="Name" onClose={() => show(null)}>
@@ -187,12 +187,7 @@ export function ProfileScreen() {
       ) : null}
       {open === 'public' ? (
         <Sheet title="Public profile" onClose={() => show(null)}>
-          {PUBLIC.map(what => (
-            <View key={what} accessible accessibilityLabel={`${what}: ${isPublic ? 'shown' : 'hidden'}`} style={{ minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              {isPublic ? <Check size={20} color={t.text} /> : <X size={20} color={t.muted} />}
-              <Text style={{ flex: 1, color: isPublic ? t.text : t.muted, fontFamily: t.body, fontSize: 16 }}>{what}</Text>
-            </View>
-          ))}
+          <Facts say={`Your page, leaderboard place and share card links are ${isPublic ? 'shown' : 'hidden'}.`} items={PUBLIC.map(f => ({ ...f, state: isPublic ? 'keep' : 'off' }))} />
           <Notice note={note} />
           <Btn kind="outline" label={isPublic ? 'Make private' : 'Make public'} disabled={!p} onPress={() => setPublic(!isPublic)} />
         </Sheet>

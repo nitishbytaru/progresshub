@@ -239,7 +239,7 @@ export function FoodDiary({
                         </ul>
                       ) : (
                         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant px-4 py-4">
-                          <p className="text-sm text-ink-subtle">Nothing logged for {mealLabel(meal).toLowerCase()} yet.</p>
+                          <p className="text-sm text-ink-subtle">Nothing yet<span className="sr-only"> for {mealLabel(meal).toLowerCase()}</span></p>
                           {meal === "custom" && (
                             <button type="button" onClick={() => setCustomOn(false)} className="h-9 rounded-full px-3 text-xs font-bold text-ink-variant underline-offset-4 hover:text-ink hover:underline">
                               Hide

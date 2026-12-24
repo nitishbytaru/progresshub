@@ -30,7 +30,7 @@ export default function DeleteAccountPage() {
         </p>
       </LegalSection>
       <LegalSection title="Delete only some data">
-        <p>To clear your fit logs and keep your account, sign in at fit.progresshub.space, open Me and choose Clear data.</p>
+        <p>To clear your fit logs and keep your account, sign in at fit.progresshub.space, open Me and choose Clear fit logs.</p>
       </LegalSection>
       <LegalSection title="Can't sign in?">
         <p>

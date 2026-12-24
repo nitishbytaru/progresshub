@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Flame, Search } from "lucide-react";
+import { Trophy, ArrowRight, Flame, Search } from "lucide-react";
 import { Avatar } from "@/components/shell/brand";
 import { fmt, fmtAgo, fmtCompact, fmtPct, fmtSigned } from "@/lib/format";
 import { GOAL } from "@/lib/progress";
@@ -100,9 +100,10 @@ export function LeaderboardTable({ creators, today, racing, finishers, inactive,
 
       <div className="panel-dark overflow-hidden rounded-2xl">
         {ranked.length === 0 ? (
-          <div className="px-6 py-16 text-center">
-            <p className="font-semibold">No one is on the board yet.</p>
-            <p className="mt-1 text-sm text-muted-foreground">Log your first day and you&apos;ll be the first creator here.</p>
+          <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+            <Trophy className="size-12 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+            <p className="text-lg font-semibold">Be the first</p>
+            <p className="sr-only">No one is on the board yet. Log your first day and you&apos;ll be the first creator here.</p>
           </div>
         ) : shown.length === 0 ? (
           <div className="px-6 py-16 text-center">

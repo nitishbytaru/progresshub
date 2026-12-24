@@ -1,18 +1,19 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { ChatTurn } from '../../../src/lib/fit-coach-chat';
 import { fallbackPlan, mergeWeek, musclesText, type MergedDay, type WeekPlanRow } from '../../../src/lib/fit-coach-plan';
+import { muscleLabel } from '../../../src/lib/fit-units';
 import { weekStart } from '../../../src/lib/fit-stats';
 import { askCoach } from '../api';
-import { OFFLINE, localToday, must, useLoad } from '../data';
+import { OFFLINE, localToday, must, useLoad, useSaved } from '../data';
 import { loadFitProfile, loadWeights } from '../fit-data';
 import { Big, SectionHead, Slab, Slices, WeekBarbell, type BarbellDay } from '../fit-kit';
 import { gymTarget, livePlan } from '../week-plan';
-import { ArrowUp, Flag, Moon, X } from '../icons';
+import { ArrowUp, Flag, Moon, X, MessageSquare, Eye, Dumbbell, Drumstick } from '../icons';
 import { ReportSheet } from '../report-sheet';
 import { supabase } from '../supabase';
 import { STEEL, useTheme } from '../theme';
-import { Bar, Btn, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note, Cols, useLayout } from '../ui';
+import { Bar, Btn, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note, Cols, useLayout, NotLoaded } from '../ui';
 import { Hero, Offline } from './fit-home';
 
 type Turn = Pick<ChatTurn, 'role' | 'text'>;
@@ -25,7 +26,7 @@ function says(d: MergedDay, planned: boolean) {
   if (d.status === 'done') return `${d.muscles.length ? musclesText(d.muscles) : 'Gym'} done`;
   if (d.status === 'rest-logged') return 'rested';
   if (d.status === 'off') return 'day off';
-  if (d.status === 'missed') return d.planned && !d.planned.rest ? `${musclesText(d.planned.muscles)} not logged` : 'not logged';
+  if (d.status === 'missed') return d.planned?.rest ? 'rest' : d.planned && !d.planned.rest ? `${musclesText(d.planned.muscles)} not logged` : 'not logged';
   if (!planned) return 'not planned yet';
   return d.rest ? 'rest' : `${musclesText(d.muscles)} planned`;
 }
@@ -37,7 +38,8 @@ function DayLine({ d, today, planned }: { d: MergedDay; today: string; planned: 
   const t = useTheme();
   const session = !d.rest && d.muscles.length > 0;
   const done = d.status === 'done';
-  const missed = d.status === 'missed';
+  // A planned rest day nobody logged was still a rest.
+  const missed = d.status === 'missed' && !d.rest;
   const name = session ? musclesText(d.muscles) : done ? 'Gym' : d.rest ? 'Rest' : missed ? 'Not logged' : 'Open';
   const isToday = d.day === today;
   const small = d.swapped && d.planned ? `Planned ${musclesText(d.planned.muscles)}` : null;
@@ -51,7 +53,7 @@ function DayLine({ d, today, planned }: { d: MergedDay; today: string; planned: 
         <Txt style={{ color: session && !missed ? t.text : t.muted, fontFamily: session ? t.bold : t.body, fontSize: 16 }}>{name}</Txt>
         {small ? <Muted style={{ fontSize: 13, lineHeight: 18 }}>{small}</Muted> : null}
       </View>
-      {STATE[d.status] && (d.status !== 'planned' || session) ? <Muted style={{ fontSize: 13, ...(isToday ? { color: t.text, fontFamily: t.bold } : {}) }}>{STATE[d.status]}</Muted> : null}
+      {STATE[d.status] && (d.status !== 'planned' || session) && (d.status !== 'missed' || missed) ? <Muted style={{ fontSize: 13, ...(isToday ? { color: t.text, fontFamily: t.bold } : {}) }}>{STATE[d.status]}</Muted> : null}
     </View>
   );
 }
@@ -70,22 +72,30 @@ export function CoachScreen() {
     ]);
     return { turns: (must(chat)?.turns ?? []) as Turn[], plan: must(plan) as WeekPlanRow | null, logs: w.logs, gymDays: gymTarget(profile?.gym_days_target) };
   });
+  useSaved(reload);
   const [planNote, setPlanNote] = useState<Note>(null);
   const [message, setMessage] = useState('');
   const [note, setNote] = useState<Note>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
+  const asking = useRef(false);
+  /** The newest answer, shown from here until the saved talk has been read again. */
+  const [fresh, setFresh] = useState<{ after: Turn[] | undefined; turns: Turn[] } | null>(null);
+  const saved = useRef<Turn[] | undefined>(undefined);
+  saved.current = data?.turns;
   const [planning, setPlanning] = useState(false);
   const [flagged, setFlagged] = useState<string | null>(null);
   const [open, setOpen] = useState<'week' | 'chat' | null>(null);
-  if (!data) return <Screen onRefresh={reload}>{stale ? <Offline stale /> : <ActivityIndicator color={t.accent} style={{ marginTop: 120 }} />}</Screen>;
+  if (!data) return <Screen onRefresh={reload}>{stale ? <NotLoaded onRetry={reload} /> : <ActivityIndicator color={t.accent} style={{ marginTop: 120 }} />}</Screen>;
 
-  const { turns } = data;
+  const turns = fresh && fresh.after === data.turns ? [...data.turns, ...fresh.turns] : data.turns;
   const { plan, changed } = livePlan(data.plan, data.logs, today, data.gymDays);
   const week = mergeWeek(plan, data.logs, today);
   const now = week.days.find(d => d.day === today);
   const names = now?.muscles.length ? musclesText(now.muscles) : 'Gym';
   // The title is today's session.
-  const title: [string, string] = now?.status === 'done' ? [names, 'done'] : !plan ? ['Plan', 'your week'] : now && !now.rest && now.muscles.length ? [names, 'today'] : ['Rest', 'today'];
+  // Three names or more would shrink the title: the discs under the bar show the rest.
+  const brief = now && now.muscles.length > 2 ? `${muscleLabel(now.muscles[0])} + ${now.muscles.length - 1}` : names;
+  const title: [string, string] = now?.status === 'done' ? [brief, 'done'] : !plan ? ['Plan', 'your week'] : now && !now.rest && now.muscles.length ? [brief, 'today'] : ['Rest', 'today'];
 
   const savePlan = (days: WeekPlanRow['days']) => supabase.from('coach_week_plans').upsert({ user_id: uid, week_start: monday, days, generated_at: new Date().toISOString() }, { onConflict: 'user_id,week_start' });
   async function makePlan() {
@@ -99,20 +109,25 @@ export function CoachScreen() {
   }
   async function send(raw: string) {
     const text = raw.trim();
-    if (!text || waiting) return;
+    if (!text || asking.current) return;
+    asking.current = true;
     setMessage('');
     setNote(null);
     setWaiting(text);
     try {
       // Coach answers from the saved plan: give it the one on screen.
       if (plan && changed) await savePlan(plan.days);
-      await askCoach(text);
+      const { reply: answer } = await askCoach(text);
+      if (answer) setFresh({ after: saved.current, turns: [...(fresh && fresh.after === saved.current ? fresh.turns : []), { role: 'user', text }, { role: 'dumbo', text: answer }] });
+      setWaiting(null);
       await reload();
     } catch (e) {
-      setMessage(text);
+      // Not over something typed while waiting.
+      setMessage(m => (m.trim() ? m : text));
       setNote({ text: e instanceof Error && !/network/i.test(e.message) ? plain(e.message) : OFFLINE });
     }
     setWaiting(null);
+    asking.current = false;
   }
 
   const act = !plan;
@@ -147,9 +162,9 @@ export function CoachScreen() {
   return (
     <Screen onRefresh={reload} gap={rail ? 16 : 24}>
       <Offline stale={stale} />
-      {flagged ? <ReportSheet title="Report this reply" line="It will be sent to us for review." kind="coach_reply" detail={flagged} onClose={() => setFlagged(null)} /> : null}
+      {flagged ? <ReportSheet title="Report this reply" line="It will be sent to us for review." facts={[{ Icon: MessageSquare, label: 'This reply' }, { Icon: Eye, label: 'We review' }]} kind="coach_reply" detail={flagged} onClose={() => setFlagged(null)} /> : null}
       <Cols gap={rail ? 16 : 24} stack={tall}>
-        <Hero title={title} line={plan ? undefined : 'Picks what to train, Monday to Saturday.'}>
+        <Hero title={title}>
           <Slab label="This week's training">
             <Pressable accessibilityRole="button" accessibilityLabel={`This week: ${week.completedGym} of ${data.gymDays} gym days done. ${week.days.map(spoken).join(', ')}. Show the week`} onPress={() => setOpen('week')} android_ripple={{ color: 'rgba(127,127,127,0.25)' }} style={{ margin: -16, padding: 16, paddingBottom: 4, gap: 24, borderRadius: 16, overflow: 'hidden' }}>
               <SectionHead title="This week">
@@ -190,10 +205,10 @@ export function CoachScreen() {
           </View>
           {turns.length || waiting ? null : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              {['What should I train today?', 'High protein dinner ideas'].map(q => <Pressable key={q} accessibilityRole="button" onPress={() => send(q)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: t.line }}><Muted>{q}</Muted></Pressable>)}
+              {([['What should I train today?', 'Today', Dumbbell], ['High protein dinner ideas', 'Dinner', Drumstick]] as const).map(([q, short, Icon]) => <Pressable key={q} accessibilityRole="button" accessibilityLabel={q} onPress={() => send(q)} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: t.line }}><Icon size={17} color={t.muted} /><Muted>{short}</Muted></Pressable>)}
             </ScrollView>
           )}
-          <Muted style={{ fontSize: 13 }}>Coach is an AI. It can be wrong, and it isn't a doctor.</Muted>
+          <Muted style={{ fontSize: 13 }}>AI can be wrong. Not a doctor.</Muted>
         </Slab>
       </Cols>
       {open === 'week' ? (

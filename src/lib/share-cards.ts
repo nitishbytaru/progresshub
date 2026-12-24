@@ -131,7 +131,7 @@ export function buildShareCard(
     case "target": {
       const target = opts.target ?? pickTarget(undefined, d.latest?.date ?? d.today, d.today);
       if (!d.latest || !isValidTarget(target, d.latest.date)) return locked("Target", "log your first day");
-      const plan = targetPlan(total, d.latest.date, target);
+      const plan = targetPlan(total, d.latest.date, target, d.today);
       if (plan.remaining === 0) return locked("Target", "500K reached");
       const tv = encodeURIComponent(`${d.latest.date}-${d.latest.total}`);
       return {
@@ -147,8 +147,8 @@ export function buildShareCard(
           label: "My 500K target",
           hero: fmtSigned(plan.perDay),
           unit: `a day to reach 500K by ${fmtDate(target).replaceAll(" ", "\u00a0")}`,
-          sub: `${fmt(plan.remaining)} to go in ${plan.days} days`,
-          visual: { type: "bar", pct, left: `${fmt(total)} now, ${fmtPct(pct)}`, right: `${plan.days} days left` },
+          sub: `${fmt(plan.remaining)} to go in ${plan.days} ${plan.days === 1 ? "day" : "days"}`,
+          visual: { type: "bar", pct, left: `${fmt(total)} now, ${fmtPct(pct)}`, right: `${plan.days} ${plan.days === 1 ? "day" : "days"} left` },
         },
       };
     }

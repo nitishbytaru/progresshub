@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Check } from "lucide-react";
 import { GoogleLogo } from "@/components/auth/google-logo";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -63,6 +64,11 @@ export function FitSignIn() {
       {(error || linkError) && (
         <p role="alert" className="text-sm text-ink-variant">
           {error ?? linkError}
+        </p>
+      )}
+      {params.get("deleted") === "1" && !error && !linkError && (
+        <p role="status" className="inline-flex items-center gap-2 text-sm text-ink-variant">
+          <Check className="size-4 shrink-0" aria-hidden /> Account and all its data deleted
         </p>
       )}
     </div>

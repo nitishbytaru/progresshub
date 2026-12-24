@@ -25,7 +25,7 @@ export async function saveEntryFor(
     supabase.from("progress_entries").select("id").eq("user_id", userId).eq("entry_date", date).maybeSingle(),
   ]);
   if (before.error || after.error || existing.error) {
-    return { ok: false, error: "Couldn't check your other logs. Try again in a moment." };
+    return { ok: false, error: "Not saved: your other logs couldn't be checked. Check your connection and try again." };
   }
 
   const toEntry = (r: { entry_date: string; total: number } | null) =>

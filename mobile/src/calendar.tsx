@@ -27,8 +27,9 @@ export function MonthPicker({ value, min, max, onPick }: { value: string; min: s
       <View style={{ flexDirection: 'row' }}>
         {WEEKDAYS.map(d => <View key={d} style={{ flex: 1, alignItems: 'center' }}><Muted lines={1} style={{ fontSize: 12 }}>{d}</Muted></View>)}
       </View>
-      {Array.from({ length: 6 }, (_, w) => addDays(start, w * 7)).filter(d => d.slice(0, 7) <= month.slice(0, 7)).map(first => (
-        <View key={first} style={{ flexDirection: 'row' }}>
+      {Array.from({ length: 6 }, (_, w) => addDays(start, w * 7)).map(first => (
+        // Always six rows, so the arrows stay under the thumb.
+        <View key={first} style={{ flexDirection: 'row', minHeight: 48 }}>
           {Array.from({ length: 7 }, (_, i) => addDays(first, i)).map(d => {
             if (d.slice(0, 7) !== month.slice(0, 7)) return <View key={d} style={{ flex: 1 }} />;
             const picked = d === value;
@@ -36,6 +37,39 @@ export function MonthPicker({ value, min, max, onPick }: { value: string; min: s
             return (
               <Pressable key={d} disabled={off} accessibilityRole="button" accessibilityLabel={fmtDate(d)} accessibilityState={{ selected: picked, disabled: off }} onPress={() => onPick(d)} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius, backgroundColor: picked ? t.accent : 'transparent' }}>
                 <Text maxFontSizeMultiplier={1.3} style={{ color: picked ? t.accentInk : t.text, opacity: off ? 0.3 : 1, fontFamily: t.bold, fontSize: 15 }}>{Number(d.slice(8))}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const PAGE = 12;
+/** A calendar of years only: twelve to a page. Years outside min–max can't be picked. */
+export function YearPicker({ value, min, max, start, onPick }: { value: number | null; min: number; max: number; /** The year whose page opens when nothing is picked yet. */ start: number; onPick: (year: number) => void }) {
+  const t = useTheme();
+  const [page, setPage] = useState(Math.floor(((value ?? start) - min) / PAGE));
+  const first = min + page * PAGE;
+  const back = page > 0;
+  const on = first + PAGE <= max;
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ opacity: back ? 1 : 0.3 }}><IconBtn label="Earlier years" onPress={() => back && setPage(page - 1)}><ChevronLeft size={22} color={t.text} /></IconBtn></View>
+        <H>{`${first} – ${first + PAGE - 1}`}</H>
+        <View style={{ opacity: on ? 1 : 0.3 }}><IconBtn label="Later years" onPress={() => on && setPage(page + 1)}><ChevronRight size={22} color={t.text} /></IconBtn></View>
+      </View>
+      {[0, 4, 8].map(row => (
+        <View key={row} style={{ flexDirection: 'row' }}>
+          {[0, 1, 2, 3].map(i => {
+            const year = first + row + i;
+            const picked = year === value;
+            const off = year > max;
+            return (
+              <Pressable key={year} disabled={off} accessibilityRole="button" accessibilityLabel={String(year)} accessibilityState={{ selected: picked, disabled: off }} onPress={() => onPick(year)} style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius, backgroundColor: picked ? t.accent : 'transparent' }}>
+                <Text maxFontSizeMultiplier={1.3} style={{ color: picked ? t.accentInk : t.text, opacity: off ? 0.3 : 1, fontFamily: t.bold, fontSize: 17 }}>{year}</Text>
               </Pressable>
             );
           })}

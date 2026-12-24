@@ -13,8 +13,8 @@ function validTz(tz: unknown) {
 /** Starts the same Telegram link the website uses, for the Android app. */
 export async function POST(req: Request) {
   const who = await mobileCaller(req);
-  if ("error" in who) return Response.json(who, { status: 401 });
-  const body = (await req.json().catch(() => ({}))) as { product?: string; tz?: string };
+  if ("error" in who) return Response.json({ error: who.error }, { status: who.status });
+  const body = ((await req.json().catch(() => null)) ?? {}) as { product?: string; tz?: string };
   const fit = body.product === "fit";
   const bot = fit ? process.env.NEXT_PUBLIC_TELEGRAM_FIT_BOT_USERNAME : process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
   if (!bot) return Response.json({ error: "The Telegram bot isn't set up yet." }, { status: 500 });

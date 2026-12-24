@@ -18,10 +18,11 @@ export type Weights = { logs: FitLog[]; gymBefore: number };
 export async function loadWeights(uid: string): Promise<Weights> {
   const since = addDays(localToday(), -MAX_BACK);
   const [recent, older] = await Promise.all([
-    supabase.from('weight_logs').select('day, kg, gym, muscles').eq('user_id', uid).gte('day', since).order('day', { ascending: false }),
+    supabase.from('weight_logs').select('day, kg, gym, muscles, updated_at').eq('user_id', uid).gte('day', since).order('day', { ascending: false }),
     supabase.from('weight_logs').select('day', { count: 'exact', head: true }).eq('user_id', uid).eq('gym', true).lt('day', since),
   ]);
-  return { logs: (must(recent) ?? []).map(r => ({ day: r.day, kg: Number(r.kg), gym: Boolean(r.gym), muscles: (r.muscles ?? []).filter(isMuscle) })), gymBefore: older.count ?? 0 };
+  must(older);
+  return { logs: (must(recent) ?? []).map(r => ({ day: r.day, kg: Number(r.kg), gym: Boolean(r.gym), muscles: (r.muscles ?? []).filter(isMuscle), at: Date.parse(r.updated_at) || 0 })), gymBefore: older.count ?? 0 };
 }
 
 export async function loadFitProfile(uid: string): Promise<FitProfile | null> {
@@ -89,6 +90,9 @@ export async function loadSheet(uid: string, day: string): Promise<DaySheet> {
   AsyncStorage.setItem(sheetKey(uid), JSON.stringify({ day, sheet })).catch(() => undefined);
   return sheet;
 }
+
+/** The set rows the server has for a day. */
+export const loadSetIds = async (uid: string, day: string) => new Set((must(await supabase.from('workout_sets').select('id').eq('user_id', uid).eq('day', day)) ?? []).map(r => r.id as string));
 
 const sheetKey = (uid: string) => `cache:${uid}:sheet`;
 /** The last sheet this phone saw, for a gym with no signal: what you lifted last time still shows. `sameDay`: its sets are this day's. */

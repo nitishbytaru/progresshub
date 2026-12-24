@@ -1,10 +1,10 @@
-import React, { useRef, useState, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
+import React, { useRef, type ReactNode } from 'react';
+import { Animated, TextInput, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, Path, Text as SvgText, TextPath } from 'react-native-svg';
-import { Big, useClank } from './fit-kit';
+import { useClank } from './fit-kit';
 import { Minus, Plus } from './icons';
 import { PLATE_BODY, STEEL, useTheme } from './theme';
-import { IconBtn, Muted } from './ui';
+import { IconBtn } from './ui';
 
 /**
  * A set as a bumper plate, with one groove in its rim per rep. A full set is a whole plate; one that fell short has a bite out of
@@ -144,51 +144,4 @@ export function RepDial({ size, color, aim, before, kg, text, label, inputRef, p
 function Round({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
   const t = useTheme();
   return <View style={{ borderRadius: 25, borderWidth: 1, borderColor: t.line }}><IconBtn label={label} onPress={onPress}>{children}</IconBtn></View>;
-}
-
-/** A plate dropping onto the rack. */
-function Dropped({ still, children }: { still: boolean; children: ReactNode }) {
-  const y = useClank(0, still ? 0 : 70);
-  return <Animated.View style={{ transform: [{ translateY: y }] }}>{children}</Animated.View>;
-}
-
-export type RackSet = { id: string; parts: Part[]; lines: string[]; pr: boolean; label: string; onPress: () => void };
-const RACKED = 62;
-/** The exercise's logged sets, standing on a steel rail in the order they were done. Tap one to put it right. */
-export function PlateRack({ sets, of, cuts, color, offer }: { sets: RackSet[]; of: number; cuts?: number; color: string; offer?: { label: string; onPress: () => void } }) {
-  const t = useTheme();
-  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  // Sets that were here when the page opened don't drop in again.
-  const [old] = useState(() => new Set(sets.map(s => s.id)));
-  return (
-    <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16 }}>
-      <View style={{ position: 'absolute', left: 16, right: 16, top: RACKED + 1, height: 6, borderRadius: 3, backgroundColor: STEEL }} />
-      {sets.map((s, i) => (
-        <Pressable key={s.id} accessibilityRole="button" accessibilityLabel={s.label} onPress={s.onPress} style={({ pressed }) => ({ width: 78, alignItems: 'center', opacity: pressed ? 0.7 : 1 })}>
-          <Dropped still={old.has(s.id)}>
-            <RepPlate size={RACKED} parts={s.parts} of={of} cuts={cuts} color={color}>
-              <Text allowFontScaling={false} style={{ color: s.pr ? color : t.text, fontFamily: t.num, fontSize: s.pr ? 14 : 17, includeFontPadding: false }}>{s.pr ? 'PR' : i + 1}</Text>
-            </RepPlate>
-          </Dropped>
-          <View style={{ marginTop: 12, alignItems: 'center' }}>{s.lines.map((line, j) => <Big key={j} size={j ? 16 : 19} color={j ? t.muted : t.text}>{line}</Big>)}</View>
-        </Pressable>
-      ))}
-      {offer ? (
-        <Pressable accessibilityRole="button" onPress={offer.onPress} android_ripple={{ color: 'rgba(127,127,127,0.35)' }} style={{ height: 48, marginTop: 7, marginLeft: 6, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 24, borderWidth: 2, borderColor: t.accent, backgroundColor: t.bg, overflow: 'hidden' }}>
-          <Text maxFontSizeMultiplier={1.2} style={{ color: t.text, fontFamily: t.bold, fontSize: 14 }}>{offer.label}</Text>
-        </Pressable>
-      ) : null}
-    </ScrollView>
-  );
-}
-
-/** An exercise's sets as a short stack of small plates, for lists. */
-export function MiniPlates({ sets, of, cuts, color, size = 26 }: { sets: Part[][]; of: number; cuts?: number; color?: string; size?: number }) {
-  const most = 5;
-  return (
-    <View importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-      {sets.slice(0, sets.length > most ? most - 1 : most).map((parts, i) => <RepPlate key={i} size={size} parts={parts} of={of} cuts={cuts} color={color ?? STEEL} />)}
-      {sets.length > most ? <Muted>{`+${sets.length - most + 1}`}</Muted> : null}
-    </View>
-  );
 }

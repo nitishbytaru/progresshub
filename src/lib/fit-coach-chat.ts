@@ -9,6 +9,17 @@ import { MEALS, type CoreMeal } from "./fit-foods";
 import type { Mood } from "./fit-mascot";
 import { MUSCLES, isMuscle, muscleLabel, overlaps, type Muscle } from "./fit-units";
 
+/** Sets logged per day and muscle, so the coach never has to guess a count. Pieces of one set share a number. */
+export function setCounts(rows: { day: string; exercise_key: string; muscle: string; set_no: number }[]) {
+  const days = new Map<string, Map<string, string>>();
+  for (const r of rows) days.set(r.day, (days.get(r.day) ?? new Map<string, string>()).set(`${r.exercise_key}|${r.set_no}`, r.muscle));
+  return [...days].sort(([a], [b]) => a.localeCompare(b)).map(([day, sets]) => {
+    const by_muscle: Record<string, number> = {};
+    for (const m of sets.values()) by_muscle[m] = (by_muscle[m] ?? 0) + 1;
+    return { day, sets: sets.size, by_muscle };
+  });
+}
+
 export type WeekChange = { days: CoachDay[]; changed: string[]; before: CoachDay[]; notes: string[] };
 export type MealChange = { meals: PrepMeal[]; changed: CoreMeal[]; before: PrepMeal[]; warnings: PrepWarning[] };
 export type Proposal = { week?: WeekChange; meals?: MealChange };
