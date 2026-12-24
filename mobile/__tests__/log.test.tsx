@@ -104,7 +104,7 @@ test('Fit: a set that falls short goes on with less weight, and stays one set', 
   await settle();
   expect((await dayRow()).kg).toBe(75.4);
   await press('Finish workout');
-  expect(says('Bar loaded')).toBe(true);
+  expect(says('Workout saved')).toBe(true);
   expect(app.root.findAll(n => n.props.children === 'Body weight').length).toBeGreaterThan(0);
   expect(await stored()).toHaveLength(4);
   await press('Done');

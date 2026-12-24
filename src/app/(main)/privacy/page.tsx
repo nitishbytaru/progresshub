@@ -35,6 +35,7 @@ export default function PrivacyPage() {
           <li><strong>Vercel:</strong> hosting.</li>
           <li><strong>Google:</strong> sign-in, and analytics on the website.</li>
           <li><strong>Groq:</strong> AI. It receives your coach and bot messages and any workout or meal you ask it to read, plus the training and food details needed to answer. We don&apos;t send your name, email or handle with them.</li>
+          <li><strong>Your browser&apos;s speech service:</strong> only if you tap Speak on the website. It turns your voice into text, and in Chrome the audio can go to Google. We never receive or keep the audio.</li>
           <li><strong>Telegram and Meta (WhatsApp):</strong> only if you link a bot.</li>
         </ul>
         <p>Data is encrypted in transit.</p>
