@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Barlow_Condensed } from "next/font/google";
 import "../fit/fit.css";
+import "./welcome.css";
 import { Arrival } from "@/components/crossing/arrival";
 import { FitToaster } from "@/components/fit/fit-toast";
+import { FIT_CARD, linkCard } from "@/lib/link-card";
 
 const archivo = Archivo({
   variable: "--font-archivo",
@@ -17,7 +19,8 @@ const barlow = Barlow_Condensed({
 
 export const metadata: Metadata = {
   title: { default: "progresshub fit", template: "%s · progresshub fit" },
-  description: "Weigh in, train, and eat. The week loads onto one bar.",
+  description: FIT_CARD.description,
+  ...linkCard(FIT_CARD),
 };
 
 export const viewport: Viewport = {

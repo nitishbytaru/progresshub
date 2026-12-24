@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed } from "next/font/google";
+import { HUB_CARD, linkCard } from "@/lib/link-card";
 import { raceFonts } from "../../fonts";
 import "./hub.css";
 
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
   title: { absolute: "progresshub" },
   description: "Grow on X and get fit. Log your impressions on the road to 500K, and your weight, training and food, with one account.",
   alternates: { canonical: "https://progresshub.space/" },
+  ...linkCard(HUB_CARD),
 };
 
 export const viewport: Viewport = {

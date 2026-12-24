@@ -18,6 +18,8 @@ export async function proxy(request: NextRequest) {
     );
   }
 
+  // Crawlers ask every host for this; X needs a real answer before it draws a link card.
+  if (request.nextUrl.pathname === "/robots.txt") return NextResponse.next({ request });
   // Bot webhooks and reminder crons authenticate with their own secrets, not a session.
   if (/^\/api\/(telegram|fit-telegram|whatsapp)(\/|$)/.test(request.nextUrl.pathname)) return NextResponse.next({ request });
   // The Android app calls these with a bearer token, not a browser session cookie.

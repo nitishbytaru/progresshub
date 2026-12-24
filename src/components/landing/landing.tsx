@@ -15,18 +15,15 @@ import { RaceTrack } from "@/components/landing/race-track";
 import { ScoreCheck, ScoreCheckButton } from "@/components/landing/score-check";
 import { SAMPLE_CARDS, SAMPLE_PACES, SAMPLE_ROWS, SAMPLE_TODAY, SECTORS } from "@/components/landing/sectors";
 import { FinishMark, PhoneChat } from "@/components/landing/telegram-finale";
+import { PlayLink } from "@/components/shell/play-link";
+import { X_CARD } from "@/lib/link-card";
 import { GOAL } from "@/lib/progress";
 
-const SHARE_TITLE = "progresshub: race other X creators to 500K impressions";
-const SHARE_DESCRIPTION = "Log your X impressions once a day, see your pace and estimated 500K date, and race every other creator to the same finish line.";
-const SHARE_IMAGE = { url: "/landing/how-far-og.png", width: 1200, height: 630, alt: "How far are you from 500K impressions on X? A race car nears the finish line." };
-
+/** Its card on X is the X site's own, set in the root layout. */
 export const landingMetadata: Metadata = {
-  title: { absolute: SHARE_TITLE },
-  description: SHARE_DESCRIPTION,
+  title: { absolute: X_CARD.title },
+  description: X_CARD.description,
   alternates: { canonical: "/" },
-  openGraph: { title: SHARE_TITLE, description: SHARE_DESCRIPTION, url: "/", type: "website", siteName: "progresshub", images: [SHARE_IMAGE] },
-  twitter: { card: "summary_large_image", title: SHARE_TITLE, description: SHARE_DESCRIPTION, images: [SHARE_IMAGE] },
 };
 
 const LOGIN = "/login";
@@ -34,7 +31,7 @@ const LOGIN = "/login";
 const MY_RACE = "/analytics";
 
 /* Slanted like the app's plates; the words inside stand straight. */
-const plate = "group inline-flex h-14 -skew-x-12 items-center justify-center px-7 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4";
+const plate = "group inline-flex h-14 -skew-x-12 items-center justify-center px-3 text-sm font-bold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 min-[380px]:px-4 sm:px-7 sm:text-base";
 const primary = `${plate} bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed focus-visible:outline-primary`;
 const secondary = `${plate} border-2 border-border text-foreground hover:bg-hover focus-visible:outline-primary`;
 const onPurple = `${plate} bg-background text-foreground hover:bg-background/80 focus-visible:outline-background`;
@@ -137,13 +134,15 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
               <Reveal delay={0.12}>
                 <Lede short="Log daily. See your pace and rank.">Log your X impressions once a day. See your pace, your estimated date, and every creator racing to the same number.</Lede>
               </Reveal>
-              <Reveal delay={0.24} className="mt-8 flex flex-wrap gap-x-4 gap-y-3 pl-1.5">
+              <Reveal delay={0.24} className="mt-8 flex gap-x-2 pl-1.5 sm:gap-x-4">
                 <Link href={start.href} className={primary}>
                   <span className={inner}>
-                    {start.label} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                    {start.label} <ArrowRight className="size-4 max-[379px]:hidden transition-transform group-hover:translate-x-1" aria-hidden />
                   </span>
                 </Link>
-                {rank}
+                {/* On phones only two fit side by side; the rank is asked for again further down. */}
+                <span className="hidden md:contents">{rank}</span>
+                <PlayLink className={secondary} inner={inner} />
               </Reveal>
             </div>
             <Circuit pct={88} sectors={CIRCUIT_SECTORS} className="order-first h-auto w-full max-[379px]:w-52 lg:order-none lg:w-[112%]" />
@@ -257,17 +256,13 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
         </RaceTrack>
 
         <FinishMark>
-          <div className="flex flex-wrap gap-x-4 gap-y-3 pl-1.5">
+          <div className="flex gap-x-2 pl-1.5 sm:gap-x-4">
             <Link href={start.href} className={onPurple}>
               <span className={inner}>
-                {start.label} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                {start.label} <ArrowRight className="size-4 max-[379px]:hidden transition-transform group-hover:translate-x-1" aria-hidden />
               </span>
             </Link>
-            {!signedIn && (
-              <Link href={LOGIN} className={`${plate} border-2 border-background hover:bg-background hover:text-foreground focus-visible:outline-background`}>
-                <span className={inner}>Log in</span>
-              </Link>
-            )}
+            <PlayLink className={`${plate} border-2 border-background hover:bg-background hover:text-foreground focus-visible:outline-background`} inner={inner} />
           </div>
         </FinishMark>
       </main>
