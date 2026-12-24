@@ -1,10 +1,11 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Image, Pressable, Text, View, type ViewStyle } from 'react-native';
+import { worksOn } from '../../src/lib/fit-next';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { EXERCISE_PHOTOS } from './exercise-photos';
 import { EXERCISES, borrowed, type Exercise, type CustomExerciseRow, customKey } from '../../src/lib/fit-exercises';
 import type { WorkoutSet } from '../../src/lib/fit-sheet';
-import { muscleLabel, overlaps, type Muscle } from '../../src/lib/fit-units';
+import { muscleLabel, type Muscle } from '../../src/lib/fit-units';
 import { Dumbbell, Moon, Plus, X } from './icons';
 import { useReduceMotion } from './motion';
 import { STEEL, VIZ, useTheme } from './theme';
@@ -111,8 +112,7 @@ export type BarbellDay = {
   text: string;
 };
 
-/** Whether a day with these muscles counts for `m`: biceps and triceps days are arms days too. */
-export const worksOn = (ms: Muscle[], m: Muscle) => (m === 'arms' ? overlaps(ms, m) : ms.includes(m));
+export { worksOn };
 
 const BAR_H = 148;
 export const SLAM_MS = 500;

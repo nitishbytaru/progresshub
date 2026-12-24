@@ -2,14 +2,14 @@ import React, { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { streakStats } from '../../../src/lib/fit-insights';
-import { mergeWeek, type WeekPlanRow } from '../../../src/lib/fit-coach-plan';
-import { addDays, analyze, weekStart, type FitLog, type FitStats } from '../../../src/lib/fit-stats';
+import type { WeekPlanRow } from '../../../src/lib/fit-coach-plan';
+import { homeStats, nextSession } from '../../../src/lib/fit-next';
+import { weekStart, type FitLog, type FitStats } from '../../../src/lib/fit-stats';
 import { fmtWeight, muscleLabel, type Muscle, type Unit } from '../../../src/lib/fit-units';
 import { localToday, must, useLoad, useSaved } from '../data';
 import { loadFitProfile, loadWeights, useUnit } from '../fit-data';
 import { NextCard, OnlyMuscle, WeightCard } from '../fit-home-cards';
 import { StreakCard } from '../streak-card';
-import { gymTarget, livePlan } from '../week-plan';
 import { Slab, Stamp, WeekBarbell, worksOn, type BarbellDay } from '../fit-kit';
 import { supabase } from '../supabase';
 import { useTheme } from '../theme';
@@ -63,12 +63,7 @@ export function FitHomeScreen() {
   useSaved(reload);
   const [highlight, setHighlight] = useState<Muscle | null>(null);
   const logs = useMemo(() => data?.logs ?? [], [data]);
-  const s = useMemo(() => {
-    const all = analyze(logs, today, data?.gymBefore);
-    // Arms is worked by biceps and triceps days as well, so it counts those.
-    const arms = analyze(logs.map(l => (worksOn(l.muscles, 'arms') ? { ...l, muscles: ['arms' as const] } : l)), today).muscles.find(m => m.muscle === 'arms')!;
-    return { ...all, muscles: all.muscles.map(m => (m.muscle === 'arms' ? arms : m)) };
-  }, [logs, today, data]);
+  const s = useMemo(() => homeStats(logs, today, data?.gymBefore), [logs, today, data]);
   const open = (day?: string) => navigation.navigate('LogDay', { day });
 
   if (!data) return <Screen onRefresh={reload}>{stale ? <NotLoaded onRetry={reload} /> : <ActivityIndicator color={t.accent} style={{ marginTop: 120 }} />}</Screen>;
@@ -92,11 +87,7 @@ export function FitHomeScreen() {
   const n = s.gymWeekCount;
   const target = data.profile?.gym_days_target ?? null;
   // Home and Coach give one answer: the plan's next session, else the group that has rested longest.
-  const week = data.plan ? mergeWeek(livePlan(data.plan, logs, today, gymTarget(target)).plan, logs, today).days : [];
-  const restToday = week.some(d => d.day === today && d.rest);
-  const due = week.find(d => (d.status === 'today' || d.status === 'planned') && !d.rest && d.muscles.length);
-  const session = due ? { muscles: due.muscles, when: due.day === today ? 'Today' : due.day === addDays(today, 1) ? 'Tomorrow' : fullDay.format(new Date(`${due.day}T00:00:00Z`)).split(',')[0] } : null;
-  if (session && restToday) session.when += '. Today is rest';
+  const session = nextSession(data.plan, logs, today, target);
 
   return (
     <Screen onRefresh={reload}>

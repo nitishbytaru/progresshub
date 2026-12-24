@@ -3,7 +3,7 @@ import { Archivo, Barlow_Condensed } from "next/font/google";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { getProfile, getUnit, getUserId, getWeights } from "@/lib/fit";
-import type { FlowGoal } from "@/lib/fit-mascot";
+import type { FlowGoal } from "@/lib/fit-verdict";
 import { SiteAnalytics } from "@/components/site-analytics";
 import { TimezoneCookie } from "@/components/shell/timezone-cookie";
 import { FitHeader } from "@/components/fit/fit-header";
@@ -39,7 +39,7 @@ const isGoal = (v: unknown): v is FlowGoal => v === "lose" || v === "maintain" |
 /** The log button and its window. */
 async function LogGate() {
   const [{ today, logs, gymBefore }, jar, profile, unit, uid] = await Promise.all([getWeights(), cookies(), getProfile(), getUnit(), getUserId()]);
-  // Goal for Dumbo's verdicts: the profile's, else what the flow remembered in its cookie.
+  // Goal for the weigh-in verdict: the profile's, else what the flow remembered in its cookie.
   const remembered = jar.get("fit_goal")?.value;
   const goal = profile?.goal ?? (isGoal(remembered) ? remembered : null);
   return <LogLauncher data={{ uid: uid ?? "", today, logs, gymBefore, unit, goal }} />;

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getToday } from "@/lib/data";
 import { getFoodRange, getMealPrep, getProfile, getSets, getWeekPlan, getWeights } from "@/lib/fit";
 import { chatCoachAI, planMealsAI, planWeekAI } from "@/lib/fit-coach-ai";
-import { MAX_TURNS, cleanMood, setCounts, validateMealEdit, validateWeekEdit, type ChatTurn } from "@/lib/fit-coach-chat";
+import { COACH, COACH_AI_CAP, MAX_TURNS, setCounts, validateMealEdit, validateWeekEdit, type ChatTurn } from "@/lib/fit-coach-chat";
 import { cleanIngredients, remainingMeals, validatePrep } from "@/lib/fit-coach-meals";
 import { fallbackPlan, lastTrained, lockedDays, mergeWeek, openDays, validatePlan, WEEKDAYS } from "@/lib/fit-coach-plan";
 import { MEALS, mealLabel, type CoreMeal } from "@/lib/fit-foods";
@@ -13,8 +13,6 @@ import { addDays, weekStart } from "@/lib/fit-stats";
 import { MUSCLES } from "@/lib/fit-units";
 import { createClient } from "@/lib/supabase/server";
 
-/** AI calls a day, shared by the week planner and meal prep (the old coach chat's cap). */
-const COACH_AI_CAP = 30;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const missing = (code?: string) => code === "42P01" || code === "PGRST205";
 const setupError = "The coach isn't set up on the server yet.";
@@ -168,7 +166,7 @@ export async function logPrepMeal(meal: CoreMeal): Promise<CoachResult & { dish?
 }
 
 // ---------------------------------------------------------------------------------------------
-// Talk to Coach Dumbo: chat about the current plan; edits come back as proposals to Apply.
+// Talk to Coach: chat about the current plan; edits come back as proposals to Apply.
 // ---------------------------------------------------------------------------------------------
 
 export type ChatResult = { error?: string; turns?: ChatTurn[] };
@@ -205,7 +203,7 @@ async function saveTurns(supabase: Awaited<ReturnType<typeof createClient>>, use
   return error;
 }
 
-/** Send one message to Dumbo. He answers about the current plan and may propose an edit (not applied). */
+/** Send one message to Coach. It answers about the current plan and may propose an edit (not applied). */
 export async function chatCoach(message: string): Promise<ChatResult> {
   const text = String(message ?? "").trim().slice(0, 300);
   if (!text) return { error: "Type a message first." };
@@ -236,7 +234,7 @@ export async function chatCoach(message: string): Promise<ChatResult> {
     turns.map((t) => ({ role: t.role, text: t.text })),
     text,
   );
-  if (!ai) return { error: "Dumbo couldn't answer right now. Try again in a minute." };
+  if (!ai) return { error: "Coach couldn't answer right now. Try again in a minute." };
 
   // Validate the proposed edit against what's locked; anything left is a proposal, not a change.
   const week = ai.week ? validateWeekEdit(ai.week, s.merged.days, today) : null;
@@ -246,7 +244,7 @@ export async function chatCoach(message: string): Promise<ChatResult> {
   const next: ChatTurn[] = [
     ...turns,
     { role: "user", text, at },
-    { role: "dumbo", text: ai.reply, mood: cleanMood(ai.mood), at, ...(proposal ? { proposal, status: "pending" as const } : {}) },
+    { role: COACH, text: ai.reply, at, ...(proposal ? { proposal, status: "pending" as const } : {}) },
   ];
   const error = await saveTurns(supabase, user.id, today, next);
   if (error) return { error: missing(error.code) ? setupError : "Couldn't save the chat." };
@@ -259,9 +257,9 @@ export async function applyCoachChange(index: number): Promise<ChatResult> {
   if (!user) return { error: "Your session expired. Sign in again." };
   const turns = await loadTurns(supabase, today);
   const turn = turns[index];
-  if (!turn || turn.role !== "dumbo" || !turn.proposal || turn.status !== "pending") return { error: "That change isn't available anymore." };
+  if (!turn || turn.role !== COACH || !turn.proposal || turn.status !== "pending") return { error: "That change isn't available anymore." };
   const s = await coachState(today);
-  const undo: NonNullable<Extract<ChatTurn, { role: "dumbo" }>["undo"]> = {};
+  const undo: NonNullable<Extract<ChatTurn, { role: typeof COACH }>["undo"]> = {};
 
   if (turn.proposal.week) {
     const week = validateWeekEdit(turn.proposal.week.days, s.merged.days, today);
@@ -287,7 +285,7 @@ export async function applyCoachChange(index: number): Promise<ChatResult> {
     }
   }
   if (!("week" in undo) && !("meals" in undo)) return { error: "Nothing to change: the plan already looks like that (or those days are done)." };
-  const next = turns.map((t, i) => (i === index && t.role === "dumbo" ? { ...t, status: "applied" as const, undo, appliedAt: new Date().toISOString() } : t));
+  const next = turns.map((t, i) => (i === index && t.role === COACH ? { ...t, status: "applied" as const, undo, appliedAt: new Date().toISOString() } : t));
   await saveTurns(supabase, user.id, today, next);
   revalidatePath("/fit", "layout");
   return { turns: next };
@@ -299,7 +297,7 @@ export async function undoCoachChange(index: number): Promise<ChatResult> {
   if (!user) return { error: "Your session expired. Sign in again." };
   const turns = await loadTurns(supabase, today);
   const turn = turns[index];
-  if (!turn || turn.role !== "dumbo" || turn.status !== "applied" || !turn.undo) return { error: "Nothing to undo." };
+  if (!turn || turn.role !== COACH || turn.status !== "applied" || !turn.undo) return { error: "Nothing to undo." };
   if ("week" in turn.undo) {
     const q = turn.undo.week
       ? supabase.from("coach_week_plans").upsert({ user_id: user.id, week_start: weekStart(today), days: turn.undo.week, generated_at: new Date().toISOString() }, { onConflict: "user_id,week_start" })
@@ -316,7 +314,7 @@ export async function undoCoachChange(index: number): Promise<ChatResult> {
       .eq("day", today);
     if (error) return { error: "Couldn't undo the meal change." };
   }
-  const next = turns.map((t, i) => (i === index && t.role === "dumbo" ? { ...t, status: "undone" as const, undo: undefined } : t));
+  const next = turns.map((t, i) => (i === index && t.role === COACH ? { ...t, status: "undone" as const, undo: undefined } : t));
   await saveTurns(supabase, user.id, today, next);
   revalidatePath("/fit", "layout");
   return { turns: next };
@@ -327,8 +325,8 @@ export async function discardCoachChange(index: number): Promise<ChatResult> {
   if (!user) return { error: "Your session expired. Sign in again." };
   const turns = await loadTurns(supabase, today);
   const turn = turns[index];
-  if (!turn || turn.role !== "dumbo" || turn.status !== "pending") return { turns };
-  const next = turns.map((t, i) => (i === index && t.role === "dumbo" ? { ...t, status: "discarded" as const } : t));
+  if (!turn || turn.role !== COACH || turn.status !== "pending") return { turns };
+  const next = turns.map((t, i) => (i === index && t.role === COACH ? { ...t, status: "discarded" as const } : t));
   await saveTurns(supabase, user.id, today, next);
   return { turns: next };
 }

@@ -2,28 +2,17 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import { addDays, daysBetween, type FitStats } from '../../src/lib/fit-stats';
-import { fmtWeight, fromKg, muscleLabel, overlaps, type Muscle, type Unit } from '../../src/lib/fit-units';
+import { rankMuscles, type Session, type Split } from '../../src/lib/fit-next';
+import { fmtWeight, fromKg, muscleLabel, type Muscle, type Unit } from '../../src/lib/fit-units';
 import { fmtDateShort } from '../../src/lib/format';
 import { Big, PLATE, SectionHead, Slices, Stamp, goalDir, toneColor, type GoalDir } from './fit-kit';
 import { Pencil } from './icons';
 import { STEEL, useTheme } from './theme';
 import { Bar, More, Muted, Rule, Scrub, Sheet, Stat, TapCard, useLayout } from './ui';
 
-/** Home's calm cards (the streak has its own file). Each shows one fact as a piece of gym kit; a tap opens the rest. */
+export { rankMuscles };
 
-type Split = FitStats['muscles'];
-const wait = (m: Split[number]) => m.daysAgo ?? 9999;
-/**
- * What to train next first, then the longest wait. Next is the group that has rested longest, counting groups that work
- * the same muscles: Arms is not next the day after biceps, even if it was never ticked. A tie goes to fewer days in 30.
- */
-export function rankMuscles(muscles: Split): { next: Muscle | null; ranked: Split } {
-  const rest = (m: Split[number]) => Math.min(...muscles.filter(o => overlaps([o.muscle], m.muscle)).map(wait));
-  const byWait = [...muscles].sort((a, b) => wait(b) - wait(a) || a.count30 - b.count30);
-  if (!muscles.some(m => m.lastDay)) return { next: null, ranked: byWait };
-  const first = [...byWait].sort((a, b) => rest(b) - rest(a))[0];
-  return { next: first.muscle, ranked: [first, ...byWait.filter(m => m !== first)] };
-}
+/** Home's calm cards (the streak has its own file). Each shows one fact as a piece of gym kit; a tap opens the rest. */
 
 const plural = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}`;
 const agoText = (n: number | null) => (n === null ? 'Never trained' : n === 0 ? 'Trained today' : n === 1 ? 'Trained yesterday' : `${n} days ago`);
@@ -47,8 +36,6 @@ function Face({ muscle, size, count }: { muscle: Muscle | null; size: number; co
   );
 }
 
-/** The next session in Coach's week that isn't done yet. */
-export type Session = { muscles: Muscle[]; when: string };
 /** What to train next (Coach's session if there is a plan) and how long it has rested. Every muscle's 30 days are behind the tap. */
 export function NextCard({ muscles, session, onPick }: { muscles: Split; session: Session | null; onPick: (m: Muscle) => void }) {
   const [open, setOpen] = useState(false);

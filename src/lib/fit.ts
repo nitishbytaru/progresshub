@@ -279,7 +279,7 @@ export async function getFitDataCounts(): Promise<FitDataCounts> {
   return { weighIns, sets, meals, days, foods };
 }
 
-/** Today's Coach Dumbo chat thread (empty before the first message, or before the table exists). */
+/** Today's Coach chat thread (empty before the first message, or before the table exists). */
 export async function getCoachChat(day: string): Promise<ChatTurn[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("coach_chats").select("turns").eq("day", day).maybeSingle();

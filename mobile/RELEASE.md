@@ -28,7 +28,7 @@
   - [x] Fit choosers redesigned as gym kit: plates, loaded bar, photo cards, steppers (`src/fit-choosers.tsx`)
   - [x] Save messages beside their button, large text, sideways phones
   - [x] Bring over the website's December 2026 changes:
-    - [x] Fit: pure black, logging in four steps with Dumbo and the moving scale, Repeat, the set table, Abs and Arms, no weight trend card on Home, the new Me page
+    - [x] Fit: pure black, logging in four steps with the moving scale, Repeat, the set table, Abs and Arms, no weight trend card on Home, the new Me page
     - [x] X: daily progress as a window from a button, the analytics, leaderboard and profile redesigns, the tutorial, the new progress share card
     - [x] Check links to the X site: its main address is the landing page now, and the app is at `/analytics`
 - [x] Merge the `android-app` branch into `main`. That deploys the website. Last merged 2026-12-23, with the new chooser page.

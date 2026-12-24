@@ -66,3 +66,4 @@ export { default as Eye } from 'lucide-react-native/icons/eye';
 export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
 export { default as MessageSquare } from 'lucide-react-native/icons/message-square';
 export { default as Smartphone } from 'lucide-react-native/icons/smartphone';
+export { default as MessageSquareText } from 'lucide-react-native/icons/message-square-text';

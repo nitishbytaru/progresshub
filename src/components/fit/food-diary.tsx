@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ChevronDown, Copy, Cookie, Moon, Pencil, Plus, Sun, Sunrise, Trash2, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { copyMeal, deleteFood } from "@/app/(fit)/fit/food/actions";
 import type { CustomFood, FoodEntry } from "@/lib/fit";
@@ -72,14 +73,14 @@ export function FoodDiary({
   );
   const run = (fn: () => Promise<{ error?: string }>, ok?: FitToast) =>
     start(async () => {
-      fitBusy(ok?.mood === "sad" ? "Removing…" : "Saving…");
+      fitBusy(ok?.kind === "gone" ? "Removing…" : "Saving…");
       const r = await fn();
       if (r.error) fitError(r.error);
       else if (ok) fitToast(ok);
     });
   const remove = (e: FoodEntry) => {
     setSwiped(null);
-    run(() => deleteFood(e.id), { title: `Removed ${e.name}`, detail: `${mealLabel(e.meal)} · ${Math.round(e.kcal)} kcal`, mood: "sad" });
+    run(() => deleteFood(e.id), { title: `Removed ${e.name}`, detail: `${mealLabel(e.meal)} · ${Math.round(e.kcal)} kcal`, kind: "gone" });
   };
 
   return (
@@ -188,7 +189,6 @@ export function FoodDiary({
                           run(() => copyMeal(addDays(day, -1), day, meal), {
                             title: `Copied yesterday's ${mealLabel(meal).toLowerCase()}`,
                             detail: "Edit anything that changed",
-                            mood: "happy",
                           })
                         }
                         className="hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-outline px-3 text-xs font-bold text-ink-variant hover:bg-hover hover:text-ink sm:inline-flex"
@@ -253,7 +253,6 @@ export function FoodDiary({
                                 run(() => copyMeal(addDays(day, -1), day, meal), {
                                   title: `Copied yesterday's ${mealLabel(meal).toLowerCase()}`,
                                   detail: "Edit anything that changed",
-                                  mood: "happy",
                                 })
                               }
                               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-outline px-3 text-xs font-bold text-ink-variant hover:bg-hover hover:text-ink sm:hidden"

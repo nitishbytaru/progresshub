@@ -50,7 +50,7 @@ export function BottomNav() {
       aria-label="Fitness"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
-      <ul className="mx-auto grid max-w-[640px] grid-cols-3">
+      <ul className="mx-auto grid max-w-[640px] grid-cols-3 [body:has([data-logged])_&]:pr-20">
         {FIT_TABS.map(({ href, label, icon: Icon }) => {
           const active = isAt(path, href);
           return (

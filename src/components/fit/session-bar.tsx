@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useAnimationControls, useReducedMotion } from "motion/react";
+import { motion, useAnimationControls } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import type { Exercise } from "@/lib/fit-exercises";
 import type { WorkoutSet } from "@/lib/fit";
 import { fmtWeight, type Unit } from "@/lib/fit-units";

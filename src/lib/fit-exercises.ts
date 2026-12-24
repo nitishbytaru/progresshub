@@ -10,7 +10,7 @@ export type Exercise = {
   bodyweight?: boolean;
   /** Held, not repeated: its `reps` are seconds. */
   timed?: boolean;
-  /** This exercise's own bright colour (see exerciseColor). */
+  /** A shade of its muscle's plate colour (see exerciseColor). */
   color: string;
   /**
    * Photo base path (frames `${image}-0.webp` start, `${image}-1.webp` end), from the public-domain
@@ -55,7 +55,7 @@ const ROWS: ExerciseRow[] = [
   ["leg-extension", "Leg extension", "legs", "isolation"], ["leg-curl", "Leg curl", "legs", "isolation"],
   ["calf-raise", "Calf raise", "legs", "isolation", true], ["hip-thrust", "Hip thrust", "legs", "compound"],
   ["goblet-squat", "Goblet squat", "legs", "compound", true], ["hack-squat", "Hack squat", "legs", "compound"],
-  // Added later: new rows go at the end, so every exercise keeps its colour.
+  // Added later: new rows go at the end, so every exercise keeps its shade.
   ["crunch", "Crunch", "abs", "isolation", true], ["cable-crunch", "Cable crunch", "abs", "isolation"],
   ["hanging-leg-raise", "Hanging leg raise", "abs", "isolation", true], ["lying-leg-raise", "Lying leg raise", "abs", "isolation", true],
   ["russian-twist", "Russian twist", "abs", "isolation", true], ["ab-wheel", "Ab wheel rollout", "abs", "compound", true],
@@ -68,28 +68,39 @@ const ROWS: ExerciseRow[] = [
 ];
 
 /**
- * A bright colour per exercise (unique among the everyday ones). Hues step by the golden angle (137.5°), so exercises listed
- * next to each other (the same muscle group) land far apart on the wheel, and lightness cycles
- * through three steps so near-hue neighbours still differ in brightness. All read as neon on the
- * rubber ground and take rubber ink (#141414) on top.
+ * An exercise takes its muscle's plate colour (user request, 2026-12-24), in one of three shades so two exercises for the
+ * same muscle still differ. Every shade takes rubber ink (#141414) on top.
  */
-const LIGHTNESS = [0.82, 0.72, 0.9];
-export const exerciseColor = (i: number) =>
-  `oklch(${LIGHTNESS[i % 3]} 0.17 ${((i * 137.508 + 25) % 360).toFixed(1)})`;
+const HUE: Record<Muscle, [hue: number, chroma: number]> = { chest: [25, 0.19], back: [258, 0.15], legs: [88, 0.16], shoulders: [152, 0.15], biceps: [48, 0.17], triceps: [300, 0.16], abs: [355, 0.15], arms: [200, 0.12] };
+const SHADES: [lightness: number, chroma: number][] = [[0.7, 1], [0.84, 0.55], [0.62, 1]];
+export const exerciseColor = (muscle: Muscle, i: number) => {
+  const [hue, chroma] = HUE[muscle];
+  const [light, strength] = SHADES[i % 3];
+  // Yellow turns to mud when it is dark, so legs sit higher.
+  return `oklch(${(light + (muscle === "legs" ? 0.12 : 0)).toFixed(2)} ${(chroma * strength).toFixed(3)} ${hue})`;
+};
+/** Counts per muscle, so neighbours in one muscle's list get different shades. */
+const shader = () => {
+  const seen: Partial<Record<Muscle, number>> = {};
+  return (m: Muscle) => exerciseColor(m, (seen[m] = (seen[m] ?? -1) + 1));
+};
 export const EXERCISE_INK = "#141414";
 
+const shade = shader();
 export const EXERCISES: Exercise[] = [...ROWS, ...MORE].map(
-  ([key, name, muscle, kind, bodyweight, timed], i) => ({
+  ([key, name, muscle, kind, bodyweight, timed]) => ({
     key,
     name,
     muscle,
     kind,
     bodyweight,
     timed,
-    color: exerciseColor(i),
+    color: shade(muscle),
     image: `/fit/exercises/${key}`,
   }),
 );
+/** Names of the everyday exercises. */
+export const EVERYDAY = ROWS.map(([, name]) => name);
 export const EXERCISE_BY_KEY = new Map(EXERCISES.map((e) => [e.key, e]));
 
 /** Epley estimated one-rep max. */
@@ -130,15 +141,14 @@ export function borrowed(name: string, muscle: Muscle): Pick<Exercise, "image" |
   return best ? { image: best.image, like: best.name } : {};
 }
 
-/** Turn your own exercises into library entries, each with its own colour. */
-export const toExercises = (rows: CustomExerciseRow[]): Exercise[] =>
-  rows.map((r, i) => ({
+/** Turn your own exercises into library entries, in their muscle's colour. */
+export const toExercises = (rows: CustomExerciseRow[], shade = shader()): Exercise[] =>
+  rows.map((r) => ({
     key: customKey(r.id),
     name: r.name,
     muscle: r.muscle,
     kind: "isolation",
     bodyweight: r.bodyweight,
-    // Counted from the everyday list, so a longer library never recolours them.
-    color: exerciseColor(ROWS.length + i),
+    color: shade(r.muscle),
     ...borrowed(r.name, r.muscle),
   }));

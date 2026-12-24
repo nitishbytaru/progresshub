@@ -1,12 +1,11 @@
 /**
- * Talk to Coach Dumbo: chat turns and the edits he proposes. Pure (no I/O). An edit is never trusted:
+ * Talk to Coach: chat turns and the edits it proposes. Pure (no I/O). An edit is never trusted:
  * it's cleaned against what's locked (done days, Sunday, meals already eaten) before it can be shown,
  * and again before it's applied.
  */
 import { lockedDays, openDays, weekDays, type CoachDay, type MergedDay } from "./fit-coach-plan";
 import { validatePrep, type Macros, type PrepMeal, type PrepWarning } from "./fit-coach-meals";
 import { MEALS, type CoreMeal } from "./fit-foods";
-import type { Mood } from "./fit-mascot";
 import { MUSCLES, isMuscle, muscleLabel, overlaps, type Muscle } from "./fit-units";
 
 /** Sets logged per day and muscle, so the coach never has to guess a count. Pieces of one set share a number. */
@@ -25,12 +24,16 @@ export type MealChange = { meals: PrepMeal[]; changed: CoreMeal[]; before: PrepM
 export type Proposal = { week?: WeekChange; meals?: MealChange };
 export type ProposalStatus = "pending" | "applied" | "discarded" | "undone";
 
+/** How Coach's turns are signed in saved chats. The word is from an old mascot; saved chats and the installed app read it, so it stays. */
+export const COACH = "dumbo";
+/** Old saved replies still say the mascot's name. */
+export const coachText = (text: string) => text.replace(/\b(Coach )?Dumbo\b/g, "Coach");
+
 export type ChatTurn =
   | { role: "user"; text: string; at: string }
   | {
-      role: "dumbo";
+      role: typeof COACH;
       text: string;
-      mood: Mood;
       at: string;
       proposal?: Proposal;
       status?: ProposalStatus;
@@ -40,8 +43,9 @@ export type ChatTurn =
       undo?: { week?: CoachDay[] | null; meals?: { meals: PrepMeal[]; warnings: PrepWarning[] } | null };
     };
 
+/** AI requests a day, shared by Coach, the week plan, meal prep and reading a workout, on the website and in the app. */
+export const COACH_AI_CAP = 30;
 export const MAX_TURNS = 40;
-export const MOODS: Mood[] = ["idle", "curious", "thinking", "happy", "proud", "sad", "sore", "sleepy", "shocked", "flex"];
 const order = (ms: Muscle[]) => MUSCLES.filter((m) => ms.includes(m));
 const same = (a: CoachDay, b: CoachDay) => a.rest === b.rest && a.muscles.length === b.muscles.length && a.muscles.every((m) => b.muscles.includes(m));
 
@@ -113,6 +117,3 @@ export function validateMealEdit(
   const { warnings } = validatePrep({ meals: merged, warnings: Array.isArray(rawWarnings) ? rawWarnings : [] }, remaining, left, ingredients);
   return { meals: merged, changed: changed.map((m) => m.meal), before: current, warnings };
 }
-
-/** Clamp a mood from the AI to one Dumbo knows. */
-export const cleanMood = (m: unknown): Mood => (MOODS.includes(m as Mood) ? (m as Mood) : "happy");

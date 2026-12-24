@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, Text, TextInput, View } from 'react-native';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
-import type { WeightVerdict } from '../../src/lib/fit-mascot';
+import type { WeightVerdict } from '../../src/lib/fit-verdict';
 import type { Unit } from '../../src/lib/fit-units';
 import { Big, Stamp, toneColor, type GoalDir } from './fit-kit';
 import { ArrowLeftRight, Minus, Plus } from './icons';

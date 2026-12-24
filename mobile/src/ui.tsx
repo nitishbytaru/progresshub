@@ -249,7 +249,7 @@ export function Notice({ note }: { note: Note }) {
   );
 }
 
-export const LAP_NAMES: Record<Lap, string> = { best: 'best day', faster: 'faster', slower: 'slower' };
+export const LAP_NAMES: Record<Lap, string> = { best: 'best day', faster: 'good day', slower: 'slow day' };
 
 /** Says what the three lap colours mean. */
 export function LapKey() {
@@ -258,7 +258,7 @@ export function LapKey() {
       {(['best', 'faster', 'slower'] as const).map(k => (
         <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <View style={{ width: 12, height: 8, borderRadius: 2, backgroundColor: LAP[k] }} />
-          <Muted style={{ fontSize: 13 }}>{{ best: 'Best', faster: 'Faster', slower: 'Slower' }[k]}</Muted>
+          <Muted style={{ fontSize: 13 }}>{{ best: 'Best', faster: 'Good', slower: 'Slow' }[k]}</Muted>
         </View>
       ))}
     </View>

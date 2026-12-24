@@ -1,11 +1,11 @@
 import { cn } from "@/lib/utils";
 import type { Lap } from "@/lib/progress";
 
-/** Timing colours for daily gains: best day ever, up on the log before, or not. Same rule as the Android app. */
+/** Timing colours for daily gains: best day ever, up on the log before or an average day or better, or neither. Same rule as the Android app. */
 export const LAP: Record<Lap, { label: string; bg: string; fill: string; text: string }> = {
   best: { label: "Best", bg: "bg-lap-best", fill: "var(--lap-best)", text: "text-lap-best" },
-  faster: { label: "Faster", bg: "bg-lap-faster", fill: "var(--lap-faster)", text: "text-lap-faster" },
-  slower: { label: "Slower", bg: "bg-lap-slower", fill: "var(--lap-slower)", text: "text-lap-slower" },
+  faster: { label: "Good", bg: "bg-lap-faster", fill: "var(--lap-faster)", text: "text-lap-faster" },
+  slower: { label: "Slow", bg: "bg-lap-slower", fill: "var(--lap-slower)", text: "text-lap-slower" },
 };
 
 export function LapKey({ className }: { className?: string }) {

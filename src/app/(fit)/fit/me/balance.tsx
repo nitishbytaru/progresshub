@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { motion, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { motion, useSpring, useTransform } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { CalendarDays, ChevronRight } from "lucide-react";
 import type { FitProfile } from "@/lib/fit-nutrition";
 import { fmtWeight, fromKg, type Unit } from "@/lib/fit-units";

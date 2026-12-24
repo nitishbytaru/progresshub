@@ -171,7 +171,7 @@ function RoadDetails({ rows, pace, paceSlow, onClose }: { rows: DayRow[]; pace: 
       <Rule />
       <Muted style={{ fontSize: 13 }}>Daily gains</Muted>
       {best.delta ? row(`Best day, ${fmtDateShort(best.date)}`, fmtSigned(best.delta), <Swatch color={LAP.best} />) : null}
-      {([['faster', 'Faster than the log before'], ['slower', 'Not faster']] as const).map(([k, label]) => {
+      {([['faster', 'Good: your average or better, or up on the log before'], ['slower', 'Slow']] as const).map(([k, label]) => {
         const n = timing.filter(x => x === k).length;
         return row(label, `${fmt(n)} ${n === 1 ? 'day' : 'days'}`, <Swatch color={LAP[k]} />);
       })}

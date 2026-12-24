@@ -71,7 +71,6 @@ export function CoachWeek({
       fitToast({
         title: hasPlan ? "Schedule updated" : "Your week is planned",
         detail: r.source === "rules" ? "Planned from your training history (AI was busy)" : "Completed days kept; the rest is planned around them",
-        mood: "proud",
       });
     });
 

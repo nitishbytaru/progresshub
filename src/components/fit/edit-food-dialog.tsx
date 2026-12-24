@@ -97,7 +97,6 @@ function EditForm({
             meal !== entry.meal
               ? `Moved to ${mealLabel(meal)}`
               : `${totalKcal} kcal`,
-          mood: "proud",
         });
         onClose();
       }
@@ -113,7 +112,7 @@ function EditForm({
         fitToast({
           title: `Removed ${entry.name}`,
           detail: `${mealLabel(entry.meal)} · ${Math.round(entry.kcal)} kcal`,
-          mood: "sad",
+          kind: "gone",
         });
         onClose();
       }
