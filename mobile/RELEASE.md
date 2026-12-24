@@ -36,11 +36,11 @@
 - [ ] Back up the upload key somewhere off the laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it, but the domain has no MX records (checked 2026-12-21), so mail sent there bounces.
 - [ ] Remove `progresshub://auth` from Supabase → Authentication → Redirect URLs if it was added. The app no longer uses it.
-- [ ] Check on a phone: TalkBack, offline use, and the coffee button on the website's Connect page
+- [ ] Check on a phone: offline use. (TalkBack was checked on the tablet and the website's coffee links on 2026-12-24.)
 - [x] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
 - [x] Banner redrawn to match the start screen (`store/feature-1024x500.png`)
-- [ ] Retake the screenshots in `store/screenshots/`: the ones from 2026-12-21 show the old Fit screens, Dumbo and the old Ranks badge. How: install the debug build (`space.progresshub.app.dev`, beside the real app, so nobody is signed out) and serve it with `SAMPLE_DATA=1 npx react-native start`. Take the same eight screens at 1080 wide, cropped to 1080x2112 like the old ones; Play allows at most a 2:1 shape. The tablet pictures are done (2026-12-24, `store/screenshots/tablet/`): upload the same eight for both the 7-inch and the 10-inch slot.
-- [ ] Build the `.aab` again (see Build). The last one is from 2026-12-21 and is out of date. Build again whenever anything under `mobile/` or `src/lib` changes.
+- [x] Screenshots retaken with sample data on 2026-12-24: eight for phones in `store/screenshots/`, eight for tablets in `store/screenshots/tablet/` (upload the same eight for the 7-inch and the 10-inch slot). To retake: install the debug build (`space.progresshub.app.dev`, beside the real app), serve it with `SAMPLE_DATA=1 npx react-native start`, and crop to at most a 2:1 shape.
+- [x] Build the `.aab` again: done 2026-12-24, 1.0.0 (1), signed with the upload key. It includes "Say it or paste it", which needs the website's new `/api/mobile/workout` live first. Build again whenever anything under `mobile/` or `src/lib` changes.
 
 ## 2. Publishing
 

@@ -40,10 +40,10 @@ Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on 
 **Play Store release, in this order** (details in [`mobile/RELEASE.md`](mobile/RELEASE.md))
 
 - [x] Put the new start page live: `android-app` merged into `main` on 2026-12-23.
-- [ ] Retake the store screenshots of Fit and Ranks, then build the `.aab` again. The ones from December 21 show the old screens and Dumbo.
+- [x] Build the `.aab` again: done 2026-12-24, 1.0.0 (1), signed with the upload key. It includes "Say it or paste it", which needs the website's new `/api/mobile/workout` live first. Build again whenever anything under `mobile/` or `src/lib` changes.
 - [ ] Back up the upload key off this laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Set up the support@progresshub.space mailbox, or pick another address. It can't receive mail now, and the live privacy page shows it.
-- [ ] Check the app on a phone with TalkBack on, and offline.
+- [ ] Check the app offline on a phone. (TalkBack was checked on the tablet on 2026-12-24: start page, Fit home, a window and the workout log up to picking muscles.)
 - [ ] Play Console: create the app and upload `mobile/android/app/build/outputs/bundle/release/app-release.aab` to Internal testing.
 - [ ] Copy the SHA-1 from Play Console → App signing and add a second Android client in Google Cloud. Google sign-in fails in the Play version until then.
 - [ ] Test Google sign-in in the version installed from Play.
@@ -54,7 +54,8 @@ Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on 
 
 **Website and app**
 
-- [ ] Check the live site after the December 2026 release: sign in, sign out, the Back button after signing in, logging a workout, and the menus on a phone. The full test run was skipped for that release; Safari, Firefox and real phones were not tested.
+- [x] Check the live site after the December 2026 release (2026-12-24, Chrome at phone size, a private dummy account): sign out, the Back button after signing in, logging a workout, and the menus all pass.
+- [ ] Try the live site in Safari, Firefox and on a real phone, and sign in with Google there. The dummy account can't test Google.
 - [ ] Decide whether Dumbo goes from the website too. The coach's server prompt still calls itself Dumbo; the app shows "Coach" instead.
 - [ ] Smaller findings from the first-time tester, not done: the barbell picture means different things on different screens, exercise colours differ from their muscle's colour, a good day can be yellow, "Biceps + 2", and the floating tick covers values.
 - [ ] Bring the app's clearer screens to the website: the streak chain, the gym days calendar and the plain labels.
