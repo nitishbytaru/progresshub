@@ -400,6 +400,17 @@ A steel bar shoots across, full-height slabs in the six plate colours slam on fr
 - **Muscle toggle** (`muscle-toggle`): 48px, 12px radius, Outline border with a small plate-coloured dot; when on, the whole toggle takes the plate fill and ink and the dot flips to the ink.
 - **Split plate** (`plate-tile`): a 64px plate-coloured circle (80px from 1024px) holding the 30-day count, a 4px inset rim of 30% black, then the group name and "3d ago", or a chalk "due" pill on the group that has waited longest. Zero is an empty ring in the group colour. Tapping one keeps the days that trained it lit on the barbell and dims the rest; "Show all" clears it.
 
+### Landing page (signed out, website)
+`src/app/(fit)/fit-welcome/page.tsx`, redesigned 2026-12-24. Fit is four plates, and each is one giant bumper plate seen face on (`big-plate.tsx`) hanging from a steel bar that runs off the side of the window: blue Lift, yellow Eat, green Weigh, red Coach. The number is printed either side of the hole, the lettering sits on the rim and turns as you scroll, and two black chips lie on the plate (before and now). Sample numbers say so on the rim. Here, and only here, a plate's colour stands for a part of the app instead of a muscle.
+- **Hero:** "Beat last time." beside all four plates on one bar, the same drawing as the start page's wheel (`src/lib/hub-wheel.ts`). They go on one at a time, biggest first.
+- **End:** a red band with an empty bar, "Your bar is empty.", and "Load it".
+- **Layout:** words and plate swap sides down the page; two columns from 1024px and on anything held sideways (`wide:`). Buttons always sit side by side, two at most.
+- Reduced motion: nothing turns or slides.
+
+### Link cards and Google Play
+- The picture X shows under a shared link: `scripts/link-card/make.ts` draws Fit's and the start page's, `src/lib/link-card.ts` holds the words. X keeps old pictures, so a changed one needs a new file name.
+- The Google Play button (`src/components/shell/play-link.tsx`) says "soon" and is not a link until `PLAY_URL` in `src/lib/store.ts` is filled in.
+
 ### Barbell (signature)
 A steel bar across the full width: a 10px shaft (6px in the mini bar), an 18% knurled centre, end caps, inner collars, and two sleeves loaded symmetrically, one plate per gym day, collar-outward in day order. Each plate is a vertical stack of one band per muscle trained, in plate colours; a gym day with no muscles tagged is a solid steel plate. Home and Coach use the week barbell instead; on the landing page each plate is a button that opens a Panel High popover with the day, its muscle chips and the weight. An empty bar is the empty state and the 404, with the next action set over it. The mini bar (56px plates) sits under the log form and updates live as muscles are picked.
 

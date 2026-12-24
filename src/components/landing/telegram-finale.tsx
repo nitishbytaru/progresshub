@@ -25,7 +25,7 @@ export function FinishMark({ children }: { children: ReactNode }) {
   return (
     <section aria-label="The finish line: 500K" className="relative overflow-hidden bg-lap-best pt-20 pb-16 text-background sm:pt-28 sm:pb-20">
       <Chequers />
-      <div className="relative mx-auto flex max-w-[1320px] flex-col gap-10 px-5 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:px-12">
+      <div className="relative mx-auto flex max-w-[1320px] flex-col gap-10 px-5 sm:px-8 lg:px-12 xl:flex-row xl:items-end xl:justify-between">
         <motion.p
           data-reveal
           className="font-race text-[9rem] leading-[0.76] font-extrabold tracking-[-0.02em] tabular-nums min-[380px]:text-[11.25rem] sm:text-[18rem] lg:text-[24rem]"
@@ -36,7 +36,7 @@ export function FinishMark({ children }: { children: ReactNode }) {
         >
           500K
         </motion.p>
-        <div className="flex flex-col gap-5 lg:items-end lg:pb-2">
+        <div className="flex flex-col gap-5 xl:items-end xl:pb-2">
           {/* The wrapper is what scrolls into view: the car itself starts off the page. */}
           <motion.span aria-hidden className="block w-fit" initial="off" whileInView="home" viewport={{ once: true, margin: "0px 0px -10% 0px" }}>
             <motion.span data-reveal className="block" variants={{ off: { x: "-100vw" }, home: { x: 0, transition: { duration: 1.4, delay: 0.15, ease: EASE } } }}>

@@ -47,6 +47,7 @@ Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on 
 - [ ] Play Console: create the app and upload `mobile/android/app/build/outputs/bundle/release/app-release.aab` to Internal testing.
 - [ ] Copy the SHA-1 from Play Console → App signing and add a second Android client in Google Cloud. Google sign-in fails in the Play version until then.
 - [ ] Test Google sign-in in the version installed from Play.
+- [ ] When the app is public on Play, put its address in `PLAY_URL` in `src/lib/store.ts`. The buttons on both landing pages say "soon" until then.
 - [ ] Make a Google test account with sample logs for Play's reviewers.
 - [ ] Fill in the store listing and App content forms. Text and pictures are in `mobile/store/`, form answers in `mobile/RELEASE.md`.
 - [ ] If the Play account is personal and newer than November 13, 2023: 12 testers for 14 days, then apply for production.

@@ -4,6 +4,8 @@ import type { MetadataRoute } from "next";
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
+      // X draws a card only for links it may open. A private page sends it on to sign-in, which has the site's card.
+      { userAgent: "Twitterbot", allow: "/" },
       {
         userAgent: "*",
         allow: ["/u/", "/login", "/privacy", "/delete-account"],

@@ -4,6 +4,13 @@
 @import "shadcn/tailwind.css";
 @import "../../motion.css";
 
+/* Room for two columns: a laptop, or a phone or tablet held sideways. */
+@custom-variant wide {
+  @media (min-width: 64rem), (min-width: 40rem) and (orientation: landscape) {
+    @slot;
+  }
+}
+
 @theme inline {
   --font-sans: var(--font-archivo);
   --font-display: var(--font-barlow);

@@ -39,7 +39,7 @@
 - [ ] Check on a phone: TalkBack, offline use, and the coffee button on the website's Connect page
 - [x] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
 - [x] Banner redrawn to match the start screen (`store/feature-1024x500.png`)
-- [ ] Retake the screenshots in `store/screenshots/`: the ones from 2026-12-21 show the old Fit screens, Dumbo and the old Ranks badge. How: install the debug build (`space.progresshub.app.dev`, beside the real app, so nobody is signed out) and serve it with `SAMPLE_DATA=1 npx react-native start`. Take the same eight screens at 1080 wide, cropped to 1080x2112 like the old ones; Play allows at most a 2:1 shape. Take 7-inch and 10-inch tablet pictures too: the app has a tablet layout now.
+- [ ] Retake the screenshots in `store/screenshots/`: the ones from 2026-12-21 show the old Fit screens, Dumbo and the old Ranks badge. How: install the debug build (`space.progresshub.app.dev`, beside the real app, so nobody is signed out) and serve it with `SAMPLE_DATA=1 npx react-native start`. Take the same eight screens at 1080 wide, cropped to 1080x2112 like the old ones; Play allows at most a 2:1 shape. The tablet pictures are done (2026-12-24, `store/screenshots/tablet/`): upload the same eight for both the 7-inch and the 10-inch slot.
 - [ ] Build the `.aab` again (see Build). The last one is from 2026-12-21 and is out of date. Build again whenever anything under `mobile/` or `src/lib` changes.
 
 ## 2. Publishing

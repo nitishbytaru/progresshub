@@ -3,6 +3,7 @@ import { Arrival } from "@/components/crossing/arrival";
 import { SiteAnalytics } from "@/components/site-analytics";
 import { TimezoneCookie } from "@/components/shell/timezone-cookie";
 import { Toaster } from "@/components/ui/sonner";
+import { X_CARD, linkCard } from "@/lib/link-card";
 import { raceFonts } from "../fonts";
 import "../globals.css";
 
@@ -13,7 +14,8 @@ const siteUrl =
     : "http://localhost:3000");
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  // Every page's card on X unless it has its own (creator pages do).
+  ...linkCard({ ...X_CARD, origin: siteUrl }),
   title: { default: "progresshub", template: "%s · progresshub" },
   description: "Log your X impressions daily and race other creators to 500K.",
 };

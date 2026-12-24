@@ -1,0 +1,51 @@
+/* Fit landing page: four giant bumper plates, turned by scrolling. */
+.big-plate {
+  position: relative;
+  width: min(100%, 38rem);
+  aspect-ratio: 1;
+}
+/* The bar it hangs on, out to the edge of the window on the plate's own side. */
+.big-plate::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.5rem);
+  left: 50%;
+  width: 100vw;
+  height: 1rem;
+  background: var(--steel);
+}
+.big-plate[data-side="left"]::before {
+  left: auto;
+  right: 50%;
+}
+.big-plate > svg {
+  position: relative;
+}
+.plate-turn {
+  transform-origin: 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .plate-turn {
+      animation: plate-turn linear both;
+      animation-timeline: view();
+    }
+  }
+  /* The hero's stack goes on one plate at a time, biggest first. */
+  .stack-on {
+    animation: stack-on 0.7s cubic-bezier(0.2, 1.2, 0.35, 1) calc(var(--i) * 140ms) both;
+  }
+}
+@keyframes plate-turn {
+  from {
+    transform: rotate(-70deg);
+  }
+  to {
+    transform: rotate(70deg);
+  }
+}
+@keyframes stack-on {
+  from {
+    transform: translateX(120%);
+  }
+}
