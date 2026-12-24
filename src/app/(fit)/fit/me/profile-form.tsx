@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { animate, motion, useMotionValue, useTransform } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { DIET_LABEL, type Diet } from "@/lib/fit-foods";
@@ -20,8 +21,6 @@ import { fitBusy, fitError, fitToast } from "@/components/fit/fit-toast";
 import { YearPicker } from "./year-picker";
 import { PlateLoader } from "@/components/fit/plate-loader";
 import { SectionHead } from "@/components/fit/section-head";
-import { Dumbo } from "@/components/fit/dumbo";
-import type { Mood } from "@/lib/fit-mascot";
 
 const rememberUnit = (u: Unit) => {
   document.cookie = `${UNIT_COOKIE}=${u}; path=/; max-age=31536000; samesite=lax`;
@@ -150,7 +149,6 @@ export function ProfileForm({
         fitToast({
           title: setup ? "Profile set up!" : "Profile saved",
           detail: setup ? "Your coach is ready" : "Targets updated",
-          mood: "proud",
         });
       if (r?.saved) setSaved(snapshot);
       if (r?.saved && setup) router.push("/coach");
@@ -516,8 +514,7 @@ export function ProfileForm({
         style={{ "--card-i": 0 } as CSSProperties}
       >
         <SectionHead title="Daily targets" />
-        <div className="flex items-end justify-between gap-3">
-          <div className="min-w-0">
+        <div className="min-w-0">
             {preview ? (
               <p className="font-display text-6xl leading-none font-bold" aria-label={`${preview.kcal} kcal a day`}>
                 <Num value={preview.kcal} />
@@ -526,8 +523,6 @@ export function ProfileForm({
             ) : (
               <p className="font-display text-6xl leading-none font-bold text-ink-subtle">—</p>
             )}
-          </div>
-          <Dumbo mood={preview ? MOOD[goal] : "curious"} size={84} className="-mt-1 shrink-0" />
         </div>
 
         {preview ? (
@@ -604,7 +599,6 @@ export function ProfileForm({
 }
 
 const EASE = [0.2, 0.9, 0.25, 1] as const;
-const MOOD: Record<Goal, Mood> = { lose: "flex", maintain: "happy", gain: "proud" };
 
 /** A number that glides to its new value whenever the inputs change it. */
 function Num({ value }: { value: number }) {

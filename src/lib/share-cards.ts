@@ -71,7 +71,7 @@ const STRIP_DAYS = 14;
 /** Says the timing colour in words. */
 const LAP_UNIT: Record<Lap, string> = {
   best: "impressions, a new best",
-  faster: "impressions, up on the log before",
+  faster: "impressions, a good day",
   slower: "impressions in a day",
 };
 

@@ -26,7 +26,6 @@ export function FitSignIn() {
     queueFitToast({
       title: "You're signed in",
       detail: "Let's get to work",
-      mood: "happy",
     });
     document.cookie = `auth_next=${encodeURIComponent(next)}; path=/; max-age=600; samesite=lax`;
     const { error } = await createClient().auth.signInWithOAuth({

@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Check, ChefHat, Dumbbell, Moon, Scale, Trash2, Utensils, type LucideIcon } from "lucide-react";
 import { FIT_CLEAR_CONFIRM_WORD } from "@/lib/validation";
 import type { FitDataCounts } from "@/lib/fit";
@@ -30,7 +31,7 @@ export function ClearFitData({ counts }: { counts: FitDataCounts }) {
       fitBusy("Clearing your fit data…");
       const r = await clearFitData(prev, fd);
       if (r?.error) fitError(r.error, "Nothing was cleared");
-      if (r?.cleared) fitToast({ title: "Fit data cleared", detail: "Fresh start. Your profile is kept.", mood: "sleepy" });
+      if (r?.cleared) fitToast({ title: "Fit data cleared", detail: "Fresh start. Your profile is kept.", kind: "gone" });
       return r;
     },
     null,

@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Check, RefreshCw, Send, Unlink } from "lucide-react";
 import { PlateLoader } from "@/components/fit/plate-loader";
 import { fitError, fitToast } from "@/components/fit/fit-toast";
@@ -37,7 +38,7 @@ export function FitTelegram({ linkedAt, botUsername }: { linkedAt: string | null
         fitError(r.error);
         return;
       }
-      fitToast({ title: "Telegram unlinked", detail: "The bot can't log for you now", mood: "sleepy" });
+      fitToast({ title: "Telegram unlinked", detail: "The bot can't log for you now", kind: "gone" });
       setWaiting(false);
       router.refresh();
     });

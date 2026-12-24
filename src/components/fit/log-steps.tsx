@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, animate, motion, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { animate, motion, useMotionValueEvent, useSpring, useTransform } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Minus, Plus } from "lucide-react";
-import type { Mood, WeightVerdict } from "@/lib/fit-mascot";
+import type { WeightVerdict } from "@/lib/fit-verdict";
 import type { Unit } from "@/lib/fit-units";
-import { Dumbo } from "./dumbo";
 import { Tri, type GoalDir } from "./tri";
 
 /**
@@ -39,52 +39,6 @@ export function StepBar({ steps, at, onGo }: { steps: { name: string; fill: numb
         </li>
       ))}
     </ol>
-  );
-}
-
-/** Dumbo and what he says. Large while a question is asked, beside the sets once there is a table to fill in. */
-export function DumboSays({ mood, tint, text, small }: { mood: Mood; tint: string; text: string; small: boolean }) {
-  const reduce = useReducedMotion();
-  const [blink, setBlink] = useState(false);
-  useEffect(() => {
-    if (reduce) return;
-    let shut: ReturnType<typeof setTimeout>;
-    const t = setInterval(() => {
-      setBlink(true);
-      shut = setTimeout(() => setBlink(false), 140);
-    }, 3800);
-    return () => {
-      clearInterval(t);
-      clearTimeout(shut);
-    };
-  }, [reduce]);
-  return (
-    <div
-      data-dumbo={mood}
-      className={`flex shrink-0 items-center px-4 sm:px-6 ${small ? "gap-4 py-2" : "flex-col gap-2 pt-3 [@media(max-height:700px)]:flex-row [@media(max-height:700px)]:gap-4 [@media(max-height:700px)]:pt-1"}`}
-    >
-      <Dumbo
-        mood={mood}
-        tint={tint}
-        blink={blink}
-        size={170}
-        className={`h-auto shrink-0 transition-[width] duration-300 motion-reduce:transition-none ${small ? "w-20" : "w-[170px] [@media(max-height:700px)]:w-24"}`}
-      />
-      <div aria-live="polite" className={`grid min-h-11 min-w-0 items-center ${small ? "flex-1" : "max-w-sm [@media(max-height:700px)]:flex-1"}`}>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.p
-            key={text}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: reduce ? 0 : -6 }}
-            transition={{ duration: 0.18 }}
-            className={`w-fit rounded-2xl border border-outline-variant px-4 py-2 font-semibold ${small ? "text-sm" : "text-center text-base [@media(max-height:700px)]:text-left [@media(max-height:700px)]:text-sm"}`}
-          >
-            {text}
-          </motion.p>
-        </AnimatePresence>
-      </div>
-    </div>
   );
 }
 

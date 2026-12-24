@@ -2,22 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { ArrowLeft, Check, CloudOff, CornerDownRight, Plus, Repeat2, Save, Smartphone, TrendingDown, X } from "lucide-react";
+import { ArrowLeft, Check, CloudOff, CornerDownRight, MessageSquareText, Plus, Repeat2, Save, Smartphone, TrendingDown, X } from "lucide-react";
 import { saveDay } from "@/app/(fit)/fit/log/sheet-actions";
 import { EXERCISES, EXERCISE_INK, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
-import { VERDICT_MOOD, alertLine, muscleAlert, say, weightVerdict, type FlowGoal, type Mood } from "@/lib/fit-mascot";
+import { headsUp, muscleAlert, weightVerdict, type FlowGoal } from "@/lib/fit-verdict";
 import { buildBlocks, bySet, inUnit, lighter, newRow, nextFrom, numText, planRows, readDraft, repeatable, rowGap, rowKg, scoreOf, setRows, withoutRow, writeDraft, type Block, type DaySheet, type DoneSet, type Row, type Session } from "@/lib/fit-sheet";
 import { addDays, weekStart, type FitLog } from "@/lib/fit-stats";
 import { MUSCLES, PLATE, UNIT_COOKIE, fmtWeight, fromKg, muscleLabel, parseWeight, unitRange, withArmParts, type Muscle, type Unit } from "@/lib/fit-units";
 import { Barbell } from "./barbell";
-import { Dumbo } from "./dumbo";
 import { ExercisePic } from "./exercise-pic";
 import { ExercisePicker } from "./exercise-picker";
 import type { FlowData } from "./log-flow";
 import { GymStep } from "./gym-step";
 import { LastTime } from "./last-time";
 import { LoadBar, type Plate } from "./load-bar";
-import { ChalkBurst, DumboSays, ScaleStep, StepBar, StepSlide } from "./log-steps";
+import { ChalkBurst, ScaleStep, StepBar, StepSlide } from "./log-steps";
+import { SayWorkout } from "./say-workout";
 import { SessionBar } from "./session-bar";
 import { Tally } from "./tally";
 import { goalDir } from "./tri";
@@ -58,7 +58,7 @@ function carryOn(rows: Row[], last: DoneSet[] | undefined, unit: Unit, saved: Re
 }
 
 /**
- * One day in four steps, with Dumbo reacting to each answer: gym or rest, the scale, muscles, then each exercise
+ * One day in four steps: gym or rest, the scale, muscles, then each exercise
  * as a small table (last time, weight, reps, tick). Any step can be tapped at any time. Rows arrive filled in from last time; typing in one ticks it. Only ticked sets are saved, all by
  * one button, and anything unsaved stays on this device as a draft.
  */
@@ -97,6 +97,7 @@ export function LogDay({
   const [dirty, setDirty] = useState(Boolean(draft));
   const [mine, setMine] = useState<CustomExerciseRow[]>([]);
   const [picking, setPicking] = useState(false);
+  const [saying, setSaying] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [alert, setAlert] = useState<{ text: string; tint: string } | null>(null);
   const [undo, setUndo] = useState<{ text: string; blocks: Block[]; removed: string[] } | null>(null);
@@ -110,9 +111,6 @@ export function LogDay({
   // Outlives the reveal: the weight stays "done" until it is changed.
   const [weighed, setWeighed] = useState(Boolean(draft ? draft.weighed : saved));
   const [goal, setGoal] = useState(data.goal);
-  const [mood, setMood] = useState<Mood>("idle");
-  const [tint, setTint] = useState("var(--steel)");
-  const [speech, setSpeech] = useState(() => (saved?.gym && !draft ? say("sets", day) : say("gymAsk", day)));
   const moveOn = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => void (moveOn.current && clearTimeout(moveOn.current)), []);
 
@@ -173,8 +171,6 @@ export function LogDay({
   };
   const turnDial = (v: number) => {
     typeWeight(v.toFixed(1));
-    const was = prev ? fromKg(prev.kg, unit) : v;
-    react(Math.abs(v - was) < 0.05 ? "idle" : v > was ? "thinking" : "curious");
   };
   const weighIn = () => {
     if (kg === null) {
@@ -185,9 +181,6 @@ export function LogDay({
     touch();
     setRevealed(true);
     setWeighed(true);
-    const key = verdict === "toward" ? (goal === "lose" ? "towardLose" : goal === "gain" ? "towardGain" : "towardMaintain") : verdict;
-    const big = verdict === "toward" && delta !== null && Math.abs(delta) >= 0.5;
-    react(big ? "flex" : VERDICT_MOOD[verdict], say(key, `${day}${kg}`, { d: delta === null ? "" : `${Math.abs(fromKg(delta, unit)).toFixed(1)} ${unit}` }));
     if (verdict === "toward") navigator.vibrate?.(12);
   };
   const switchUnit = (u: Unit) => {
@@ -199,40 +192,26 @@ export function LogDay({
     keepUnit(u);
   };
 
-  // ---- Steps and Dumbo
+  // ---- Steps
   // How much of each step is really filled in; sets count up as they are ticked.
   const fills = [gym === null ? 0 : 1, weighed ? 1 : weightTouched ? 0.5 : 0, muscles.length ? 1 : 0, planned ? ticked.length / planned : 0];
   const steps = STEPS.map((name, i) => ({ name, fill: fills[i] })).slice(0, gym === false ? 2 : 4);
-  function react(m: Mood, text?: string, colour?: string) {
-    setMood(m);
-    if (text) setSpeech(text);
-    if (colour) setTint(colour);
-  }
-  const go = (to: number, quiet = false) => {
+  const go = (to: number) => {
     if (moveOn.current) clearTimeout(moveOn.current);
     setDir(to >= step ? 1 : -1);
     setStep(to);
     setNote(null);
-    // "quiet" keeps the reaction to the last answer on screen.
-    if (quiet) return;
-    const date = day === data.today ? "Today" : dayName(day);
-    if (to === GYM) react("curious", say("gymAsk", day));
-    if (to === WEIGHT) react("curious", saved ? say("dateExisting", day, { date, kg: `${fmtWeight(saved.kg, unit)} ${unit}` }) : say("weighIn", day));
-    if (to === PLATES) react("curious", say("muscles", day));
-    if (to === SETS) react(ticked.length ? "proud" : "curious", say(blocks.length ? "sets" : "setsNew", day));
   };
   const pickGym = (g: boolean) => {
     if (!g && ticked.length) return rest();
     if (g) {
       touch();
       setGym(true);
-      react("flex", say("gymYes", day, { n: data.gymBefore + logs.filter((l) => l.gym && l.day < day).length + 1 }));
     } else {
       rest();
-      react("sleepy", say("rest", day), "var(--steel)");
     }
     if (moveOn.current) clearTimeout(moveOn.current);
-    moveOn.current = setTimeout(() => go(WEIGHT, true), 550);
+    moveOn.current = setTimeout(() => go(WEIGHT), 550);
   };
 
   // ---- Gym and muscles
@@ -248,14 +227,8 @@ export function LogDay({
     const on = muscles.includes(m);
     setGym(true);
     setMuscles(on ? muscles.filter((x) => x !== m) : [...muscles, m]);
-    const fill = PLATE[m].fill;
     const found = on ? null : muscleAlert(logs, day, m);
-    const warn = found && (found.kind === "twice" || found.kind === "thrice" || found.kind === "yesterday") ? found : null;
-    if (on) react("curious", undefined, "var(--steel)");
-    else if (warn) react("sore", say("ouch", `${day}${m}`), fill);
-    else if (found) react(found.mood, alertLine(found, `${day}${m}`), fill);
-    else react("flex", say(`pick_${m}` as const, `${day}${m}`), fill);
-    setAlert(warn ? { text: alertLine(warn, `${day}${m}`), tint: PLATE[warn.muscle].fill } : null);
+    setAlert(found && { text: headsUp(found), tint: PLATE[m].fill });
   };
 
   // ---- Exercises
@@ -270,8 +243,7 @@ export function LogDay({
   const repeat = (s: Session) => {
     addMuscles(s.muscles);
     change((bs) => [...bs, ...s.exercises.filter((e) => !bs.some((b) => b.key === e.key)).map((e) => ({ key: e.key, rows: planRows(e.sets, unit, byKey.get(e.key)?.bodyweight) }))]);
-    go(SETS, true);
-    react("happy", say("sets", day));
+    go(SETS);
   };
   const removeBlock = (b: Block) => takeOff(`${byKey.get(b.key)?.name ?? "Exercise"} removed`, b.rows, (bs) => bs.filter((x) => x.key !== b.key));
   const focusField = (id: string, f: "weight" | "reps") => body.current?.querySelector<HTMLInputElement>(`[data-field="${id}-${f}"]`)?.focus();
@@ -284,8 +256,6 @@ export function LogDay({
     setRow(b.key, r.id, (x) => ({ ...x, done: !x.done }));
     if (r.done) return;
     navigator.vibrate?.(12);
-    const pr = prOf({ ...r, done: true }, unit, sheet?.bests[b.key], byKey.get(b.key)?.timed);
-    react(pr ? "shocked" : "flex", say(pr ? "pr" : ticked.length + 1 === planned ? "allDone" : "setDone", `${r.id}${ticked.length}`), byKey.get(b.key)?.color);
   };
   const type = (b: Block, r: Row, patch: Partial<Row>) => {
     const { bodyweight, timed } = byKey.get(b.key) ?? {};
@@ -296,7 +266,6 @@ export function LogDay({
     change((bs) => bs.map((x) => (x.key === b.key ? { ...x, rows: carryOn(x.rows.map((y) => (y.id === r.id ? typed(y) : y)), sheet?.last[b.key]?.sets, unit, stored, bodyweight, timed) } : x)));
   };
   const tickAll = (keys: string[]) => {
-    react("flex", say("allDone", day));
     change((bs) => bs.map((b) => (keys.includes(b.key) ? { ...b, rows: b.rows.map((r) => ({ ...r, done: r.done || !rowGap(r, unit, byKey.get(b.key)?.bodyweight, byKey.get(b.key)?.timed) })) } : b)));
   };
   const append = (b: Block, row: Row) => change((bs) => bs.map((x) => (x.key === b.key ? { ...x, rows: [...x.rows, row] } : x)));
@@ -341,7 +310,6 @@ export function LogDay({
     // A saved set that was unticked comes off the day too.
     const gone = [...new Set([...removed, ...blocks.flatMap((b) => b.rows.flatMap(idsOf)).filter((id) => stored.has(id) && !keep.has(id))])];
     setNote(null);
-    react("thinking", say("saving", day));
     start(async () => {
       const r = await saveDay({
         day,
@@ -353,7 +321,6 @@ export function LogDay({
         had: [...stored],
       }).catch(() => ({ error: "No connection. What you typed is kept here: try again in a moment." }));
       if ("error" in r && r.error) {
-        react("sad", say("error", day));
         return setNote(r.error);
       }
       writeDraft(uid, day, null);
@@ -363,6 +330,20 @@ export function LogDay({
   };
 
   if (done) return <Saved day={day} logs={logs} unit={unit} done={done} onEdit={onEdit} onClose={onClose} />;
+  if (saying && sheet)
+    return (
+      <SayWorkout
+        unit={unit}
+        all={[...byKey.values()]}
+        onClose={() => setSaying(false)}
+        onAdd={(said) => {
+          addMuscles(said.flatMap((b) => byKey.get(b.key)?.muscle ?? []));
+          // On top of what is there: an exercise already on the day gets the sets added after its own.
+          change((bs) => said.reduce((now, b) => (now.some((x) => x.key === b.key) ? now.map((x) => (x.key === b.key ? { ...x, rows: [...x.rows.filter((r) => r.done || stored.has(r.id)), ...b.rows] } : x)) : [...now, b]), bs));
+          setSaying(false);
+        }}
+      />
+    );
   if (picking && sheet)
     return (
       <ExercisePicker
@@ -435,10 +416,6 @@ export function LogDay({
   return (
     <MotionConfig reducedMotion="user">
       <StepBar steps={steps} at={step} onGo={(i) => go(i)} />
-      {/* A sideways phone has no room for him: the step comes first. */}
-      <div className="shrink-0 [@media(max-height:480px)]:hidden">
-        <DumboSays mood={mood} tint={tint} text={speech} small={step === SETS || step === GYM} />
-      </div>
       <div ref={body} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain">
         {draft && (
           <p className="flex items-center justify-between gap-3 border-b border-outline-variant px-4 py-1 text-sm text-ink-variant sm:px-6" role="status">
@@ -550,6 +527,9 @@ export function LogDay({
             <div role="group" aria-label="Sets">
               <div className="flex min-h-11 items-center justify-between gap-4 px-4 sm:px-6">
                 <h2 className={heading}>Sets</h2>
+                <button type="button" disabled={!sheet || pending} onClick={() => setSaying(true)} className="ml-auto inline-flex h-11 items-center gap-2 rounded-full border border-outline px-4 text-sm font-bold text-ink-variant hover:bg-hover hover:text-ink disabled:opacity-40">
+                  <MessageSquareText className="size-4" aria-hidden /> Say or paste
+                </button>
                 {unticked > 1 && (
                   <button
                     type="button"
@@ -626,7 +606,8 @@ export function LogDay({
           </p>
         )}
         {step === SETS && ticked.length > 0 && (
-          <div className="[@media(max-height:600px)]:hidden">
+          <div className="flex flex-col gap-1 [@media(max-height:600px)]:hidden">
+            <span className="text-center text-xs font-bold text-ink-variant">This workout</span>
             <SessionBar sets={onBar} byKey={byKey} unit={unit} compact />
           </div>
         )}
@@ -820,7 +801,7 @@ function ExerciseBlock({
   );
 }
 
-/** The one moment for Dumbo: the week's bar with this day on it. */
+/** Saved: the week's bar with this day on it. */
 function Saved({
   day,
   logs,
@@ -846,12 +827,8 @@ function Saved({
     <>
       <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-x-hidden overflow-y-auto px-6 py-6 text-center">
         {done.gym && <ChalkBurst big />}
-        <Dumbo mood={done.prs ? "flex" : done.gym ? "proud" : "sleepy"} tint={done.muscles.length ? PLATE[done.muscles[0]].fill : "var(--steel)"} size={190} />
         <div className="flex flex-col gap-2">
-          <h2 className="font-display text-4xl leading-none font-bold uppercase">{done.gym ? "Bar loaded" : "Logged"}</h2>
-          <p role="status" className="text-ink-variant">
-            {done.gym ? say("saved", day) : say("rest", day)}
-          </p>
+          <h2 role="status" className="font-display text-6xl leading-none font-bold uppercase">{done.gym ? "Workout saved" : "Rest day saved"}</h2>
         </div>
         <dl className="flex gap-8">
           {stats.map(([l, v]) => (

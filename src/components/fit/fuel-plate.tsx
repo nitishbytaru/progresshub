@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { animate, motion, useReducedMotion } from "motion/react";
-import type { Mood } from "@/lib/fit-mascot";
+import { animate, motion } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import type { Targets } from "@/lib/fit-nutrition";
-import { Dumbo } from "./dumbo";
 
 type Totals = { kcal: number; protein: number; carbs: number; fiber: number };
 type Key = keyof Totals;
@@ -48,19 +47,10 @@ function Roll({ to }: { to: number }) {
   return <span ref={el}>{Math.round(to)}</span>;
 }
 
-/** Dumbo reacts to the day so far. */
-function moodFor(t: Totals, targets: Targets | null): Mood {
-  if (t.kcal <= 0) return "curious";
-  if (!targets) return "happy";
-  if (t.kcal > targets.kcal * 1.15) return "shocked";
-  if (t.protein >= targets.protein) return "proud";
-  return "happy";
-}
-
 /**
  * The day's fuel as a bumper-plate gauge: four labelled rings (calories, protein, carbs, fiber), each in
  * its own colour, filling toward its target; any calories over target run on as a dashed inner lap.
- * The hub counts what's left, Dumbo reacts, and a matching row below gives the exact numbers.
+ * The hub counts what's left, and a matching row below gives the exact numbers.
  */
 export function FuelPlate({ totals, targets }: { totals: Totals; targets: Targets | null }) {
   const uid = useId().replace(/:/g, "");
@@ -155,9 +145,6 @@ export function FuelPlate({ totals, targets }: { totals: Totals; targets: Target
             </span>
           </div>
         </div>
-        <span className="pointer-events-none absolute -right-4 -bottom-2">
-          <Dumbo mood={moodFor(totals, targets)} size={70} />
-        </span>
       </div>
 
       {/* The exact numbers, one slim row under a rule in each ring's colour. */}

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import type { ChatTurn } from '../../../src/lib/fit-coach-chat';
+import { COACH, coachText, type ChatTurn } from '../../../src/lib/fit-coach-chat';
 import { fallbackPlan, mergeWeek, musclesText, type MergedDay, type WeekPlanRow } from '../../../src/lib/fit-coach-plan';
 import { muscleLabel } from '../../../src/lib/fit-units';
 import { weekStart } from '../../../src/lib/fit-stats';
@@ -17,8 +17,6 @@ import { Bar, Btn, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, 
 import { Hero, Offline } from './fit-home';
 
 type Turn = Pick<ChatTurn, 'role' | 'text'>;
-/** The server's coach still signs with the website's mascot name. */
-const plain = (text: string) => text.replace(/\b(Coach )?Dumbo\b/g, 'Coach');
 /** The coach's sign: a steel plate. */
 const CoachPlate = () => <Slices muscles={[]} size={32} />;
 
@@ -118,13 +116,13 @@ export function CoachScreen() {
       // Coach answers from the saved plan: give it the one on screen.
       if (plan && changed) await savePlan(plan.days);
       const { reply: answer } = await askCoach(text);
-      if (answer) setFresh({ after: saved.current, turns: [...(fresh && fresh.after === saved.current ? fresh.turns : []), { role: 'user', text }, { role: 'dumbo', text: answer }] });
+      if (answer) setFresh({ after: saved.current, turns: [...(fresh && fresh.after === saved.current ? fresh.turns : []), { role: 'user', text }, { role: COACH, text: answer }] });
       setWaiting(null);
       await reload();
     } catch (e) {
       // Not over something typed while waiting.
       setMessage(m => (m.trim() ? m : text));
-      setNote({ text: e instanceof Error && !/network/i.test(e.message) ? plain(e.message) : OFFLINE });
+      setNote({ text: e instanceof Error && !/network/i.test(e.message) ? e.message : OFFLINE });
     }
     setWaiting(null);
     asking.current = false;
@@ -145,11 +143,11 @@ export function CoachScreen() {
   });
   const bubble = (text: string, faded?: boolean) => <View style={{ alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: t.accent, borderRadius: 18, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 10, opacity: faded ? 0.7 : 1 }}><Txt style={{ color: t.accentInk, fontFamily: t.bold }}>{text}</Txt></View>;
   const reply = (turn: Turn, i: number) =>
-    turn.role === 'dumbo' ? (
+    turn.role === COACH ? (
       <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <CoachPlate />
         <View style={{ flex: 1, borderWidth: 1, borderColor: t.line, borderRadius: 18, borderBottomLeftRadius: 6, paddingLeft: 14, flexDirection: 'row', alignItems: 'flex-end' }}>
-          <View style={{ flex: 1, paddingVertical: 12 }}><Txt>{plain(turn.text)}</Txt></View>
+          <View style={{ flex: 1, paddingVertical: 12 }}><Txt>{coachText(turn.text)}</Txt></View>
           <View><IconBtn label="Report this reply" onPress={() => setFlagged(turn.text)}><Flag size={15} color={t.muted} /></IconBtn></View>
         </View>
       </View>

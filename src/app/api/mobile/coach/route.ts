@@ -1,21 +1,13 @@
 import { chatCoachAI } from "@/lib/fit-coach-ai";
-import { MAX_TURNS, cleanMood, setCounts, type ChatTurn } from "@/lib/fit-coach-chat";
+import { COACH, COACH_AI_CAP, MAX_TURNS, setCounts, type ChatTurn } from "@/lib/fit-coach-chat";
 import { WEEKDAYS, mergeWeek, type WeekPlanRow } from "@/lib/fit-coach-plan";
 import { addDays, daysBetween, weekStart, type FitLog } from "@/lib/fit-stats";
-import { mobileCaller } from "@/lib/mobile-caller";
+import { callerDay, mobileCaller } from "@/lib/mobile-caller";
 
-/** The same daily AI allowance the website's coach uses (fit/coach/actions.ts). */
-const COACH_AI_CAP = 30;
-
-/** The phone's calendar day. Only a day next to the server's is believed, so the daily cap can't be dodged. */
-function callerDay(day: unknown) {
-  const utc = new Date().toISOString().slice(0, 10);
-  return typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && Math.abs(daysBetween(utc, day)) <= 1 ? day : utc;
-}
 
 /**
- * One Dumbo reply for the Android app, on the website's coach model, cap and chat thread.
- * The app can't apply plan edits, so every day and meal is sent as locked: Dumbo then talks about
+ * One Coach reply for the Android app, on the website's coach model, cap and chat thread.
+ * The app can't apply plan edits, so every day and meal is sent as locked: Coach then talks about
  * the plan and never claims to have changed it.
  */
 export async function POST(req: Request) {
@@ -59,10 +51,10 @@ export async function POST(req: Request) {
     turns.map((t) => ({ role: t.role, text: t.text })),
     text,
   );
-  if (!ai) return Response.json({ error: "Dumbo couldn't answer right now. Try again in a minute." }, { status: 502 });
+  if (!ai) return Response.json({ error: "Coach couldn't answer right now. Try again in a minute." }, { status: 502 });
 
   const at = new Date().toISOString();
-  const next: ChatTurn[] = [...turns, { role: "user", text, at }, { role: "dumbo", text: ai.reply, mood: cleanMood(ai.mood), at }];
+  const next: ChatTurn[] = [...turns, { role: "user", text, at }, { role: COACH, text: ai.reply, at }];
   const { error } = await supabase
     .from("coach_chats")
     .upsert({ user_id: user.id, day: today, turns: next.slice(-MAX_TURNS), updated_at: at }, { onConflict: "user_id,day" });

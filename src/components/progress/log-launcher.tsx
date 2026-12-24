@@ -44,17 +44,17 @@ export function LogLauncher({ entries, today }: { entries: Entry[]; today: strin
         ref={button}
         type="button"
         data-tour="log"
+        data-logged={done || undefined}
         aria-haspopup="dialog"
         aria-label={done ? "Today is logged. Change it or log another day" : "Log today's impressions"}
         onClick={() => setPressed(true)}
         className={cn(
-          "fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex h-17 w-19 flex-col overflow-hidden rounded-lg p-[3px] ring-3 ring-background transition-[background-color,border-color,scale] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary active:scale-95 motion-reduce:active:scale-100 sm:right-6 lg:right-8 lg:bottom-8",
-          done ? "border border-muted-foreground/60 bg-background text-foreground hover:border-foreground" : "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed",
+          "fixed right-4 flex flex-col overflow-hidden rounded-lg p-[3px] ring-background transition-[background-color,border-color,scale] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary active:scale-95 motion-reduce:active:scale-100 sm:right-6 lg:right-8 lg:bottom-8 lg:z-30 lg:ring-3",
+          // Nothing left to do: a small tick. On phones it sits in the tab bar (which makes room), so it covers nothing.
+          done ? "bottom-[calc(0.375rem+env(safe-area-inset-bottom))] z-45 size-11 border lg:size-13 border-muted-foreground/60 bg-background text-foreground hover:border-foreground" : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 h-17 w-19 ring-3 bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed",
         )}
       >
-        <span className={cn("flex h-6 w-full shrink-0 items-center justify-center rounded-t-[5px] text-[13px] leading-none font-bold whitespace-nowrap", !done && "bg-background text-foreground")}>
-          {done ? "Logged" : "Log today"}
-        </span>
+        {!done && <span className="flex h-6 w-full shrink-0 items-center justify-center rounded-t-[5px] bg-background text-[13px] leading-none font-bold whitespace-nowrap text-foreground">Log today</span>}
         <span className="grid w-full flex-1 place-items-center">
           {done ? <Check className="size-7 text-days" strokeWidth={3} aria-hidden /> : <Plus className="size-8" strokeWidth={3} aria-hidden />}
         </span>

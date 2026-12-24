@@ -187,7 +187,6 @@ export function AddFoodDialog({
         fitToast({
           title: `Added ${pick.food.name}`,
           detail: `${mealLabel(meal)} · ${Math.round(pick.food.kcal * servings)} kcal`,
-          mood: "happy",
         });
         close();
       }
@@ -199,8 +198,8 @@ export function AddFoodDialog({
       fitToast({
         id: "ai-meal",
         title: "Reading your meal…",
-        detail: "Dumbo is doing the maths",
-        mood: "thinking",
+        detail: "Adding up the numbers",
+        kind: "busy",
       });
       const r = await describeMeal(input);
       if (r.error) {
@@ -212,7 +211,6 @@ export function AddFoodDialog({
           id: "ai-meal",
           title: `Found ${n} item${n === 1 ? "" : "s"}`,
           detail: "Check them, then add",
-          mood: "proud",
         });
         setParsed((r.items ?? []).map((i) => ({ ...i, on: true })));
       }
@@ -231,7 +229,6 @@ export function AddFoodDialog({
         fitToast({
           title: `Added ${on.length} item${on.length === 1 ? "" : "s"} to ${mealLabel(meal)}`,
           detail: `${Math.round(on.reduce((s, p) => s + p.kcal, 0))} kcal`,
-          mood: "flex",
         });
         close();
       }
@@ -256,7 +253,6 @@ export function AddFoodDialog({
         fitToast({
           title: `Saved ${cf.name}`,
           detail: "It's in your foods now. Search it to add.",
-          mood: "proud",
         });
         setMsg(`${cf.name} saved to your foods. Search it to add.`);
         setTab("search");

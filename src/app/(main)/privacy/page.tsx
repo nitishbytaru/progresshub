@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy policy"
-      intro="Covers the progresshub Android app, progresshub.space and progresshub fit. Last updated December 19, 2026."
+      intro="Covers the progresshub Android app, progresshub.space and progresshub fit. Last updated December 24, 2026."
     >
       <LegalSection title="What we collect">
         <ul>
@@ -34,7 +34,7 @@ export default function PrivacyPage() {
           <li><strong>Supabase:</strong> sign-in and database.</li>
           <li><strong>Vercel:</strong> hosting.</li>
           <li><strong>Google:</strong> sign-in, and analytics on the website.</li>
-          <li><strong>Groq:</strong> AI. It receives your coach and bot messages, plus the training and food details needed to answer. We don&apos;t send your name, email or handle with them.</li>
+          <li><strong>Groq:</strong> AI. It receives your coach and bot messages and any workout or meal you ask it to read, plus the training and food details needed to answer. We don&apos;t send your name, email or handle with them.</li>
           <li><strong>Telegram and Meta (WhatsApp):</strong> only if you link a bot.</li>
         </ul>
         <p>Data is encrypted in transit.</p>

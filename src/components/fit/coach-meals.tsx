@@ -6,8 +6,8 @@ import { Check, ChevronDown, Plus, Sparkles, X } from "lucide-react";
 import { generateMealPrep, logPrepMeal, saveIngredients } from "@/app/(fit)/fit/coach/actions";
 import type { MealPrepRow, PrepMeal } from "@/lib/fit-coach-meals";
 import { MEALS, mealLabel, type CoreMeal } from "@/lib/fit-foods";
-import { Dumbo } from "./dumbo";
 import { fitBusy, fitError, fitToast } from "./fit-toast";
+import { PlateDisc } from "./plate-disc";
 import { PlateLoader } from "./plate-loader";
 import { SectionHead } from "./section-head";
 
@@ -75,7 +75,6 @@ export function CoachMeals({
       fitToast({
         title: `${r.meals} meal${r.meals === 1 ? "" : "s"} planned`,
         detail: r.warnings ? "Check the coach's note about missing ingredients" : "Built from what you have",
-        mood: r.warnings ? "sore" : "proud",
       });
     });
   };
@@ -87,7 +86,7 @@ export function CoachMeals({
       const r = await logPrepMeal(m.meal);
       setBusy(null);
       if (r.error) return void fitError(r.error, "Meal not logged");
-      fitToast({ title: `Logged ${r.dish}`, detail: `${mealLabel(m.meal)} · ${Math.round(m.kcal)} kcal`, mood: "happy" });
+      fitToast({ title: `Logged ${r.dish}`, detail: `${mealLabel(m.meal)} · ${Math.round(m.kcal)} kcal` });
     });
   };
 
@@ -178,9 +177,9 @@ export function CoachMeals({
               className="flex items-center gap-4"
               role="note"
             >
-              <span className="shrink-0">
-                <Dumbo mood="sore" size={56} outfit="coach" />
-              </span>
+              <PlateDisc className="size-9" hole={76}>
+                <span className="font-display text-xl leading-none font-bold">!</span>
+              </PlateDisc>
               <ul className="flex flex-col gap-1.5 text-sm">
                 {prep.warnings.map((w, i) => (
                   <li key={i}>{w.text}</li>

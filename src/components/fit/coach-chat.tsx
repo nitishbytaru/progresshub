@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { ArrowUp, Check, RotateCcw, X } from "lucide-react";
 import { applyCoachChange, chatCoach, clearCoachChat, discardCoachChange, undoCoachChange } from "@/app/(fit)/fit/coach/actions";
-import type { ChatTurn, Proposal } from "@/lib/fit-coach-chat";
+import { coachText, type ChatTurn, type Proposal } from "@/lib/fit-coach-chat";
 import { WEEKDAYS, musclesText, type CoachDay } from "@/lib/fit-coach-plan";
 import { mealLabel } from "@/lib/fit-foods";
 import { PLATE } from "@/lib/fit-units";
-import { Dumbo } from "./dumbo";
 import { fitError, fitToast } from "./fit-toast";
+import { PlateDisc } from "./plate-disc";
 import { PlateLoader } from "./plate-loader";
 import { SectionHead } from "./section-head";
 import { Tri } from "./tri";
@@ -110,8 +110,8 @@ function ProposalView({ p }: { p: Proposal }) {
 }
 
 /**
- * Talk to Coach Dumbo about the plan he made. He knows this week's training and today's meal prep;
- * when you ask for a change he shows it as a preview. Nothing changes until you tap Apply (Undo after).
+ * Talk to Coach about the plan it made. It knows this week's training and today's meal prep;
+ * when you ask for a change it shows it as a preview. Nothing changes until you tap Apply (Undo after).
  */
 export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns: ChatTurn[]; hasPlan: boolean; hasPrep: boolean; aiLeft: number }) {
   const router = useRouter();
@@ -141,7 +141,7 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
       const r = await chatCoach(t);
       setWaiting(null);
       if (r.error) {
-        fitError(r.error, "Dumbo didn't answer");
+        fitError(r.error, "Coach didn't answer");
         setDraft(t);
         return;
       }
@@ -157,7 +157,7 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
       setBusyIdx(null);
       if (r.error) return void fitError(r.error);
       setTurns(r.turns ?? turns);
-      if (done) fitToast({ title: done, detail: "Coach Dumbo updated your plan", mood: "proud" });
+      if (done) fitToast({ title: done, detail: "Your plan is changed" });
       router.refresh();
     });
   };
@@ -171,8 +171,8 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
 
   return (
     <MotionConfig reducedMotion="user">
-      <section aria-label="Talk to Coach Dumbo" className="card-in flex min-w-0 flex-col gap-6 rounded-2xl border border-outline p-5 sm:p-8" style={{ "--card-i": 2 } as CSSProperties}>
-        <SectionHead title="Ask Dumbo">
+      <section aria-label="Talk to Coach" className="card-in flex min-w-0 flex-col gap-6 rounded-2xl border border-outline p-5 sm:p-8" style={{ "--card-i": 2 } as CSSProperties}>
+        <SectionHead title="Ask Coach">
           <span className="flex items-center gap-3">
             {turns.length > 0 && (
               <button type="button" onClick={clear} disabled={pending} className="-my-3 h-11 rounded-full px-3 font-sans text-sm font-semibold text-ink-subtle transition-colors hover:bg-hover hover:text-ink disabled:opacity-40">
@@ -204,11 +204,9 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
                   transition={{ duration: 0.3, ease: EASE }}
                   className="flex max-w-[92%] items-end gap-2"
                 >
-                  <span className="shrink-0">
-                    <Dumbo mood={t.mood} outfit="coach" size={40} />
-                  </span>
+                  <PlateDisc className="size-8" />
                   <div className="flex min-w-0 flex-col gap-3 rounded-2xl rounded-bl-md border border-outline-variant bg-background px-4 py-3">
-                    <p className="text-sm leading-relaxed">{t.text}</p>
+                    <p className="text-sm leading-relaxed">{coachText(t.text)}</p>
                     {t.proposal && (
                       <motion.div
                         initial={{ opacity: 0, height: 0 }}
@@ -267,8 +265,8 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
             <>
               <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground opacity-80">{waiting}</div>
               <div className="flex items-end gap-2">
-                <Dumbo mood="thinking" outfit="coach" size={40} />
-                <div className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-outline-variant bg-background px-4 py-3" aria-label="Dumbo is thinking">
+                <PlateDisc className="size-8" />
+                <div className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-outline-variant bg-background px-4 py-3" aria-label="Coach is thinking">
                   {[0, 1, 2].map((k) => (
                     <motion.span key={k} className="size-1.5 rounded-full bg-ink-variant" animate={{ y: [0, -4, 0], opacity: [0.4, 1, 0.4] }} transition={{ duration: 0.9, repeat: Infinity, delay: k * 0.15 }} />
                   ))}
@@ -289,7 +287,7 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
             value={draft}
             onChange={(e) => setDraft(e.target.value.slice(0, 300))}
             placeholder={hasPlan || hasPrep ? "Move legs to Thursday…" : "Training or meals…"}
-            aria-label="Message Coach Dumbo"
+            aria-label="Message Coach"
             className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-subtle pointer-fine:sm:text-sm"
           />
           <button

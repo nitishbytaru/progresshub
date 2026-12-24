@@ -8,7 +8,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { DaySheet } from "@/lib/fit-sheet";
 import { addDays, type FitLog } from "@/lib/fit-stats";
-import type { FlowGoal } from "@/lib/fit-mascot";
+import type { FlowGoal } from "@/lib/fit-verdict";
 import type { Unit } from "@/lib/fit-units";
 import { fromLocalDate, toLocalDate } from "@/lib/local-date";
 import { LogDay } from "./log-day";

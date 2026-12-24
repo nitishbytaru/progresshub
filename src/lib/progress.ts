@@ -65,19 +65,20 @@ export function withDeltas(entries: Entry[]): DayRow[] {
   });
 }
 
-/** How a day compares, in racing's timing colours: best ever (purple), up on the log before (green), or not (yellow). */
+/** How a day compares, in racing's timing colours: best ever (purple), up on the log before or at least your average day (green), or neither (yellow). */
 export type Lap = "best" | "faster" | "slower";
 
 /** Lap by date. Logs with nothing to compare against are left out. */
 export function laps(rows: DayRow[]): Map<string, Lap> {
   const timed = rows.filter((r): r is DayRow & { delta: number } => r.delta !== null);
   const best = Math.max(0, ...timed.map((r) => r.delta));
+  const average = timed.reduce((n, r) => n + r.delta, 0) / Math.max(1, timed.length);
   return new Map(
     timed.map((r, i) => {
       // One timed day has no rival yet, so it counts as a gain rather than a record.
       if (timed.length > 1 && best > 0 && r.delta === best) return [r.date, "best"];
       const before = i ? timed[i - 1].delta : 0;
-      return [r.date, r.delta > before ? "faster" : "slower"];
+      return [r.date, r.delta > before || (r.delta > 0 && r.delta >= average) ? "faster" : "slower"];
     }),
   );
 }

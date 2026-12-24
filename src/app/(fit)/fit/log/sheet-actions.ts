@@ -4,9 +4,12 @@ import { revalidatePath } from "next/cache";
 import { getToday } from "@/lib/data";
 import { getCustomExercises, getSetHistory, getSets, validateDay } from "@/lib/fit";
 import { isCustomKey } from "@/lib/fit-exercises";
+import { SAY_MAX, type Said } from "@/lib/fit-say";
+import { readWorkoutAI } from "@/lib/fit-say-ai";
+import { COACH_AI_CAP } from "@/lib/fit-coach-chat";
 import { UUID, buildSheet, dayRows, withoutGone, type DayInput, type DaySheet } from "@/lib/fit-sheet";
 import { addDays } from "@/lib/fit-stats";
-import { KG_MAX, KG_MIN } from "@/lib/fit-units";
+import { KG_MAX, KG_MIN, isUnit } from "@/lib/fit-units";
 import { createClient } from "@/lib/supabase/server";
 
 /** Everything the log sheet needs for one day beyond the weigh-in: its sets, and what came before. */
@@ -21,6 +24,19 @@ export async function loadDaySheet(day: string): Promise<DaySheet> {
 export type DayResult = { error?: string; ok?: true; /** Sets left out because another device deleted them. */ gone?: number };
 
 const missing = (code?: string) => code === "42P01" || code === "PGRST205";
+
+/** Reads a workout in someone's own words. Nothing is saved: the sets go back to be checked. Shares Coach's daily allowance. */
+export async function readWorkout(text: string, unit: string): Promise<{ error?: string; said?: Said[] }> {
+  const note = String(text ?? "").trim().slice(0, SAY_MAX);
+  if (!note) return { error: "Type, paste or say your workout first." };
+  const [supabase, today] = await Promise.all([createClient(), getToday()]);
+  const { data: allowed, error } = await supabase.rpc("fit_ai_take", { p_kind: "coach", p_day: today, p_cap: COACH_AI_CAP });
+  if (error) return { error: "This can't be reached right now. Try again in a moment." };
+  if (!allowed) return { error: `You've used today's ${COACH_AI_CAP} AI requests. Add the exercises yourself, or try again tomorrow.` };
+  const said = await readWorkoutAI(note, isUnit(unit) ? unit : "kg");
+  if (!said) return { error: "This can't be reached right now. Try again in a moment." };
+  return said.length ? { said } : { error: "No sets found in that. Try “bench press 3x10 at 40 kg”." };
+}
 
 /** Saves one day in one go: weight, gym or rest, muscles and sets. */
 export async function saveDay(input: DayInput): Promise<DayResult> {

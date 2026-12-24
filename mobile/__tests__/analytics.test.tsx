@@ -25,7 +25,7 @@ test('daily gains: the card says the week, its window has each day and the weeks
   await press(/^Daily gains/);
   expect(labels()).toEqual(expect.arrayContaining(['A day: 2,000', 'Dec 8: +2,000, best day']));
   await press(/^Nov 30 – Dec 6/);
-  expect(labels()).toEqual(expect.arrayContaining(['A day: 1,000', 'Dec 1: +1,000, faster']));
+  expect(labels()).toEqual(expect.arrayContaining(['A day: 1,000', 'Dec 1: +1,000, good day']));
   await press(/^Close/);
   expect(windows()).toBe(0);
 });

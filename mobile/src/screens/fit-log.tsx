@@ -3,10 +3,10 @@ import { StatusBar, ActivityIndicator, Animated, AppState, BackHandler, Keyboard
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Exercise } from '../../../src/lib/fit-exercises';
-import { buildBlocks, bySet, inUnit, mostUsed, repeatable, rowGap, rowKg, numText, scoreOf, withoutRow, type DaySheet, type Row, type Session, nextFrom, type DoneSet } from '../../../src/lib/fit-sheet';
+import { buildBlocks, bySet, inUnit, mostUsed, repeatable, rowGap, rowKg, numText, scoreOf, withoutRow, type DaySheet, type Block, type Row, type Session, nextFrom, type DoneSet } from '../../../src/lib/fit-sheet';
 import { LastTime } from '../last-time';
 import { LoadBar, type Plate } from '../load-bar';
-import { muscleAlert, weightVerdict, type FlowGoal } from '../../../src/lib/fit-mascot';
+import { headsUp, muscleAlert, weightVerdict, type FlowGoal } from '../../../src/lib/fit-verdict';
 import { addDays, weekStart, type FitLog } from '../../../src/lib/fit-stats';
 import { MUSCLES, fmtWeight, fromKg, isMuscle, muscleLabel, overlaps, parseWeight, unitRange, withArmParts, type Muscle, type Unit } from '../../../src/lib/fit-units';
 import { MonthPicker } from '../calendar';
@@ -17,9 +17,10 @@ import { Big, ExercisePic, LIBRARY, PLATE, SLAM_MS, SectionHead, SessionBar, Sli
 import { AimSheet, HOLD_CUTS, HoldTimer, SetSheet, Stepper, gapText, holdText, lighter, setText, stepOf, type HoldBar, type HoldHandle } from '../fit-log-set';
 import { Ask, ScaleStep } from '../fit-log-steps';
 import { GymStep } from '../gym-step';
-import { ArrowLeft, ArrowRight, Keyboard as KeyboardIcon, Search, Timer, CalendarDays, Check, ChevronLeft, ChevronRight, Moon, Plus, Repeat2, Scale, X, WifiOff, Smartphone } from '../icons';
+import { MessageSquareText, ArrowLeft, ArrowRight, Keyboard as KeyboardIcon, Search, Timer, CalendarDays, Check, ChevronLeft, ChevronRight, Moon, Plus, Repeat2, Scale, X, WifiOff, Smartphone } from '../icons';
 import { useReduceMotion } from '../motion';
 import { RepDial, RepPlate } from '../rep-plate';
+import { SaySheet } from '../say-sheet';
 import { supabase } from '../supabase';
 import { Tally, type Stroke } from '../tally';
 import { STEEL, useTheme } from '../theme';
@@ -32,12 +33,7 @@ const dDay = new Intl.DateTimeFormat('en', { weekday: 'short', day: 'numeric', m
 const dayName = (d: string) => `${dDay.format(new Date(`${d}T00:00:00Z`))}${d.slice(0, 4) === localToday().slice(0, 4) ? '' : ` ${d.slice(0, 4)}`}`;
 const names = (ms: Muscle[]) => ms.map(muscleLabel).join(' + ');
 /** On a button: at most three names, so they stay readable. */
-/** The muscle alert in plain words. */
-const headsUp = ({ muscle, kind }: NonNullable<ReturnType<typeof muscleAlert>>) => {
-  const m = muscleLabel(muscle);
-  return { yesterday: `${m}: yesterday`, twice: `${m}: once this week`, thrice: `${m}: twice this week`, first: `${m}: first time`, comeback: `${m}: 2+ weeks ago` }[kind];
-};
-const brief = (ms: Muscle[]) => (ms.length > 3 ? `${names(ms.slice(0, 2))} + ${ms.length - 2}` : names(ms));
+const brief = (ms: Muscle[]) => (ms.length > 3 ? `${names(ms.slice(0, 2))} and ${ms.length - 2} more` : names(ms));
 const s = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /** Exercises offered before "All exercises". */
 const TILES = 6;
@@ -186,6 +182,7 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
   const [heads, setHeads] = useState('');
   const [window, setWindow] = useState<Window | null>(null);
   const [all, setAll] = useState(false);
+  const [saying, setSaying] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [offline, setOffline] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -428,6 +425,17 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
 
   // ---- The whole workout
   const repeat = (x: Session) => update(now => ({ muscles: withMuscles(now.muscles, x.muscles), queue: x.exercises.map(e => e.key).filter(k => !now.blocks.some(b => b.key === k)) }));
+  /** Sets from a said or pasted workout, already checked. They follow the ones an exercise has. */
+  const addSaid = (said: Block[]) => {
+    update(x => ({
+      gym: true,
+      muscles: withMuscles(x.muscles, said.flatMap(b => byKey.get(b.key)?.muscle ?? [])),
+      blocks: said.reduce((now, b) => (now.some(y => y.key === b.key) ? now.map(y => (y.key === b.key ? { ...y, rows: [...y.rows, ...b.rows] } : y)) : [...now, b]), x.blocks),
+      queue: x.queue.filter(k => !said.some(b => b.key === k)),
+    }));
+    setSaying(false);
+    sync();
+  };
   const finish = async (keep?: { kept?: Muscle[]; muscles?: Muscle[] }) => {
     setWindow(null);
     const now = { ...current(), ...(keep?.kept && { kept: keep.kept }), ...(keep?.muscles && { muscles: keep.muscles }) };
@@ -723,12 +731,14 @@ function LogDay({ onBadge, uid, day, today, logs, gymBefore, goal, plan, start, 
               <RowCard label={`Repeat ${names(again.muscles)} from ${dayName(again.day)}`} onPress={() => repeat(again)} title={`Repeat ${brief(again.muscles)}`} line={`${dayName(again.day)}, ${s(again.exercises.length, 'exercise')}`} right={<Repeat2 size={20} color={t.text} />}
                 left={<View style={{ flexDirection: 'row' }}>{again.exercises.slice(0, 3).map((e, i) => <View key={e.key} style={{ marginLeft: i ? -16 : 0, borderRadius: 24, borderWidth: 2, borderColor: t.bg }}><ExercisePic ex={byKey.get(e.key)!} width={44} height={44} round /></View>)}</View>} />
             ) : null}
+            {known ? <RowCard label="Say or paste a workout" onPress={() => setSaying(true)} title="Say or paste it" line="3x10 bench at 40" left={<View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: STEEL, alignItems: 'center', justifyContent: 'center' }}><MessageSquareText size={20} color={t.text} /></View>} right={<ChevronRight size={20} color={t.muted} />} /> : null}
             <Tiles list={next} unit={unit} last={sheet?.last ?? {}} onPick={open} />
           </View>
         )}
         </View>
       </ScrollView>
       {side ? null : finishBar}
+      {saying ? <SaySheet unit={unit} all={exercises} onAdd={addSaid} onClose={() => setSaying(false)} /> : null}
       {windows}
     </View>
   );
