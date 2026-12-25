@@ -80,7 +80,7 @@ function Half({ on, dim, label, word, sub, grow, height, bar, draw, join, onPres
 /**
  * Gym or rest: a power rack that fills the page. Gym is the bar loaded with this week's sessions, bending under them, and
  * today's chalk plate sliding on. Rest is the same bar bare in the lower hooks, its plates laid on the floor. Picking one
- * moves on by itself.
+ * moves on by itself. The words GYM and REST are the question, so nothing asks it again.
  */
 export function GymStep({ gym, gymDay, week, onPick }: { gym: boolean | null; gymDay: number; /** Muscles of each gym day earlier this week, oldest first. */ week: Muscle[][]; onPick: (g: boolean) => void }) {
   const t = useTheme();

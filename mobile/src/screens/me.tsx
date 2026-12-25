@@ -22,7 +22,8 @@ import { LifterCard } from '../lifter-card';
 import { SettingRow } from '../setting-row';
 import { supabase } from '../supabase';
 import { TelegramRow } from '../telegram-row';
-import { MACRO, STEEL, useTheme } from '../theme';
+import { MACRO, PLATE_BODY, STEEL, useTheme } from '../theme';
+import { Loaded } from '../muscle-rack';
 import { Btn, Pair, Field, Muted, Notice, Rule, Screen, Sheet, type Note, Cols, useLayout, NotLoaded } from '../ui';
 import { Offline } from './fit-home';
 import { Facts, Tag } from '../visual';
@@ -294,19 +295,20 @@ export function MeScreen() {
           {[{ label: 'Burn', v: preview.tdee, c: STEEL }, { label: 'Eat', v: preview.kcal, c: t.accent }].map(b => (
             <View key={b.label} accessible accessibilityLabel={`${b.label} ${fmt(b.v)} kcal a day`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 44 }}><Muted>{b.label}</Muted></View>
-              <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: t.track }}><View style={{ width: `${(b.v / Math.max(preview.tdee, preview.kcal)) * 100}%`, height: 10, borderRadius: 5, backgroundColor: b.c }} /></View>
-              <View style={{ minWidth: 48, alignItems: 'flex-end' }}><Big size={18}>{fmt(b.v)}</Big></View>
+              <Loaded amount={b.v} most={Math.max(preview.tdee, preview.kcal)} each={100} color={b.c} />
+              <View style={{ minWidth: 48, alignItems: 'flex-end' }}><Big size={22}>{fmt(b.v)}</Big></View>
             </View>
           ))}
           <View style={{ flexDirection: 'row', gap: 12 }}>
             {([['Protein', preview.protein, MACRO.protein], ['Carbs', preview.carbs, MACRO.carbs], ['Fiber', preview.fiber, MACRO.fiber]] as const).map(([label, g, c]) => (
-              <View key={label} accessible style={{ flex: 1, borderTopWidth: 2, borderColor: c, paddingTop: 10, gap: 4 }}>
-                <Muted lines={1}>{label}</Muted>
-                <Big size={26} unit="g">{fmt(g)}</Big>
+              <View key={label} accessible accessibilityLabel={`${label} ${fmt(g)} g`} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+                {/* A plate per macro, its rim in the macro's colour. */}
+                <View style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 9, borderColor: c, backgroundColor: PLATE_BODY, alignItems: 'center', justifyContent: 'center' }}><Big size={28} unit="g">{fmt(g)}</Big></View>
+                <Stamp size={17} lines={1} color={c}>{label}</Stamp>
               </View>
             ))}
           </View>
-          <Muted style={{ fontSize: 13 }}>{`${data.burn ? 'From your food and weigh-ins' : `${ACTIVITY[v.activity].label} activity`}. Estimate, not medical advice.`}</Muted>
+          <Muted style={{ fontSize: 13 }}>{`Each plate is 100 kcal. ${data.burn ? 'From your food and weigh-ins' : `${ACTIVITY[v.activity].label} activity`}. Estimate, not medical advice.`}</Muted>
         </Sheet>
       ) : null}
       {clearing ? (

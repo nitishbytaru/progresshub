@@ -30,6 +30,7 @@ export { default as ArrowUp } from 'lucide-react-native/icons/arrow-up';
 export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
 export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
 export { default as Crown } from 'lucide-react-native/icons/crown';
+export { default as Ellipsis } from 'lucide-react-native/icons/ellipsis';
 export { default as ArrowLeft } from 'lucide-react-native/icons/arrow-left';
 export { default as ArrowLeftRight } from 'lucide-react-native/icons/arrow-left-right';
 export { default as ArrowRight } from 'lucide-react-native/icons/arrow-right';

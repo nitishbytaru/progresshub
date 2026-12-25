@@ -10,7 +10,7 @@ import { localToday, must, useLoad, useSaved } from '../data';
 import { loadFitProfile, loadWeights, useUnit } from '../fit-data';
 import { NextCard, OnlyMuscle, WeightCard } from '../fit-home-cards';
 import { StreakCard } from '../streak-card';
-import { Slab, Stamp, WeekBarbell, worksOn, type BarbellDay } from '../fit-kit';
+import { Big, SectionHead, Slab, Stamp, WeekBarbell, worksOn, type BarbellDay } from '../fit-kit';
 import { supabase } from '../supabase';
 import { useTheme } from '../theme';
 import { Btn, Muted, Screen, Cols, useLayout, NotLoaded, OfflineTag } from '../ui';
@@ -33,7 +33,7 @@ function barbellDays(s: FitStats, logs: FitLog[], today: string, unit: Unit): Ba
   });
 }
 
-/** The page title on one line, its second half quiet, over the week card. Shared by Home and Coach. */
+/** The page title on one line, its second half quiet, over the week card. Coach's page opens with it. */
 export function Hero({ title, line, children }: { title: [string, string]; line?: string; children: ReactNode }) {
   const t = useTheme();
   const { rail, short } = useLayout();
@@ -86,6 +86,7 @@ export function FitHomeScreen() {
 
   const n = s.gymWeekCount;
   const target = data.profile?.gym_days_target ?? null;
+  const count = target ? `${n} of ${target} gym days` : `${n} ${n === 1 ? 'gym day' : 'gym days'}`;
   // Home and Coach give one answer: the plan's next session, else the group that has rested longest.
   const session = nextSession(data.plan, logs, today, target);
 
@@ -93,20 +94,23 @@ export function FitHomeScreen() {
     <Screen onRefresh={reload}>
       <Offline stale={stale} />
       <Cols split={[3, 2]} stack={tall}>
-          <Hero
-            title={!n ? ['Load', 'the bar'] : target ? [`${n} of ${target}`, 'gym days'] : [String(n), n === 1 ? 'gym day' : 'gym days']}>
-            <Slab label="This week">
-              {highlight ? <OnlyMuscle muscle={highlight} days={s.gymWeek.filter(d => worksOn(d.muscles, highlight)).length} onClear={() => setHighlight(null)} /> : null}
-              <View style={{ marginBottom: -4 }}>
-                <WeekBarbell
-                  days={barbellDays(s, logs, today, unit)}
-                  highlight={highlight}
-                  onDay={open}
-                  empty={<View style={{ borderWidth: 8, borderColor: t.bg, borderRadius: 40 }}><Btn label="Load the first plate" onPress={() => open()} /></View>}
-                />
+          <Slab label="This week">
+            <SectionHead title="This week">
+              <View accessible accessibilityLabel={count} style={{ flexShrink: 1 }}>
+                <Big size={32} unit={target ? `/ ${target} gym days` : n === 1 ? 'gym day' : 'gym days'}>{n}</Big>
               </View>
-            </Slab>
-          </Hero>
+            </SectionHead>
+            {highlight ? <OnlyMuscle muscle={highlight} days={s.gymWeek.filter(d => worksOn(d.muscles, highlight)).length} onClear={() => setHighlight(null)} /> : null}
+            <View style={{ marginBottom: -4 }}>
+              <WeekBarbell
+                days={barbellDays(s, logs, today, unit)}
+                goal={target ?? 0}
+                highlight={highlight}
+                onDay={open}
+                empty={<View style={{ borderWidth: 8, borderColor: t.bg, borderRadius: 40 }}><Btn label="Load the first plate" onPress={() => open()} /></View>}
+              />
+            </View>
+          </Slab>
           <NextCard muscles={s.muscles} session={session} onPick={setHighlight} />
       </Cols>
       <Cols>

@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Animated, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { addDays, type FitLog } from '../../src/lib/fit-stats';
 import { MUSCLES, muscleLabel, type Muscle } from '../../src/lib/fit-units';
 import { Avatar, type Me } from './avatar';
-import { Big, PLATE, useClank, worksOn } from './fit-kit';
+import { Big, PLATE, Stamp, useClank, worksOn } from './fit-kit';
+import { Peg, Post } from './muscle-rack';
 import { PLATE_BODY, STEEL, useTheme } from './theme';
-import { Bar, More, Muted, Rule, Sheet, useLayout } from './ui';
+import { More, Muted, Sheet, useLayout } from './ui';
 
 /** A hexagon lying on a flat side, as a hex dumbbell does, in a 100 by 88 box. */
 const hex = (r: number) => `${[0, 60, 120, 180, 240, 300].map((a, i) => `${i ? 'L' : 'M'}${(50 + r * Math.cos((a * Math.PI) / 180)).toFixed(2)} ${(44 + r * Math.sin((a * Math.PI) / 180)).toFixed(2)}`).join('')}Z`;
@@ -76,7 +77,6 @@ function Rack({ split }: { split: { m: Muscle; n: number }[] }) {
 /** Who you are, and what you trained in 30 days: photo, name and a rack with one plate per muscle. A tap on the rack counts the days. */
 export function LifterCard({ me, logs, today }: { me: Me | null; logs: FitLog[]; today: string }) {
   const t = useTheme();
-  const { fontScale } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const { short, rail } = useLayout();
   const [room, setRoom] = useState(0);
@@ -106,14 +106,15 @@ export function LifterCard({ me, logs, today }: { me: Me | null; logs: FitLog[];
       {open ? (
         <Sheet title="Last 30 days" onClose={() => setOpen(false)}>
           <Big size={44} unit={days}>{recent.length}</Big>
-          <Rule />
-          {split.map(({ m, n }) => (
-            <View key={m} accessible accessibilityLabel={`${muscleLabel(m)}: ${n} ${n === 1 ? 'day' : 'days'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 28 }}>
-              <View style={{ width: 84 * Math.min(1.5, Math.max(1, fontScale)) }}><Muted lines={1}>{muscleLabel(m)}</Muted></View>
-              <View style={{ flex: 1 }}><Bar height={12} pct={(n / split[0].n) * 100} color={PLATE[m].fill} /></View>
-              <View style={{ minWidth: 26, alignItems: 'flex-end' }}><Big size={22}>{n}</Big></View>
-            </View>
-          ))}
+          <View>
+            <Post />
+            {split.map(({ m, n }, i) => (
+              <View key={m} accessible accessibilityLabel={`${muscleLabel(m)}: ${n} ${n === 1 ? 'day' : 'days'}`} style={{ paddingVertical: 6, gap: 3 }}>
+                <View style={{ paddingLeft: 26 }}><Stamp size={22} lines={1}>{muscleLabel(m)}</Stamp></View>
+                <Peg muscle={m} count={n} most={split[0].n} row={i} />
+              </View>
+            ))}
+          </View>
         </Sheet>
       ) : null}
     </View>

@@ -111,6 +111,38 @@ test('Fit: a set that falls short goes on with less weight, and stays one set', 
   expect(app.root.findAll(n => /^Today is logged/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
 });
 
+test('Fit: the arrow goes one page back at a time, and leaving keeps the workout open', async () => {
+  await inGym('Chest');
+  await press(/^Bench press/i);
+  expect(input(/^Reps/)).toBeTruthy();
+  await press('Go back'); // the exercise
+  expect(input(/^Reps/)).toBeUndefined();
+  // The day. A second tap while it closes does nothing, and warns about nothing.
+  const warned = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  const arrow = app.root.findAll(n => n.props.accessibilityLabel === 'Go back' && typeof n.props.onPress === 'function')[0].props.onPress;
+  await act(async () => { arrow(); });
+  await act(async () => { arrow(); });
+  await settle();
+  expect(warned).not.toHaveBeenCalled();
+  warned.mockRestore();
+  expect(app.root.findAll(n => n.props.accessibilityLabel === 'Go back')).toHaveLength(0);
+  expect(app.root.findAll(n => n.props.accessibilityLabel === 'Back to your workout').length).toBeGreaterThan(0);
+});
+
+test('Fit: the workout page starts the exercise on its card, and the rest is in More', async () => {
+  await inGym('Chest');
+  expect(says('Save without sets')).toBe(false);
+  await press(/^More: /);
+  expect(app.root.findAll(n => n.props.accessibilityLabel === 'Chest. Change muscles').length).toBeGreaterThan(0);
+  await press('Close');
+  await press('Start');
+  expect(input(/^Reps/)).toBeTruthy();
+  await press('Go back');
+  await press(/^More: /);
+  await press('Make it a rest day');
+  expect(await dayRow()).toMatchObject({ gym: false, muscles: [] });
+});
+
 test('Fit: the exercise is still there after the app was closed, and a set can be put right or removed', async () => {
   await inGym('Chest');
   await press(/^Bench press/i);
@@ -362,7 +394,9 @@ test('Fit: a muscle tagged on another device stays when the workout is finished 
   await settle();
   await press('Back to your workout');
   await settle();
+  await press(/^More: /);
   expect(app.root.findAll(n => /^Chest( \+ |, )Legs\. Change muscles/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
+  await press('Close');
   await press('Finish workout');
   await settle();
   expect((await dayRow()).muscles).toEqual(['chest', 'legs']);
@@ -447,7 +481,7 @@ test('Fit: last time shows set by set, each set starts from it, and the drop com
     expect(strip()).toMatch('now on the dial 7×10 + 5×2, the same');
     await press('Log lighter reps');
     await press('Next exercise');
-    expect(says('Next exercise')).toBe(true);
+    expect(says('Finish workout')).toBe(true);
     expect(await stored()).toEqual(['1: 5×14', '2: 7×12', '3: 7×10', '3: 5×2']);
   } finally {
     await supabase.from('workout_sets').delete().eq('day', day).eq('exercise_key', key);

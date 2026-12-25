@@ -108,7 +108,10 @@ android {
     }
     buildTypes {
         debug {
-            signingConfig signingConfigs.debug
+            // Google sign-in only knows the upload key. The same key also lets debug and release replace each other.
+            signingConfig keystoreFile.exists() ? signingConfigs.release : signingConfigs.debug
+            // `-Psample`: installs beside the real app, for looking at made-up data (SAMPLE_DATA=1).
+            if (project.hasProperty("sample")) applicationIdSuffix ".dev"
         }
         release {
             signingConfig keystoreFile.exists() ? signingConfigs.release : null

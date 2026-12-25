@@ -172,7 +172,7 @@ User request, 2026-12-20: the app looked only white. Each subject takes the colo
 | Blue `#4aa3ff` | `distance` | How far you are: the circuit, the share of 500K, pace dials, the total line and its forecast, your deadline lane, progress bars, the open phone tab ("you are here") |
 | Dim blue `#377abf` | `distance-dim` | The quieter one beside it: the 28-day pace, other creators' bars |
 | Orange `#ff9f1c` | `days` | Days logged: the days plate, streak flames, dots in the log calendar, the Logged tick |
-| Coral `#ff6f61` | `deadline` | The day picked for 500K: its calendar icon and the lane it needs |
+| Coral `#ff6f61` | `deadline` | The day picked for 500K: its calendar icon, its calendar page on Android and the lane it needs |
 | Teal `#2ed3c6` | `rank` | Your place: your rank badge below the podium, your step on the public page |
 
 - Timing colours say how a day went; subject colours say what you are looking at. The landing page's yellow, green and purple sectors are not used inside the app, because there the same three colours would also mean slower, faster and best.
@@ -203,7 +203,7 @@ User request, 2026-12-20: the app looked only white. Each subject takes the colo
 
 - **The circuit** (`src/lib/circuit.ts`; `Circuit` on web and Android): one closed lap is 500K. Blue road is covered, grey is left, the dot is today, the chequered line is the finish. One per screen, always beside the real number. On the landing page the covered road is painted in its sectors.
 - **The kerb:** a solid strip along the foot of a day in its timing colour.
-- **The chequered flag:** the crossing into X, the finish line closing the bar on the share card, the finish on the landing page, the Finished icon on the leaderboard, and the finish line of the deadline lanes. Nowhere else.
+- **The chequered flag:** the crossing into X, the finish line closing the bar on the share card, the finish on the landing page, the Finished icon on the leaderboard, the finish line of the deadline lanes, and the end of every lane to 500K in the Android app. Nowhere else.
 
 ## Components
 
@@ -216,6 +216,7 @@ User request, 2026-12-20: the app looked only white. Each subject takes the colo
 - **One second, then tap** (Android app, both halves; user decision, 2026-12-23): every card shows one fact, with one number and one visual, readable in a second. All other detail sits in a window that opens from the thing it belongs to. Nothing is deleted. Shared parts in `mobile/src/ui.tsx`: `Sheet` (the window), `TapCard` (the whole card is one button), `More` (small arrow in the title row: a tap opens more) and `Stat` (one row in a window). Never put a grid of stats on a page. Never build a second kind of window, and never use the plain Android pop-up: reports use `ReportSheet`, calendars a `Sheet` titled "Pick a day".
   - **Analytics:** circuit and total, the two pace meters, Your road, this week's gains as seven slanted slots, and the deadline as one date and one lane. Windows: the graph's key and next stop, exact gains and past weeks, date picker and both lanes.
   - **Ranks:** a row is place, photo, name, total and one thin bar. The three groups are one slanted switch, search is an icon that opens the field, and tapping your teal place plate scrolls to your row.
+  - **No flat bars** (user request, 2026-12-25): how far someone is, is a lane with a car at the head of the road and the chequered line at 500K (`Track` in `mobile/src/track.tsx`: Ranks rows, Your pace, Your race; without the line for two paces or a gap). Shares of days are slanted orange blocks (`Blocks`). The deadline is a coral tear-off calendar page beside the days left.
   - **Creator:** the first screen (place, name, total, date, road), two small cards (gap to the next place, streak) and Daily gains. Windows: the total graph and milestones, the full grid with rivals, 28 days and the best day.
   - **Share:** one card at a time, six slanted picker plates in the share-card colours (the picked one filled), and one white Share button. This picker is the one place where subject colours mark a control.
   - **Profile:** the licence card, then one list of rows (`setting-row.tsx`, also used in Fit). Forms and explanations open in windows. **Sign out and erasing are never neighbours** (`account-end.tsx`, both halves; user request, 2026-12-24): Sign out is an outlined button of its own under the list and asks first; 56dp below it, a box with a `--danger` border holds Delete account.
@@ -243,6 +244,8 @@ User request, 2026-12-20: the app looked only white. Each subject takes the colo
 
 One hook, `useLayout()` in `mobile/src/ui.tsx`, names the window's shape: a phone held upright is the plain page; `short` is a phone on its side, `tall` a tablet upright, `wide` a tablet on its side. `rail` is true for the last three.
 
+- **Logging is a screen, not a popup** on Android (user request, 2026-12-25): it slides in from the side with a back arrow at the top left, no X. The arrow does what the phone's back button does: one step back, then out, and an open workout is kept.
+- **The app's top bar scrolls away** on Android (user request, 2026-12-25), as on the website: each tab draws it as its first row (`PageBar`, `mobile/src/ui.tsx`). Black stays behind the clock, so a page never runs under it. The account pages keep their back arrow in place.
 - **Rail:** the header and tab bar give way to an 84dp rail on the left: switch product, Log, the tabs, your account. Log never floats over a number there, and a phone on its side keeps its height.
 - **Columns:** `Cols` puts groups side by side by width, never with `flex: 1` (after a rotation Android keeps the old height as the new width). `stack` keeps them under each other, for a tablet upright.
 - **Drawn objects grow, text doesn't:** the circuit, the share card and the start page wheel are sized from the shape. A card is never stretched into an empty box.

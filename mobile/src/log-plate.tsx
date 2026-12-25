@@ -96,7 +96,7 @@ export function LogButton({ on, style }: { on: 'X' | 'Fit'; style?: ViewStyle })
   );
 }
 
-/** Around every tab: the log button in its corner. With the rail, the button is there and covers nothing here. */
+/** Around every tab: the log button in its corner, and black behind the clock, so a page never scrolls under it. With the rail, the button is there and covers nothing here. */
 export function WithLogPlate({ on, bare, children }: { on: 'X' | 'Fit'; /** No button on this page: its own buttons stand where it would. */ bare?: boolean; children: ReactNode }) {
   const { rail } = useLayout();
   const insets = useSafeAreaInsets();
@@ -105,7 +105,7 @@ export function WithLogPlate({ on, bare, children }: { on: 'X' | 'Fit'; /** No b
     <PlateSpace.Provider value={rail || bare ? 0 : 80}>
       {/* The rail already stands clear of a camera on the left. */}
       <SafeAreaInsetsContext.Provider value={rail ? { ...insets, left: 0 } : insets}>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, paddingTop: rail ? 0 : insets.top, backgroundColor: on === 'X' ? race.bg : plates.bg }}>
           {children}
           {rail || bare ? null : <LogButton on={on} style={{ display: typing ? 'none' : 'flex', position: 'absolute', right: 16 + insets.right, bottom: 16 }} />}
         </View>

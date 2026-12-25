@@ -1,0 +1,3 @@
+Exercise photos: free-exercise-db by yuhonas (https://github.com/yuhonas/free-exercise-db),
+released into the public domain under The Unlicense. The same photos as public/fit/exercises, at their full 850px,
+as WebP for the app's big exercise card. Tall ones have blurred sides. <key>-0.webp is the start, <key>-1.webp the end.

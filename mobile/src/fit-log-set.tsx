@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, TextInput, Vibration, View } from 'react-native';
 import type { Exercise } from '../../src/lib/fit-exercises';
-import { maxReps, numText, rowGap, rowKg, type Row, holdText, lighter, setText, stepOf } from '../../src/lib/fit-sheet';
+import { maxReps, rowGap, rowKg, type Row, holdText, lighter, setText, stepOf } from '../../src/lib/fit-sheet';
 import type { Unit } from '../../src/lib/fit-units';
 import { AIMS, type Aim } from './fit-data';
 import { Big } from './fit-kit';

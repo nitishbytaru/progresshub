@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, type ReactNode, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useRef, type ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -16,6 +16,7 @@ import {
   type ViewStyle, useWindowDimensions } from 'react-native';
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { HeaderHeightContext } from '@react-navigation/elements';
+import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Lap } from '../../src/lib/progress';
 import { ChevronRight, X, WifiOff, CircleAlert, Check } from './icons';
@@ -62,6 +63,18 @@ export function useTyping() {
 /** Extra room at the end of a page, so the floating log plate never covers its last row. */
 export const PlateSpace = React.createContext(0);
 
+/** Closes the open screen, once: a page that closes itself after saving may already be gone by a tap on back. */
+export function useClose() {
+  const navigation = useNavigation();
+  return useCallback(() => {
+    if (navigation.isFocused() && navigation.canGoBack()) navigation.goBack();
+  }, [navigation]);
+}
+
+/** A tab's top bar. The page draws it as its first row, so it scrolls away with the rest. Null with the rail, and outside the tabs. */
+export const PageBar = React.createContext<ReactNode>(null);
+export const BAR = 64;
+
 /** Shows the refresh spinner only while the person is pulling, not each time a screen reloads on focus. */
 export function usePull(reload?: () => unknown) {
   const [refreshing, setRefreshing] = React.useState(false);
@@ -73,6 +86,26 @@ export function usePull(reload?: () => unknown) {
   return { refreshing, onRefresh };
 }
 
+/** About what the tab bar covers at the bottom of the window. */
+const TAB_BAR = 90;
+const Scrolled = React.createContext<Set<() => void> | null>(null);
+/** True once most of a view has come on screen, so a drawing further down the page moves when you reach it. */
+export function useSeen() {
+  const { height } = useWindowDimensions();
+  const scrolled = useContext(Scrolled);
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
+  const [seen, setSeen] = useState(false);
+  const look = useCallback(() => ref.current?.measureInWindow((_x, y, _w, h) => h > 0 && y + h * 0.7 < height - TAB_BAR && setSeen(true)), [height]);
+  useEffect(() => {
+    if (seen || !scrolled) return;
+    scrolled.add(look);
+    return () => {
+      scrolled.delete(look);
+    };
+  }, [seen, scrolled, look]);
+  return { ref, seen, onLayout: look };
+}
+
 export function Screen({ children, onRefresh: reload, gap = 16, max = 1240 }: { children: ReactNode; onRefresh?: () => unknown; gap?: number; /** Widest the page gets. Lists stay narrow, so a row's name and its button are close. */ max?: number }) {
   const t = useTheme();
   const plate = useContext(PlateSpace);
@@ -81,25 +114,30 @@ export function Screen({ children, onRefresh: reload, gap = 16, max = 1240 }: { 
   const side = rail && !short ? 24 : 16;
   const { refreshing, onRefresh } = usePull(reload);
   const header = useContext(HeaderHeightContext) || top;
-  const bare = !useContext(HeaderHeightContext);
+  const bar = useContext(PageBar);
+  const bare = !useContext(HeaderHeightContext) && !bar;
   const tabs = useContext(BottomTabBarHeightContext);
+  const [scrolled] = useState(() => new Set<() => void>());
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const content = useRef<React.ComponentRef<typeof View>>(null);
   // Lift the field being typed in to the top, so its results and button show above the keyboard.
   useEffect(() => {
     const sub = Keyboard.addListener('keyboardDidShow', () => {
       const input = TextInput.State.currentlyFocusedInput();
-      if (input && content.current) input.measureLayout(content.current, (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - 40) }), () => undefined);
+      if (input && content.current) input.measureLayout(content.current, (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - 40 + (bar ? BAR : 0)) }), () => undefined);
     });
     return () => sub.remove();
-  }, []);
+  }, [bar]);
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.bg }} keyboardVerticalOffset={header}>
       <ScrollView
         ref={scroll}
+        onScroll={() => scrolled.forEach(look => look())}
+        scrollEventThrottle={100}
         keyboardShouldPersistTaps="handled"
         refreshControl={reload ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.accent} colors={[t.accentInk]} progressBackgroundColor={t.accent} /> : undefined}>
-        <View ref={content} style={{ width: '100%', maxWidth: max, alignSelf: 'center', paddingTop: (short ? 12 : side) + (bare ? top : 0), paddingLeft: side + left, paddingRight: side + right, paddingBottom: (short ? 16 : 40) + plate + (tabs ? 0 : bottom), gap }}>{children}</View>
+        {bar}
+        <View ref={content} style={{ width: '100%', maxWidth: max, alignSelf: 'center', paddingTop: (short ? 12 : side) + (bare ? top : 0), paddingLeft: side + left, paddingRight: side + right, paddingBottom: (short ? 16 : 40) + plate + (tabs ? 0 : bottom), gap }}><Scrolled.Provider value={scrolled}>{children}</Scrolled.Provider></View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -296,8 +334,9 @@ export function Scrub({ onX, onWidth, height, label, value, onStep, children }: 
 /**
  * The window behind a tap. A page shows its main facts; everything else about them opens here.
  * Render it only while it is open. Closes with the X, the back button or a tap outside.
+ * `mark` is a small drawing shown in place of the title's words; screen readers still get the title.
  */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, mark, onClose, children }: { title: string; mark?: ReactNode; onClose: () => void; children: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
@@ -311,7 +350,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         <View accessibilityViewIsModal style={{ flexGrow: short ? 1 : 0, flexShrink: 1, width: '100%', maxWidth: short ? 440 + insets.right : rail ? 560 : 440, maxHeight: rail && !short ? height * 0.85 : undefined, alignSelf: short ? 'flex-end' : 'center', borderRadius: short ? 0 : 16, borderWidth: short ? 0 : 1, borderLeftWidth: 1, borderColor: t.line, backgroundColor: t.bg, paddingRight: short ? insets.right : 0, overflow: 'hidden' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: pad, paddingRight: 4, paddingTop: short ? 4 : 8 }}>
             {/* Fit stamps its titles in capitals, X writes them. */}
-            <H style={t.display === 'Barlow-Bold' ? { flexShrink: 1, fontFamily: t.display, fontSize: 26, lineHeight: 32, textTransform: 'uppercase' } : { flexShrink: 1 }}>{title}</H>
+            {mark ? <View accessible accessibilityRole="header" accessibilityLabel={title} style={{ flexShrink: 1 }}>{mark}</View> : <H style={t.display === 'Barlow-Bold' ? { flexShrink: 1, fontFamily: t.display, fontSize: 26, lineHeight: 32, textTransform: 'uppercase' } : { flexShrink: 1 }}>{title}</H>}
             <IconBtn label="Close" onPress={onClose}><X size={20} color={t.text} /></IconBtn>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: pad, paddingTop: 6, paddingBottom: pad + (short ? insets.bottom : 0), gap: 14 }}>

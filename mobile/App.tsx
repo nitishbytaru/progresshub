@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ActivityIndicator, StatusBar, Text, View } from 'react-native';
 import { DarkTheme, NavigationContainer, useNavigation } from '@react-navigation/native';
 import { BottomTabBar, createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -29,7 +29,7 @@ import { supabase } from './src/supabase';
 import { ThemeProvider, race, plates, type Theme } from './src/theme';
 import { Tour } from './src/tour';
 import { Rail } from './src/rail';
-import { Btn, IconBtn, Muted, Screen, useLayout } from './src/ui';
+import { BAR, Btn, IconBtn, Muted, PageBar, Screen, useLayout } from './src/ui';
 
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
@@ -50,20 +50,24 @@ function Me({ theme }: { theme: Theme }) {
   return <View style={{ borderRadius: 19, borderWidth: 1, borderColor: theme.line }}><Avatar src={me?.avatar_url ?? null} name={me?.display_name || me?.handle || ''} size={34} theme={theme} /></View>;
 }
 
-/** Tabs for one product. The header switches product on the left and opens the account on the right. */
-const tabOptions = (t: Theme, on: Product, account: string, rail: boolean) => ({ navigation, route }: { navigation: any; route: { name: string } }) => ({
-  ...header(t),
-  // Wide and short windows have the rail instead of a header and a tab bar.
-  headerShown: !rail,
+/** Every tab's first row: switch product on the left, open the account on the right. It scrolls away with the page. */
+function TopBar({ on, theme: t, account, page, navigation }: { on: Product; theme: Theme; account: string; page?: string; navigation: any }) {
+  const { left, right } = useSafeAreaInsets();
+  return (
+    <View style={{ height: BAR, paddingLeft: left, paddingRight: right, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <ProductSwitch on={on} theme={t} page={page} onPick={p => navigation.navigate(p)} />
+      <IconBtn label="Profile" onPress={() => navigation.navigate(account)}>
+        <Me theme={t} />
+      </IconBtn>
+    </View>
+  );
+}
+
+/** Tabs for one product. */
+const tabOptions = (t: Theme, rail: boolean) => ({
+  headerShown: false,
+  // Wide and short windows have the rail instead of a top bar and a tab bar.
   tabBarPosition: rail ? ('left' as const) : ('bottom' as const),
-  // The switch needs the row: X names the page under it, as on the website, and the lit tab does too.
-  headerTitle: '',
-  headerLeft: () => <ProductSwitch on={on} theme={t} page={on === 'X' ? route.name : undefined} onPick={p => navigation.navigate(p)} />,
-  headerRight: () => (
-    <IconBtn label="Profile" onPress={() => navigation.navigate(account)}>
-      <Me theme={t} />
-    </IconBtn>
-  ),
   tabBarHideOnKeyboard: true,
   tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line },
   tabBarActiveTintColor: t.accent,
@@ -82,7 +86,6 @@ const tab = (t: Theme, title: string, Icon: IconType) => ({
   tabBarIcon: ({ color }: { color: any }) => <Icon size={22} color={color} />,
 });
 
-const BAR = 64;
 /** X before its tabs exist (loading, offline, no handle yet). Keeps the switch in the same place. */
 function XFrame({ children }: { children: React.ReactNode }) {
   const navigation = useNavigation<any>();
@@ -100,9 +103,21 @@ function XFrame({ children }: { children: React.ReactNode }) {
 /** Every tab carries the log button in its corner. */
 const xBar = (p: BottomTabBarProps) => (p.descriptors[p.state.routes[p.state.index].key].options.tabBarPosition === 'left' ? <Rail {...p} on="X" theme={race} account="Profile" /> : <BottomTabBar {...p} />);
 const fitBar = (p: BottomTabBarProps) => (p.descriptors[p.state.routes[p.state.index].key].options.tabBarPosition === 'left' ? <Rail {...p} on="Fit" theme={plates} account="Me" /> : <BottomTabBar {...p} />);
-const xLayout = ({ children }: { children: React.ReactNode }) => <WithLogPlate on="X">{children}</WithLogPlate>;
-// Food has a "+" on every meal; the button would cover one.
-const fitLayout = ({ children, route }: { children: React.ReactNode; route: { name: string } }) => <WithLogPlate on="Fit" bare={route.name === 'Food'}>{children}</WithLogPlate>;
+type TabLayout = { children: React.ReactNode; route: { name: string }; navigation: any };
+function XTab({ children, route, navigation }: TabLayout) {
+  const { rail } = useLayout();
+  // X names the open page under the logo, as on the website.
+  const bar = useMemo(() => (rail ? null : <TopBar on="X" theme={race} account="Profile" page={route.name} navigation={navigation} />), [rail, route.name, navigation]);
+  return <PageBar.Provider value={bar}><WithLogPlate on="X">{children}</WithLogPlate></PageBar.Provider>;
+}
+function FitTab({ children, route, navigation }: TabLayout) {
+  const { rail } = useLayout();
+  const bar = useMemo(() => (rail ? null : <TopBar on="Fit" theme={plates} account="Me" navigation={navigation} />), [rail, navigation]);
+  // Food has a "+" on every meal; the button would cover one.
+  return <PageBar.Provider value={bar}><WithLogPlate on="Fit" bare={route.name === 'Food'}>{children}</WithLogPlate></PageBar.Provider>;
+}
+const xLayout = (p: TabLayout) => <XTab {...p} />;
+const fitLayout = (p: TabLayout) => <FitTab {...p} />;
 
 function XTabs() {
   const { rail } = useLayout();
@@ -131,7 +146,7 @@ function XTabs() {
     );
   }
   return (
-    <Tabs.Navigator tabBar={xBar} screenOptions={tabOptions(race, 'X', 'Profile', rail)} screenLayout={xLayout}>
+    <Tabs.Navigator tabBar={xBar} screenOptions={tabOptions(race, rail)} screenLayout={xLayout}>
       <Tabs.Screen name="Analytics" component={AnalyticsScreen} options={tab(race, 'Analytics', ChartSpline)} />
       <Tabs.Screen name="Ranks" component={LeaderboardScreen} options={tab(race, 'Ranks', Trophy)} />
       <Tabs.Screen name="Share" component={ShareScreen} options={tab(race, 'Share', Share2)} />
@@ -143,7 +158,7 @@ function FitTabs() {
   const { rail } = useLayout();
   return (
     <ThemeProvider value={plates}>
-      <Tabs.Navigator tabBar={fitBar} screenOptions={tabOptions(plates, 'Fit', 'Me', rail)} screenLayout={fitLayout}>
+      <Tabs.Navigator tabBar={fitBar} screenOptions={tabOptions(plates, rail)} screenLayout={fitLayout}>
         <Tabs.Screen name="FitHome" component={FitHomeScreen} options={tab(plates, 'Home', ChartNoAxesColumn)} />
         <Tabs.Screen name="Food" component={FoodScreen} options={tab(plates, 'Food', Apple)} />
         <Tabs.Screen name="Coach" component={CoachScreen} options={tab(plates, 'Coach', Dumbbell)} />
@@ -210,9 +225,9 @@ function Root() {
           <Stack.Screen name="Profile" component={ProfileScreen} options={accountOptions(race, product)} />
           <Stack.Screen name="Creator" component={CreatorScreen} options={accountOptions(race, product)} />
           <Stack.Screen name="Me" component={FitMe} options={accountOptions(plates, product)} />
-          <Stack.Screen name="LogTotal" component={LogTotalScreen} options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="LogDay" component={FitDay} options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="AddFood" component={FitAddFood} options={{ ...header(plates), headerShown: true, title: 'Add food', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="LogTotal" component={LogTotalScreen} options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="LogDay" component={FitDay} options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="AddFood" component={FitAddFood} options={{ ...header(plates), headerShown: true, title: 'Add food', animation: 'slide_from_right' }} />
         </>
       )}
     </Stack.Navigator>

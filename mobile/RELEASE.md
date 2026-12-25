@@ -1,10 +1,10 @@
 # Releasing progresshub on Google Play
 
-**Status on 2026-12-23: listing on Play is the next job.** The app and website are finished and live, and nothing has been uploaded to Play yet.
+**Status on 2026-12-25: listing on Play is the next job.** The website is live. The app was redesigned on 2026-12-25, so it needs a new `.aab` and new screenshots first. Nothing has been uploaded to Play yet.
 
 **Next session, in this order**
 
-1. New screenshots (Claude; needs the phone plugged in and unlocked, or the tablet charged)
+1. Look at the new screens on the tablet, then a new `.aab` and new screenshots (Claude; needs the phone plugged in and unlocked, and the tablet charged)
 2. Upload key backup and the support mailbox (you)
 3. Play Console: create the app, upload the `.aab`, fill in the forms (you, with the texts and answers below)
 4. The second Google client from Play's SHA-1, then test sign-in from the Play version (both)
@@ -32,6 +32,8 @@
     - [x] X: daily progress as a window from a button, the analytics, leaderboard and profile redesigns, the tutorial, the new progress share card
     - [x] Check links to the X site: its main address is the landing page now, and the app is at `/analytics`
 - [x] Merge the `android-app` branch into `main`. That deploys the website. Last merged 2026-12-23, with the new chooser page.
+- [x] App round of 2026-12-25: Fit cards and windows redrawn, logging as a screen, tap-the-body muscle picker, one exercise at a time, sharp moving photos, the app reopens on the half used last
+- [ ] Not checked yet: the 2026-12-25 screens on a tablet, in pounds, and without a weight goal
 - [x] App round of 2026-12-23: live workout logging, calmer screens, streak chain, gym days calendar, plain labels, no mascot, tablet and sideways layouts
 - [ ] Back up the upload key somewhere off the laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it, but the domain has no MX records (checked 2026-12-21), so mail sent there bounces.
@@ -39,8 +41,8 @@
 - [x] Check on a phone. Offline on 2026-12-24 with airplane mode: a set logged with no signal survives a restart and is sent once back online. TalkBack was checked on the tablet the same day.
 - [x] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
 - [x] Banner redrawn to match the start screen (`store/feature-1024x500.png`)
-- [x] Screenshots retaken with sample data on 2026-12-24: eight for phones in `store/screenshots/`, eight for tablets in `store/screenshots/tablet/` (upload the same eight for the 7-inch and the 10-inch slot). To retake: install the debug build (`space.progresshub.app.dev`, beside the real app), serve it with `SAMPLE_DATA=1 npx react-native start`, and crop to at most a 2:1 shape.
-- [x] Build the `.aab` again: done 2026-12-24, 1.0.0 (1), signed with the upload key. The website part that "Say it or paste it" needs is live. Build again whenever anything under `mobile/` or `src/lib` changes.
+- [ ] Retake the screenshots: the app changed on 2026-12-25. The last ones are from 2026-12-24, with sample data: eight for phones in `store/screenshots/`, eight for tablets in `store/screenshots/tablet/` (upload the same eight for the 7-inch and the 10-inch slot). To retake: install the debug build with `./gradlew :app:installDebug -Psample` (`space.progresshub.app.dev`, beside the real app; without `-Psample` it replaces the real app), serve it with `SAMPLE_DATA=1 npx react-native start`, and crop to at most a 2:1 shape.
+- [ ] Build the `.aab` again. The file built on 2026-12-24 is out of date since the redesign of 2026-12-25. The version stays 1.0.0 (1) until the first upload. The website part that "Say it or paste it" needs is live. Build again whenever anything under `mobile/` or `src/lib` changes.
 
 ## 2. Publishing
 

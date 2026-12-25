@@ -5,8 +5,9 @@ import type { Targets } from '../../src/lib/fit-nutrition';
 import { fmt } from '../../src/lib/format';
 import { Big, Stamp } from './fit-kit';
 import { useReduceMotion } from './motion';
+import { Shaker } from './shaker';
 import { MACRO, PLATE_BODY, useTheme } from './theme';
-import { Bar, Muted, Rule, Sheet, useLayout } from './ui';
+import { Muted, Sheet, useLayout } from './ui';
 import { UserRound, Scale } from './icons';
 import { Facts } from './visual';
 
@@ -95,34 +96,27 @@ export function fuelLabel(totals: Macros, targets: Targets | null) {
 
 /** Behind the plate: every macro as eaten, target and what's left. */
 export function MacroSheet({ totals, targets, onClose }: { totals: Macros; targets: Targets | null; onClose: () => void }) {
+  const t = useTheme();
   return (
     <Sheet title="Macros" onClose={onClose}>
-      {RINGS.map((g, i) => {
-        const unit = g.unit || 'kcal';
-        const goal = targets?.[g.k];
-        const left = goal === undefined ? null : Math.round(goal - totals[g.k]);
-        const word = left === null ? 'eaten' : left < 0 ? 'over' : 'left';
-        return (
-          <React.Fragment key={g.k}>
-            {i ? <Rule /> : null}
-            <View accessible accessibilityLabel={`${g.tile}: ${fmt(totals[g.k])} ${unit} eaten${goal === undefined ? '' : `, target ${fmt(goal)}, ${fmt(Math.abs(left!))} ${word}`}`} style={{ gap: 8 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-                <Stamp size={20} color={MACRO[g.k]}>{g.tile}</Stamp>
-                <Big size={28} unit={`${unit} ${word}`}>{fmt(Math.abs(left ?? totals[g.k]))}</Big>
-              </View>
-              {goal === undefined ? null : (
-                <>
-                  <Bar pct={(totals[g.k] / Math.max(1, goal)) * 100} color={MACRO[g.k]} height={8} />
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Muted style={{ fontSize: 13 }}>{`${fmt(totals[g.k])} eaten`}</Muted>
-                    <Muted style={{ fontSize: 13 }}>{`${fmt(goal)} target`}</Muted>
-                  </View>
-                </>
-              )}
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        {RINGS.map((g, i) => {
+          const unit = g.unit || 'kcal';
+          const goal = targets?.[g.k];
+          const left = goal === undefined ? null : Math.round(goal - totals[g.k]);
+          const word = left === null ? 'eaten' : left < 0 ? 'over' : 'left';
+          return (
+            <View key={g.k} accessible accessibilityLabel={`${g.tile}: ${fmt(totals[g.k])} ${unit} eaten${goal === undefined ? '' : `, target ${fmt(goal)}, ${fmt(Math.abs(left!))} ${word}`}`} style={{ flex: 1, alignItems: 'center' }}>
+              <Shaker share={goal === undefined ? null : totals[g.k] / Math.max(1, goal)} color={MACRO[g.k]} i={i} />
+              <View style={{ height: 12 }} />
+              <Stamp size={17} lines={1} color={MACRO[g.k]}>{g.tile}</Stamp>
+              <Big size={32}>{fmt(Math.abs(left ?? totals[g.k]))}</Big>
+              <Muted lines={1} style={{ fontSize: 13 }}>{g.unit ? `g ${word}` : word}</Muted>
+              {goal === undefined ? null : <Big size={15} color={t.muted}>{`${fmt(totals[g.k])}/${fmt(goal)}`}</Big>}
             </View>
-          </React.Fragment>
-        );
-      })}
+          );
+        })}
+      </View>
       {targets ? <Muted style={{ fontSize: 13, textAlign: 'center' }}>Estimates, not medical advice</Muted> : <Facts say="Add your details and a weigh-in to get targets." items={[{ Icon: UserRound, label: 'Your details' }, { Icon: Scale, label: 'Weigh in' }]} />}
     </Sheet>
   );

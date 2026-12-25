@@ -13,7 +13,7 @@ import { ArrowUp, Flag, Moon, X, MessageSquare, Eye, Dumbbell, Drumstick } from 
 import { ReportSheet } from '../report-sheet';
 import { supabase } from '../supabase';
 import { STEEL, useTheme } from '../theme';
-import { Bar, Btn, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note, Cols, useLayout, NotLoaded } from '../ui';
+import { Btn, IconBtn, More, Muted, Notice, Num, Screen, Sheet, Txt, type Note, Cols, useLayout, NotLoaded } from '../ui';
 import { Hero, Offline } from './fit-home';
 
 type Turn = Pick<ChatTurn, 'role' | 'text'>;
@@ -32,7 +32,7 @@ function says(d: MergedDay, planned: boolean) {
 const STATE: Record<MergedDay['status'], string> = { done: 'Done', 'rest-logged': 'Done', missed: 'Missed', today: 'Today', planned: 'Planned', off: '' };
 
 /** One day of the week in the window: its plate, the session, and how it went. */
-function DayLine({ d, today, planned }: { d: MergedDay; today: string; planned: boolean }) {
+function DayLine({ d, today, planned, first }: { d: MergedDay; today: string; planned: boolean; first: boolean }) {
   const t = useTheme();
   const session = !d.rest && d.muscles.length > 0;
   const done = d.status === 'done';
@@ -42,16 +42,22 @@ function DayLine({ d, today, planned }: { d: MergedDay; today: string; planned: 
   const isToday = d.day === today;
   const small = d.swapped && d.planned ? `Planned ${musclesText(d.planned.muscles)}` : null;
   return (
-    <View accessible accessibilityLabel={`${isToday ? 'Today' : d.weekday}: ${says(d, planned)}${small ? `. ${small}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 6 }}>
+    <View accessible accessibilityLabel={`${isToday ? 'Today' : d.weekday}: ${says(d, planned)}${small ? `. ${small}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 }}>
       <Text maxFontSizeMultiplier={1.2} style={{ width: 36, color: isToday ? t.text : t.muted, fontFamily: t.bold, fontSize: 14 }}>{d.weekday}</Text>
-      <View style={{ width: 24, alignItems: 'center' }}>
-        {missed ? <X size={18} color={t.muted} strokeWidth={3} /> : session || done ? <Slices muscles={d.muscles} size={24} ring={!done} /> : d.rest ? <Moon size={18} color={STEEL} /> : null}
+      <View style={{ width: 42, height: 60, alignItems: 'center', justifyContent: 'center' }}>
+        {session && !missed || done ? <Slices muscles={d.muscles} size={42} ring={!done} /> : (
+          <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg, borderWidth: 1, borderColor: t.line }}>
+            {missed ? <X size={16} color={t.muted} strokeWidth={3} /> : d.rest ? <Moon size={16} color={STEEL} /> : null}
+          </View>
+        )}
       </View>
+      <View style={{ flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderColor: t.line }}>
       <View style={{ flex: 1 }}>
-        <Txt style={{ color: session && !missed ? t.text : t.muted, fontFamily: session ? t.bold : t.body, fontSize: 16 }}>{name}</Txt>
+        <Txt style={{ color: session && !missed ? t.text : t.muted, fontFamily: session ? t.bold : t.body, fontSize: 17 }}>{name}</Txt>
         {small ? <Muted style={{ fontSize: 13, lineHeight: 18 }}>{small}</Muted> : null}
       </View>
       {STATE[d.status] && (d.status !== 'planned' || session) && (d.status !== 'missed' || missed) ? <Muted style={{ fontSize: 13, ...(isToday ? { color: t.text, fontFamily: t.bold } : {}) }}>{STATE[d.status]}</Muted> : null}
+      </View>
     </View>
   );
 }
@@ -211,11 +217,13 @@ export function CoachScreen() {
       </Cols>
       {open === 'week' ? (
         <Sheet title="This week" onClose={() => setOpen(null)}>
-          <View accessible accessibilityLabel={`${week.completedGym} of ${data.gymDays} gym days done`} style={{ gap: 8 }}>
-            <Big size={44} unit={`/ ${data.gymDays} done`}>{week.completedGym}</Big>
-            <Bar pct={(week.completedGym / Math.max(1, data.gymDays)) * 100} color={STEEL} />
+          <View accessible accessibilityLabel={`${week.completedGym} of ${data.gymDays} gym days done`}><Big size={56} unit={`/ ${data.gymDays} gym days`}>{week.completedGym}</Big></View>
+          {/* The week as a bar standing on its end, a plate per day. */}
+          <View style={{ paddingVertical: 10 }}>
+            <View pointerEvents="none" style={{ position: 'absolute', left: 65, top: 0, bottom: 0, width: 8, borderRadius: 4, backgroundColor: STEEL }} />
+            {[{ top: 6 }, { bottom: 6 }].map((at, i) => <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 57, width: 24, height: 6, borderRadius: 2, backgroundColor: STEEL, ...at }} />)}
+            {week.days.map((d, i) => <DayLine key={d.day} first={!i} d={d} today={today} planned={Boolean(plan)} />)}
           </View>
-          <View>{week.days.map((d, i) => <View key={d.day}>{i ? <Rule /> : null}<DayLine d={d} today={today} planned={Boolean(plan)} /></View>)}</View>
           <Notice note={planNote} />
           <Btn kind={act ? 'primary' : 'outline'} label={act ? 'Plan my week' : 'Plan the rest again'} onPress={makePlan} busy={planning} />
         </Sheet>

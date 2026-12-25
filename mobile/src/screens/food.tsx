@@ -14,8 +14,8 @@ import { Big, Slab, Stamp } from '../fit-kit';
 import { FuelPlate, MacroSheet, fuelLabel } from '../fuel-plate';
 import { Apple, CakeSlice, Check, CalendarDays, ChevronLeft, ChevronRight, Cookie, Copy, Drumstick, Dumbbell, Egg, GlassWater, Milk, Minus, Moon, Nut, Plus, Salad, Soup, Sun, Sunrise, UtensilsCrossed, Wheat, X } from '../icons';
 import { supabase } from '../supabase';
-import { MACRO, STEEL, useTheme } from '../theme';
-import { Btn, Pair, Cols, Field, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note, useLayout, NotLoaded } from '../ui';
+import { MACRO, PLATE_BODY, STEEL, useTheme } from '../theme';
+import { Btn, Pair, Cols, Field, IconBtn, More, Muted, Notice, Num, Rule, Screen, Sheet, Txt, type Note, useClose, useLayout, NotLoaded } from '../ui';
 import { uuid } from '../uuid';
 import { Offline } from './fit-home';
 import { Empty } from '../visual';
@@ -119,7 +119,7 @@ export function FoodScreen() {
             return (
               <View key={meal} style={{ minHeight: short ? 54 : side ? 92 : tall ? 76 : 60, flexDirection: 'row', alignItems: 'center', borderTopWidth: i ? 1 : 0, borderColor: t.line, marginVertical: i ? 0 : -4 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={some ? `${name}: ${sum} kcal, ${count}. Show them` : `${name}: nothing yet. Add food`} onPress={() => { if (!some) return add(meal); setNote(null); setOpen(meal); }} style={{ flex: 1, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderColor: some ? t.accent : STEEL, backgroundColor: some ? t.accent : 'transparent' }}><Icon size={17} color={some ? t.accentInk : t.muted} /></View>
+                  <Dish foods={items.map(foodOf)} Icon={Icon} size={short ? 44 : side ? 72 : tall ? 60 : 48} />
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                       <Stamp size={22} color={some ? t.text : t.muted} lines={1}>{name}</Stamp>
@@ -147,7 +147,16 @@ export function FoodScreen() {
         <Sheet title={mealLabel(open)} onClose={() => { setOpen(null); setNote(null); }}>
           <Notice note={note} />
           {inMeal.length ? (
+            <>
+            <View accessible accessibilityLabel={`${fmt(inMeal.reduce((n, r) => n + r.kcal, 0))} kcal, ${fmt(inMeal.reduce((n, r) => n + r.protein, 0))} g protein`} style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+              <Dish foods={inMeal.map(foodOf)} Icon={MEAL_ICON[open]} size={128} />
+              <View style={{ flex: 1 }}>
+                <Big size={56} unit="kcal">{fmt(inMeal.reduce((n, r) => n + r.kcal, 0))}</Big>
+                <Big size={24} color={MACRO.protein} unit="g protein">{fmt(inMeal.reduce((n, r) => n + r.protein, 0))}</Big>
+              </View>
+            </View>
             <View>{inMeal.map((r, i) => <FoodRow key={`${r.id}-${r.servings}`} row={r} first={!i} busy={busy} onPortion={n => portion(r, n)} onRemove={() => run(supabase.from('food_logs').delete().eq('id', r.id), `Removed ${r.name}.`)} />)}</View>
+            </>
           ) : <Muted>Nothing here yet.</Muted>}
           <Btn kind="outline" label="Add food" onPress={() => add(open)} />
         </Sheet>
@@ -172,6 +181,30 @@ function Portion({ servings, serving, kcal, onChange }: { servings: number; serv
   );
 }
 
+const foodOf = (r: Row) => (r.food_key ? FOOD_BY_KEY.get(r.food_key) : null) ?? guessFood(r.name);
+/** Where the foods sit on the dish, as shares of its size: [x, y, size] each. */
+const SPOTS: [number, number, number][][] = [[], [[0.5, 0.5, 0.5]], [[0.32, 0.5, 0.32], [0.68, 0.5, 0.32]], [[0.33, 0.37, 0.32], [0.67, 0.37, 0.32], [0.5, 0.67, 0.32]], [[0.35, 0.35, 0.29], [0.65, 0.35, 0.29], [0.35, 0.65, 0.29], [0.65, 0.65, 0.29]]];
+/** A meal as a dinner plate with its foods on it, up to four; the fourth says how many more there are. Nothing eaten: an empty dish. */
+function Dish({ foods, Icon, size }: { foods: (Food | null)[]; Icon: IconType; size: number }) {
+  const t = useTheme();
+  const some = foods.length > 0;
+  const spots = SPOTS[Math.min(4, foods.length)];
+  const extra = foods.length > 4 ? foods.length - 3 : 0;
+  return (
+    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 60 60" style={{ position: 'absolute' }}>
+        <Circle cx={30} cy={30} r={28.5} fill={some ? PLATE_BODY : 'none'} stroke={some ? t.text : STEEL} strokeWidth={some ? 2 : 1.5} strokeDasharray={some ? undefined : '4 4'} />
+        {some ? <Circle cx={30} cy={30} r={24.5} fill="none" stroke={STEEL} strokeOpacity={0.5} strokeWidth={1} /> : null}
+      </Svg>
+      {some ? spots.map(([x, y, s], i) => (
+        <View key={i} style={{ position: 'absolute', left: (x - s / 2) * size, top: (y - s / 2) * size }}>
+          {extra && i === 3 ? <View style={{ width: s * size, height: s * size, alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: t.text, fontFamily: t.num, fontSize: s * size * 0.75, includeFontPadding: false }}>{`+${extra}`}</Text></View> : <FoodDisc food={foods[i]} size={s * size} />}
+        </View>
+      )) : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Icon size={size * 0.36} color={t.muted} /></View>}
+    </View>
+  );
+}
+
 /** One food inside a meal's window. A tap opens its portion and Remove. */
 function FoodRow({ row: r, first, busy, onPortion, onRemove }: { row: Row; first: boolean; busy: boolean; onPortion: (n: number) => void; onRemove: () => void }) {
   const t = useTheme();
@@ -182,7 +215,7 @@ function FoodRow({ row: r, first, busy, onPortion, onRemove }: { row: Row; first
   return (
     <View style={{ borderTopWidth: first ? 0 : 1, borderColor: t.line }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${r.name}, ${qty}, ${fmt(r.kcal * by)} kcal. Change or remove`} onPress={() => { setOpen(!open); setServings(r.servings); }} style={{ minHeight: 60, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <FoodDisc food={(r.food_key ? FOOD_BY_KEY.get(r.food_key) : null) ?? guessFood(r.name)} />
+        <FoodDisc food={foodOf(r)} />
         <View style={{ flex: 1 }}>
           <Txt lines={2}>{r.name}</Txt>
           <Muted style={{ fontSize: 13, lineHeight: 18 }}>{qty}</Muted>
@@ -271,7 +304,7 @@ function fromLog(r: Row): Item {
 /** Add food to one meal: the plus adds the usual portion at once, a tap on the name opens the portion first. Stays open for the next one. */
 export function AddFoodScreen() {
   const t = useTheme();
-  const navigation = useNavigation<any>();
+  const close = useClose();
   const insets = useSafeAreaInsets();
   const { day, meal } = useRoute().params as { day: string; meal: Meal };
   const today = localToday();
@@ -385,7 +418,7 @@ export function AddFoodScreen() {
         <View style={{ borderTopWidth: 1, borderColor: t.line, padding: 12, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: 12 + insets.bottom }}>
           <Pair>
             {enter}
-            <Btn label={`Done, ${total} added`} onPress={() => navigation.goBack()} />
+            <Btn label={`Done, ${total} added`} onPress={close} />
           </Pair>
         </View>
       ) : null}

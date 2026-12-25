@@ -14,7 +14,8 @@ import { supabase } from '../supabase';
 import { TelegramRow } from '../telegram-row';
 import { SUBJECT, race as t } from '../theme';
 import { TOUR_EVENT } from '../tour';
-import { Bar, Btn, Field, More, Muted, Notice, Rule, Screen, Sheet, Stat, type Note, Cols, useLayout, NotLoaded } from '../ui';
+import { Blocks, Track } from '../track';
+import { Btn, Field, More, Muted, Notice, Rule, Screen, Sheet, Stat, type Note, Cols, useLayout, NotLoaded } from '../ui';
 import { Offline, loadBoard, loadProfile, loadRows } from './x';
 import { Facts, type Fact } from '../visual';
 
@@ -88,7 +89,7 @@ function RaceNumbers({ rows, total, pct, today, onClose }: { rows: DayRow[]; tot
   const span = since ? Math.max(rows.length, Math.round((Date.parse(today) - Date.parse(since)) / 86_400_000) + 1) : 0;
   return (
     <Sheet title="Your race" onClose={onClose}>
-      <Stat label="Impressions" value={fmt(total)} main><Bar pct={pct} color={SUBJECT.distance} /></Stat>
+      <Stat label="Impressions" value={fmt(total)} main><Track height={26} pct={pct} color={SUBJECT.distance} /></Stat>
       <Stat label="To go" value={fmt(Math.max(0, GOAL - total))} />
       <Rule />
       <Stat label="Streak" value={`${fmt(days)} ${days === 1 ? 'day' : 'days'}`} main>
@@ -98,7 +99,7 @@ function RaceNumbers({ rows, total, pct, today, onClose }: { rows: DayRow[]; tot
       </Stat>
       {since ? (
         <Stat label="Days logged" value={`${fmt(rows.length)}/${fmt(span)}`}>
-          <Bar pct={(rows.length / span) * 100} color={SUBJECT.days} />
+          <Blocks pct={(rows.length / span) * 100} color={SUBJECT.days} />
           <Muted style={{ fontSize: 13 }}>{`since ${fmtDate(since)}`}</Muted>
         </Stat>
       ) : null}

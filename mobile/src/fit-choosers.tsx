@@ -1,5 +1,6 @@
 import React, { useState, type ReactNode } from 'react';
 import { Animated, Text, View, type ViewStyle } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { Drumstick, Egg, Leaf, Milk } from './icons';
 import type { Diet } from '../../src/lib/fit-foods';
 import { DIET_LABEL } from '../../src/lib/fit-foods';
@@ -116,7 +117,8 @@ export function SlideSwitch<T extends string>({ label, options, value, onPick }:
   );
 }
 
-/** Activity as a rack that climbs: the further up, the more work. */
+const BELL = { w: 100, h: 116 };
+/** Activity as a row of kettlebells on the floor: the heavier, the more work. Chalk is yours, the lighter ones are steel. */
 export function ActivityLadder({ value, onPick }: { value: Activity; onPick: (a: Activity) => void }) {
   const t = useTheme();
   const steps = Object.keys(ACTIVITY) as Activity[];
@@ -124,11 +126,16 @@ export function ActivityLadder({ value, onPick }: { value: Activity; onPick: (a:
   return (
     <View style={{ gap: 10 }}>
       <Rim label="Activity" value={ACTIVITY[value].label} />
-      <Group label="Activity" style={{ flexDirection: 'row', gap: 6, height: 96 }}>
+      <Group label="Activity" style={{ flexDirection: 'row', gap: 6, height: 96, borderBottomWidth: 3, borderColor: STEEL }}>
         {steps.map((a, i) => (
           <Tap key={a} on={a === value} label={`${ACTIVITY[a].label}. ${ACTIVITY[a].hint}`} onPress={() => onPick(a)} style={{ flex: 1 }}>
-            <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-              <View style={{ height: 24 + i * 18, borderRadius: 8, backgroundColor: i === at ? t.accent : i < at ? 'rgba(244,244,242,0.45)' : t.track }} />
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
+              {/* Width and height shrink together, so each bell is bigger than the last on any screen. */}
+              <Svg width={`${46 + i * 13.5}%`} height={42 + i * 12.5} viewBox={`0 0 ${BELL.w} ${BELL.h}`} preserveAspectRatio="xMidYMax meet">
+                <Path d="M27 60C14 22 26 8 50 8C74 8 86 22 73 60" fill="none" stroke={i === at ? t.accent : i < at ? STEEL : t.track} strokeWidth={13} />
+                <Path d="M28 116A41 41 0 1 1 72 116Z" fill={i === at ? t.accent : i < at ? STEEL : t.track} />
+                <Circle cx={50} cy={80} r={22} fill="none" stroke="rgba(0,0,0,0.28)" strokeWidth={4} />
+              </Svg>
             </View>
           </Tap>
         ))}

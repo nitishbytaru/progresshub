@@ -49,7 +49,7 @@ test('deadline: the window has the plan, and a new day is saved', async () => {
   await AsyncStorage.clear();
   const share = jest.fn();
   await render(<NavigationContainer><Deadline uid="me" total={13000} from="2026-12-09" today="2026-12-09" pace={1000} onShare={share} /></NavigationContainer>);
-  expect(labels()).toContain('Beat your deadline, Dec 31, 2026: 465K short. Show the plan or change the day');
+  expect(labels()).toContain('Beat your deadline, Dec 31, 2026, 22 days left: 465K short. Show the plan or change the day');
   await press(/^Beat your deadline/);
   expect(labels()).toEqual(expect.arrayContaining(['Days left: 22', 'To go: 487,000', 'Your pace: +1,000 a day, 465K short']));
   await press(/^Target day/);
