@@ -21,7 +21,8 @@ Type in your total impressions from X analytics once a day. progresshub shows ho
 PROGRESSHUB FIT
 • Weigh-ins in kg or lb, with a 30-day trend
 • Gym days and muscle groups, loaded as plates on your week's barbell
-• Sets, reps and weight for every exercise, starting from last time's numbers
+• Tap the muscles you train, then log sets, reps and weight, starting from last time's numbers
+• 647 exercises with photos that show the movement, also without signal
 • A food diary with a built-in list of everyday and Indian foods
 • Calorie and protein targets from your own details
 • A weekly plan, and an AI coach you can ask about it

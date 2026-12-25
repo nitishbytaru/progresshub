@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, FlatList, ScrollView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
@@ -13,14 +13,15 @@ import { StoppedIcon } from '../race-icons';
 import { supabase } from '../supabase';
 import { DANGER, PODIUM, SUBJECT, race as t } from '../theme';
 import { ReportSheet } from '../report-sheet';
-import { Bar, Btn, IconBtn, Muted, Notice, PlateSpace, usePull, type Note, useLayout, NotLoaded } from '../ui';
+import { Track } from '../track';
+import { BAR, PageBar, Btn, IconBtn, Muted, Notice, PlateSpace, usePull, type Note, useLayout, NotLoaded } from '../ui';
 import { Offline, loadProfile } from './x';
 import { Empty, Tag } from '../visual';
 
 type Racer = { user_id: string; handle: string; display_name: string; avatar_url: string | null; total: number; pace7: number; streak: number; last_logged_on: string };
 type Group = 'racing' | 'finished' | 'inactive';
 /** Every row is this tall, hairline included, so the list can go straight to any place. */
-const ROW = 65;
+const ROW = 72;
 const PAD = 16;
 const HIDDEN_KEY = 'hidden-creators';
 const GROUPS: { value: Group; short: string; label: string; empty: string }[] = [
@@ -75,6 +76,7 @@ export function LeaderboardScreen() {
   const { data: me } = useLoad('board-me', loadProfile);
   const alone = me?.is_public === false;
   const pull = usePull(reload);
+  const bar = useContext(PageBar);
   const insets = useSafeAreaInsets();
   const { rail, short, wide } = useLayout();
   const side = short || wide;
@@ -186,6 +188,7 @@ export function LeaderboardScreen() {
         </View>
   );
   const padTop = PAD + (rail ? insets.top : 0);
+  const barTop = bar ? BAR : 0;
   return (
     <>
     {flagged ? (
@@ -199,14 +202,14 @@ export function LeaderboardScreen() {
       ref={list}
       windowSize={5}
       onViewableItemsChanged={onView}
-      getItemLayout={(_, index) => ({ length: ROW, offset: padTop + (side ? 0 : top) + ROW * index, index })}
+      getItemLayout={(_, index) => ({ length: ROW, offset: barTop + padTop + (side ? 0 : top) + ROW * index, index })}
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ paddingTop: padTop, paddingLeft: PAD + insets.left, paddingRight: PAD + insets.right, paddingBottom: 40 + plate + (rail ? insets.bottom : 0) }}
+      contentContainerStyle={{ paddingTop: bar ? 0 : padTop, paddingLeft: PAD + insets.left, paddingRight: PAD + insets.right, paddingBottom: 40 + plate + (rail ? insets.bottom : 0) }}
       data={shown}
       keyExtractor={r => r.user_id}
       keyboardShouldPersistTaps="handled"
       {...pull}
-      ListHeaderComponent={side ? undefined : head}
+      ListHeaderComponent={side ? undefined : bar ? <><View style={{ marginHorizontal: -PAD, marginBottom: padTop }}>{bar}</View>{head}</> : head}
       ListEmptyComponent={data ? <Empty Icon={q ? Search : sets[group].length ? EyeOff : Trophy} title={q ? 'No match' : sets[group].length ? 'All hidden' : GROUPS.find(g => g.value === group)!.empty} say={q ? `No creators match “${query}”.` : sets[group].length ? 'You hid everyone here.' : undefined} /> : stale ? undefined : <ActivityIndicator color={t.accent} style={{ marginTop: 40 }} />}
       ListFooterComponent={hidden.length ? <View style={{ paddingTop: 16 }}><Btn kind="outline" label={`Show ${hidden.length} hidden`} onPress={() => hide([])} /></View> : undefined}
       renderItem={({ item: r }) => {
@@ -229,7 +232,7 @@ export function LeaderboardScreen() {
                   </View>
                 </View>
               </View>
-              <View style={{ flex: 1, gap: 6 }}>
+              <View style={{ flex: 1, gap: 5 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ flexShrink: 1, color: t.text, fontFamily: t.bold, fontSize: 15 }}>{name}</Text>
@@ -237,7 +240,7 @@ export function LeaderboardScreen() {
                   </View>
                   <Text maxFontSizeMultiplier={1.3} style={{ color: t.text, fontFamily: t.num, fontSize: 25, lineHeight: 29, includeFontPadding: false }}>{fmt(r.total)}</Text>
                 </View>
-                <Bar height={4} pct={(r.total / GOAL) * 100} color={you || r.total >= GOAL ? SUBJECT.distance : SUBJECT.distanceDim} />
+                <Track pct={(r.total / GOAL) * 100} color={you || r.total >= GOAL ? SUBJECT.distance : SUBJECT.distanceDim} />
               </View>
             </Pressable>
             {you ? null : (

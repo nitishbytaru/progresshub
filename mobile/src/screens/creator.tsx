@@ -9,7 +9,8 @@ import { ArrowUpRight, Crown, Flame, EyeOff, Lock, ChartSpline, UserRound, Image
 import { CarIcon, Finish, FinishIcon, StoppedIcon } from '../race-icons';
 import { supabase } from '../supabase';
 import { LAP, SUBJECT, race as t } from '../theme';
-import { Bar, Btn, Card, More, Muted, Num, Rule, Screen, Sheet, Stat, TapCard, Cols, useLayout, NotLoaded } from '../ui';
+import { Blocks, Track } from '../track';
+import { Btn, Card, More, Muted, Num, Rule, Screen, Sheet, Stat, TapCard, Cols, useLayout, NotLoaded } from '../ui';
 import { fmtSoon } from '../pace';
 import { ReportSheet } from '../report-sheet';
 import { Trajectory } from './analytics';
@@ -252,8 +253,8 @@ function Grid({ place, finished, lastLogged }: { place: Place | null; finished: 
           <View accessible accessibilityLabel={says}><Slots rank={rank} of={of} /></View>
           <Rule />
           <Stat label="Place" value={`${rank} of ${of}`} main />
-          {ahead ? <Stat label={`To P${rank - 1}, @${ahead.handle}`} value={fmt(ahead.gap)}><Bar pct={(ahead.gap / widest) * 100} color={SUBJECT.rank} /></Stat> : null}
-          {behind ? <Stat label={`Ahead of P${rank + 1}, @${behind.handle}`} value={fmt(behind.gap)}><Bar pct={(behind.gap / widest) * 100} color={SUBJECT.rank} /></Stat> : null}
+          {ahead ? <Stat label={`To P${rank - 1}, @${ahead.handle}`} value={fmt(ahead.gap)}><Track finish={false} pct={(ahead.gap / widest) * 100} color={SUBJECT.rank} /></Stat> : null}
+          {behind ? <Stat label={`Ahead of P${rank + 1}, @${behind.handle}`} value={fmt(behind.gap)}><Track finish={false} pct={(behind.gap / widest) * 100} color={SUBJECT.rank} /></Stat> : null}
         </Sheet>
       ) : null}
     </>
@@ -292,7 +293,7 @@ function Form({ rows, today }: { rows: DayRow[]; today: string }) {
         <Sheet title="Streak and best day" onClose={() => setOpen(false)}>
           <Stat label="Streak" value={`${fmt(days)}d`} main />
           <Stat label="Last 28 days" value={`${logged(28)}/28`}><Days done={done} today={today} n={28} height={16} /></Stat>
-          <Stat label={`Logged since ${fmtDateShort(rows[0].date)}`} value={`${fmt(rows.length)}/${fmt(since)}`}><Bar pct={(rows.length / since) * 100} color={SUBJECT.days} /></Stat>
+          <Stat label={`Logged since ${fmtDateShort(rows[0].date)}`} value={`${fmt(rows.length)}/${fmt(since)}`}><Blocks pct={(rows.length / since) * 100} color={SUBJECT.days} /></Stat>
           {/* One log has no gain yet, so there is no best day to show. */}
           {best ? (
             <>

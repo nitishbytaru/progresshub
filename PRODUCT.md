@@ -31,7 +31,8 @@ One fixed, shared finish line (500K impressions) that every creator races toward
 - **Visibility:** profiles and progress are public by default and appear on the leaderboard. Whether users can opt out is undecided.
 - **Backend:** Supabase for the database and auth.
 - **Auth:** Google sign-in plus Supabase email auth.
-- **Stack:** Next.js 16 (App Router), Tailwind v4, shadcn/ui.
+- **Stack:** Next.js 16 (App Router), Tailwind v4, shadcn/ui. The Android app is React Native (`mobile/`), not on Google Play yet.
+- **Second product:** progresshub fit (training, weight, food) shares the account; see `FIT-DESIGN.md`.
 - **Mobile-first:** design for the phone check-in first, then scale up to desktop.
 - **Open:** what the prediction model is based on, the leaderboard ranking metric (total, pace, or streak), and how logging handles corrections or missed days.
 

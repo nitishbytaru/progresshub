@@ -5,7 +5,8 @@ import { fmt, fmtCompact, fmtDate, fmtDateShort, fmtPct, fmtSigned } from '../..
 import { GOAL, addDays, daysBetween, forecast, laps, paceOver, type DayRow } from '../../src/lib/progress';
 import { useReduceMotion } from './motion';
 import { LAP, SUBJECT, race as t } from './theme';
-import { Bar, Muted, Pick, Rule, Sheet, Stat, More } from './ui';
+import { Track } from './track';
+import { Muted, Pick, Rule, Sheet, Stat, More } from './ui';
 
 const LIGHTS = 25;
 const spoke = (i: number) => {
@@ -125,9 +126,9 @@ function PaceDetails({ rows, best, span, onSpan, onClose }: { rows: DayRow[]; be
         </View>
       </Stat>
       <Rule />
-      {SPANS.map(s => <Stat key={s.value} label={s.label} value={`${fmtSigned(paces[s.value])} a day`} main={s.value === span}><Bar pct={(paces[s.value] / fastest) * 100} color={COLOR[s.value]} /></Stat>)}
+      {SPANS.map(s => <Stat key={s.value} label={s.label} value={`${fmtSigned(paces[s.value])} a day`} main={s.value === span}><Track finish={false} pct={(paces[s.value] / fastest) * 100} color={COLOR[s.value]} /></Stat>)}
       <Rule />
-      <Stat label="To go" value={fmt(toGo)}><Bar pct={(last.total / GOAL) * 100} color={SUBJECT.distance} /></Stat>
+      <Stat label="To go" value={fmt(toGo)}><Track height={26} pct={(last.total / GOAL) * 100} color={SUBJECT.distance} /></Stat>
       <Muted style={{ fontSize: 13 }}>{`${fmtPct((last.total / GOAL) * 100)} done. Estimated dates.`}</Muted>
     </Sheet>
   );

@@ -359,16 +359,38 @@ export function Deadline({ uid, total, from, today, pace, onShare }: { uid: stri
   const result = remaining === 0 ? '500K reached' : !onTime ? `${fmtCompact(remaining - pace * days)} short` : early > 0 ? `${fmt(early)} ${early === 1 ? 'day' : 'days'} early` : 'On time';
   return (
     <>
-      <TapCard label={`Beat your deadline, ${fmtDate(target)}: ${result}. Show the plan or change the day`} onPress={() => setOpen(true)} style={{ flexGrow: 1, justifyContent: 'space-between' }}>
+      <TapCard label={`Beat your deadline, ${fmtDate(target)}, ${days} ${days === 1 ? 'day' : 'days'} left: ${result}. Show the plan or change the day`} onPress={() => setOpen(true)} style={{ flexGrow: 1, justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <H style={{ flexShrink: 1 }}>Beat your deadline</H>
           <More />
         </View>
-        <BigDay day={target} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+          <DayPage day={target} />
+          <View style={{ flexShrink: 1 }}>
+            <Num size={52}>{fmt(days)}</Num>
+            <Muted>{days === 1 ? 'day left' : 'days left'}</Muted>
+          </View>
+        </View>
         <Lane bare label="Your pace" perDay={pace} share={onTime || remaining === 0 ? 1 : Math.max(0, pace) / needed} tag={result} color={SUBJECT.distance} />
       </TapCard>
       {open ? <DeadlinePlan plan={{ target, ...targetRange(from, today), remaining, days, needed, pace, result }} onPick={pick} onShare={() => { setOpen(false); onShare(); }} onClose={() => setOpen(false)} /> : null}
     </>
+  );
+}
+/** The day as a page of a tear-off calendar. */
+function DayPage({ day }: { day: string }) {
+  const [month, date] = fmtDateShort(day).split(' ');
+  const word = { includeFontPadding: false, textTransform: 'uppercase' } as const;
+  return (
+    <View style={{ width: 96, paddingTop: 6 }}>
+      <View style={{ borderWidth: 2, borderColor: SUBJECT.deadline, borderRadius: 8, overflow: 'hidden', alignItems: 'center' }}>
+        <View style={{ alignSelf: 'stretch', height: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: SUBJECT.deadline }}><Text allowFontScaling={false} style={{ ...word, color: t.bg, fontFamily: t.num, fontSize: 20 }}>{month}</Text></View>
+        <Text allowFontScaling={false} style={{ ...word, color: t.text, fontFamily: t.num, fontSize: 56, lineHeight: 64 }}>{date}</Text>
+        <Text allowFontScaling={false} style={{ color: t.muted, fontFamily: t.body, fontSize: 13, paddingBottom: 6 }}>{day.slice(0, 4)}</Text>
+      </View>
+      {/* The two rings it hangs on. */}
+      {[22, 66].map(left => <View key={left} style={{ position: 'absolute', top: 0, left, width: 8, height: 16, borderRadius: 4, backgroundColor: t.text, borderWidth: 2, borderColor: t.bg }} />)}
+    </View>
   );
 }
 function BigDay({ day }: { day: string }) {

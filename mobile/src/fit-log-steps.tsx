@@ -3,21 +3,11 @@ import { Animated, PanResponder, Pressable, Text, TextInput, View } from 'react-
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { WeightVerdict } from '../../src/lib/fit-verdict';
 import type { Unit } from '../../src/lib/fit-units';
-import { Big, Stamp, toneColor, type GoalDir } from './fit-kit';
+import { Big, toneColor, type GoalDir } from './fit-kit';
 import { ArrowLeftRight, Minus, Plus } from './icons';
 import { useReduceMotion } from './motion';
 import { useTheme } from './theme';
-import { IconBtn, Muted } from './ui';
-
-/** The step's question, with one quiet line under it. */
-export function Ask({ title, line }: { title: string; line?: string }) {
-  return (
-    <View style={{ gap: 4 }}>
-      <Stamp header size={34}>{title}</Stamp>
-      {line ? <View accessibilityLiveRegion="polite"><Muted>{line}</Muted></View> : null}
-    </View>
-  );
-}
+import { IconBtn } from './ui';
 
 const TICK = 9;
 /** A scale's dial: drag it sideways and the ruler rolls under the needle in 0.1 steps. */

@@ -32,10 +32,17 @@ Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on 
 - "Say it or paste it": a typed, pasted or spoken workout becomes sets to check before saving.
 - An exercise is a shade of its muscle's colour, an average day or better is green, and the log button shrinks to a tick once today is logged.
 
+**Android app (December 25)**
+- The app opens on the half used last, X or Fit, until you switch.
+- Fit Home, Weight, Gym streak, Muscles, Food and Me redrawn: one drawing per card, few words, no flat bars.
+- Logging is a screen with a back arrow: one row on top (back, day, weigh-in), two bodies to tap for the muscles, then one big exercise at a time. Everything else is behind More.
+- Exercise photos are sharp (850px) and move between start and end. They add about 20 MB to the app.
+- The top bar scrolls away with the page.
+
 **Android app (December 23)**
 - Every screen shows one main fact per card; the details open in a window behind a tap.
 - Workouts are logged live, set by set. Each set is a bumper plate you turn to set the reps, a short set can be finished lighter, and planks have a timer. Sets are kept on the phone without signal and sent later.
-- The gym streak is a steel chain, and gym days are a calendar of plates.
+- Gym days are a calendar of plates.
 - The week plan fits itself around swapped or skipped sessions.
 - Nine labels a first-time tester misread are now in plain words.
 - Dumbo is gone from the app; the AI is called Coach.
@@ -46,7 +53,7 @@ Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on 
 **Play Store release, in this order** (details in [`mobile/RELEASE.md`](mobile/RELEASE.md))
 
 - [x] Put the new start page live: `android-app` merged into `main` on 2026-12-23.
-- [x] Build the `.aab` again: done 2026-12-24, 1.0.0 (1), signed with the upload key. The website part that "Say it or paste it" needs is live. Build again whenever anything under `mobile/` or `src/lib` changes.
+- [ ] Build the `.aab` again. The file built on 2026-12-24 is out of date since the redesign of 2026-12-25. The website part that "Say it or paste it" needs is live. Build again whenever anything under `mobile/` or `src/lib` changes.
 - [ ] Back up the upload key off this laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Set up the support@progresshub.space mailbox, or pick another address. It can't receive mail now, and the live privacy page shows it.
 - [x] Check the app offline on a phone. Offline on 2026-12-24 with airplane mode: a set logged with no signal survives a restart and is sent once back online. TalkBack was checked on the tablet the same day.
@@ -55,6 +62,7 @@ Built with Next.js 16, React 19, Tailwind v4, shadcn/ui and Supabase, hosted on 
 - [ ] Test Google sign-in in the version installed from Play.
 - [ ] When the app is public on Play, put its address in `PLAY_URL` in `src/lib/store.ts`. The buttons on both landing pages say "soon" until then.
 - [ ] Make a Google test account with sample logs for Play's reviewers.
+- [ ] Retake the store screenshots: the app looks different since 2026-12-25.
 - [ ] Fill in the store listing and App content forms. Text and pictures are in `mobile/store/`, form answers in `mobile/RELEASE.md`.
 - [ ] If the Play account is personal and newer than November 13, 2023: 12 testers for 14 days, then apply for production.
 

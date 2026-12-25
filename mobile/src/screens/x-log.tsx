@@ -8,11 +8,11 @@ import { GOAL, MILESTONE_STEP, addDays, daysBetween, laps, milestoneCrossed, wit
 import { LIMITS, parseImpressions, validateEntry } from '../../../src/lib/validation';
 import { MonthPicker } from '../calendar';
 import { localToday, tellSaved, useLoad } from '../data';
-import { ArrowDown, ArrowUp, CalendarDays, Check, Crown, Flag, X } from '../icons';
+import { ArrowDown, ArrowLeft, ArrowUp, CalendarDays, Check, Crown, Flag } from '../icons';
 import { PitBoard } from '../pit-board';
 import { supabase } from '../supabase';
 import { LAP, race as t } from '../theme';
-import { Btn, Pair, IconBtn, Muted, Sheet, Cols, useLayout, NotLoaded } from '../ui';
+import { Btn, Pair, IconBtn, Muted, Sheet, Cols, useClose, useLayout, NotLoaded } from '../ui';
 import { loadRows } from './x';
 
 /** The daily log on its own screen: the day, the total, and what that total gained while it is typed. */
@@ -20,7 +20,7 @@ export function LogTotalScreen() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { uid, data, stale, reload } = useLoad('rows', loadRows, true);
-  const close = () => navigation.goBack();
+  const close = useClose();
   const { short } = useLayout();
   // On a phone's side the keyboard leaves room for Save, the number and its gain: the title and the rest step aside.
   const [keys, setKeys] = useState(false);
@@ -32,9 +32,9 @@ export function LogTotalScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <View style={{ flex: 1 }}>
-        {tight && data ? null : <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16, paddingRight: 4 }}>
+        {tight && data ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 4, paddingRight: 16 }}>
+          <IconBtn label="Go back" onPress={close}><ArrowLeft size={24} color={t.text} /></IconBtn>
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ color: t.text, fontFamily: t.display, fontSize: 32, includeFontPadding: false, textTransform: 'uppercase' }}>Daily log</Text>
-          <IconBtn label="Close" onPress={close}><X size={22} color={t.text} /></IconBtn>
         </View>}
         {data ? (
           <LogForm tight={tight} uid={uid} entries={data} bottom={insets.bottom} onDone={close} onChange={reload} onShare={() => navigation.popTo('Main', { screen: 'X', params: { screen: 'Share' } })} />
@@ -130,9 +130,9 @@ function LogForm({ tight, uid, entries, bottom, onDone, onChange, onShare }: For
   return (
     <View style={{ flex: 1 }}>
       {tight ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 16, paddingRight: 4, paddingTop: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 4, paddingRight: 16, paddingTop: 4 }}>
+          <IconBtn label="Go back" onPress={onDone}><ArrowLeft size={24} color={t.text} /></IconBtn>
           <View style={{ flex: 1 }}>{actions}</View>
-          <IconBtn label="Close" onPress={onDone}><X size={22} color={t.text} /></IconBtn>
         </View>
       ) : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: 1000, alignSelf: 'center', padding: rail && !short ? 24 : 16, paddingTop: rail && !short ? 28 : 4, paddingBottom: rail ? 16 + bottom : 16 }}>

@@ -67,6 +67,23 @@ export function Big({ children, size = 24, color, unit }: { children: ReactNode;
   );
 }
 
+export type Fact = { value: string; unit?: string; word: string; when: string; say: string; tone?: string };
+/** A window's numbers side by side, each with the words that say what it is: "0.6 kg, lost, this week". */
+export function WordFacts({ facts }: { facts: Fact[] }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', paddingTop: 16, paddingBottom: 4 }}>
+      {facts.map((f, i) => (
+        <View key={f.when} accessible accessibilityLabel={f.say} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderColor: t.line }}>
+          <Big size={36} unit={f.unit}>{f.value}</Big>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: f.tone ?? t.text, fontFamily: t.bold, fontSize: 15, marginTop: 4 }}>{f.word}</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: t.muted, fontFamily: t.body, fontSize: 13, lineHeight: 20 }}>{f.when}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Every section opens the same way: a stamped title, its one number or control on the right. */
 export function SectionHead({ title, children }: { title: string; children?: ReactNode }) {
   const t = useTheme();
@@ -115,6 +132,8 @@ export type BarbellDay = {
 export { worksOn };
 
 const BAR_H = 148;
+/** A gym day still to do: an empty outline, thinner than a loaded plate. */
+const GHOST = 10;
 export const SLAM_MS = 500;
 const GRIP = 0.16;
 
@@ -127,7 +146,7 @@ function SidePlate({ d, width, tall, from, delay, dim }: { d: BarbellDay; width:
   const h = (tall - (bands.length - 1) * 2) / bands.length;
   const solid = d.state === 'done';
   return (
-    <Animated.View style={{ width, height: tall, gap: solid ? 0 : 2, opacity: dim ? 0.2 : 1, borderRadius: 6, overflow: 'hidden', backgroundColor: t.bg, transform: [{ translateX: x }] }}>
+    <Animated.View style={{ zIndex: 1, width, height: tall, gap: solid ? 0 : 2, opacity: dim ? 0.2 : 1, borderRadius: 6, overflow: 'hidden', backgroundColor: t.bg, transform: [{ translateX: x }] }}>
       {bands.map(m => {
         const c = m ? PLATE[m] : { fill: STEEL, ink: '#000000' };
         const name = m ? muscleLabel(m) : 'Gym';
@@ -161,21 +180,25 @@ function Mark({ d }: { d: BarbellDay }) {
  * The week as a loaded barbell, the same as the website's: one plate per session on each sleeve, then the seven days
  * under it. Tap a day to open it.
  */
-export function WeekBarbell({ days, highlight = null, empty, slam, onDay }: { days: BarbellDay[]; /** This day's plate waits, then slams on from off the screen. */ slam?: string; highlight?: Muscle | null; empty?: ReactNode; onDay: (day: string) => void }) {
+export function WeekBarbell({ days, goal = 0, highlight = null, empty, slam, onDay }: { days: BarbellDay[]; /** Gym days aimed for: the ones still to do wait on the bar as thin outlines. */ goal?: number; /** This day's plate waits, then slams on from off the screen. */ slam?: string; highlight?: Muscle | null; empty?: ReactNode; onDay: (day: string) => void }) {
   const t = useTheme();
   const { rail, short } = useLayout();
   const [width, setWidth] = useState(0);
   const loaded = days.filter(d => d.state === 'done' || (d.state === 'planned' && d.isToday));
   const faded = (d: BarbellDay) => highlight !== null && !worksOn(d.muscles, highlight);
-  const sleeve = (width * (1 - GRIP)) / 2 - 18;
   // On a tablet the whole bar grows with its card. A phone on its side has no height for that.
   const k = rail && !short ? Math.max(1, Math.min(1.7, width / 340)) : 1;
   const tall = Math.round(BAR_H * k);
-  const plate = Math.max(0, Math.min(46 * k, (sleeve - loaded.length * 3) / Math.max(1, loaded.length)));
+  // What the end cap and the collar leave free.
+  const sleeve = (width * (1 - GRIP)) / 2 - 10 - 8 * k;
+  // An empty bar shows its button instead.
+  const left = loaded.length ? Math.max(0, goal - loaded.length) : 0;
+  const plate = Math.max(0, Math.min(46 * k, (sleeve - left * (GHOST * k + 3) - loaded.length * 3) / Math.max(1, loaded.length)));
   const side = (dir: 1 | -1) => (
     <View style={{ flex: 1, height: tall, gap: 3, alignItems: 'center', overflow: 'hidden', flexDirection: dir < 0 ? 'row-reverse' : 'row' }}>
       <View style={{ width: 8 * k, height: 48 * k, borderRadius: 2, backgroundColor: STEEL }} />
       {width ? loaded.map((d, i) => <SidePlate key={d.day} d={d} width={plate} tall={tall} from={dir * (d.day === slam ? 420 : 160)} delay={d.day === slam ? SLAM_MS : i * 60} dim={faded(d)} />) : null}
+      {width ? Array.from({ length: left }, (_, i) => <View key={`left-${i}`} style={{ width: GHOST * k, height: tall, borderRadius: 4, borderWidth: 1.5, borderColor: STEEL, backgroundColor: t.bg, opacity: highlight ? 0.25 : 0.7 }} />) : null}
     </View>
   );
   const cap = <View style={{ width: 6, height: 26, borderRadius: 2, backgroundColor: STEEL }} />;

@@ -38,7 +38,7 @@ Impressions, matching the signed-in site:
 Fit, matching the signed-in site:
 
 - Home: this week on the bar (tap a day to edit it), what to train next, weight, gym streak and a calendar of gym days
-- Log: gym or rest, muscles, then sets logged live during the workout; weigh in at any time
+- Log: gym or rest, tap the muscles on a body, then one exercise at a time with sets logged live; weigh in at any time
 - Food: meals in plain words, calories and protein
 - Coach: the week plan and the chat
 - Me: unit, goal, clear data
