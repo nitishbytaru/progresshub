@@ -29,14 +29,9 @@ export function parseWeight(raw: string, unit: Unit): { kg: number } | { error: 
 }
 
 /** Muscle groups a gym day can be tagged with (matches the weight_logs.muscles check constraint). */
+/** Arms is forearms and grip: a group of its own, apart from biceps and triceps (user decision, 2026-12-26). */
 export const MUSCLES = ["chest", "back", "shoulders", "biceps", "triceps", "arms", "legs", "abs"] as const;
 export type Muscle = (typeof MUSCLES)[number];
-/** Arms is a group of its own; these two are the groups it shares exercises and recovery with. */
-const ARM_PARTS: Muscle[] = ["biceps", "triceps"];
-/** The groups whose exercises fit these picks: Arms also brings in biceps and triceps. */
-export const withArmParts = (ms: Muscle[]): Muscle[] => (ms.includes("arms") ? [...new Set([...ms, ...ARM_PARTS])] : ms);
-/** Whether training `m` works the same muscles as any of `ms` (arms overlaps biceps and triceps). */
-export const overlaps = (ms: Muscle[], m: Muscle) => ms.includes(m) || (m === "arms" ? ms.some((x) => ARM_PARTS.includes(x)) : ARM_PARTS.includes(m) && ms.includes("arms"));
 export const isMuscle = (v: unknown): v is Muscle => MUSCLES.includes(v as Muscle);
 export const muscleLabel = (m: Muscle) => m.charAt(0).toUpperCase() + m.slice(1);
 

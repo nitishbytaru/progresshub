@@ -112,7 +112,7 @@ test('the longest wait comes first', () => {
   expect(ranked[0]).toBe('chest');
   expect(ranked.indexOf('back')).toBe(3); // same wait as biceps and shoulders, but more days in 30
   const next = (logs: FitLog[]) => rankMuscles(analyze(logs, TODAY).muscles).next;
-  expect(next([every('2026-12-22', 'biceps', 'back', 'abs'), every('2026-12-21', 'chest', 'triceps', 'shoulders'), every('2026-12-18', 'legs')])).toBe('legs'); // never ticked arms, but they worked yesterday
+  expect(next([every('2026-12-22', 'biceps', 'back', 'abs'), every('2026-12-21', 'chest', 'triceps', 'shoulders'), every('2026-12-18', 'legs')])).toBe('arms'); // biceps and triceps days are not arms days
   expect(next([])).toBe(null);
 });
 
@@ -126,7 +126,7 @@ test('with a plan for the week, Home names the same next session as Coach', asyn
   await act(async () => app.unmount());
 });
 
-test('a plan fits itself around what was really done, and arms count biceps days', async () => {
+test('a plan fits itself around what was really done, and biceps days are not arms days', async () => {
   // Legs were planned for tomorrow, but trained today instead of resting.
   const plan = { week_start: '2026-12-21', generated_at: TODAY, days: [{ day: TODAY, muscles: [], rest: true, note: '' }, { day: '2026-12-24', muscles: ['legs' as const], rest: false, note: '' }] };
   const logs = [log(TODAY, 80, ['legs']), log('2026-12-22', 80, ['back', 'biceps'])];
@@ -139,7 +139,7 @@ test('a plan fits itself around what was really done, and arms count biceps days
   const p = await show(logs, { goal: 'lose', target_kg: 78, gym_days_target: 4 });
   expect(p.has(/^2 of 4 gym days$/)).toBe(true);
   await p.press(/^Train next:/);
-  expect(p.has(/^Arms: 1 day in 30, trained yesterday/)).toBe(true);
+  expect(p.has(/^Arms: 0 days in 30/)).toBe(true);
   await p.close();
 });
 

@@ -8,7 +8,7 @@ import { EXERCISES, EXERCISE_INK, toExercises, type CustomExerciseRow, type Exer
 import { headsUp, muscleAlert, weightVerdict, type FlowGoal } from "@/lib/fit-verdict";
 import { buildBlocks, bySet, inUnit, lighter, newRow, nextFrom, numText, planRows, readDraft, repeatable, rowGap, rowKg, scoreOf, setRows, withoutRow, writeDraft, type Block, type DaySheet, type DoneSet, type Row, type Session } from "@/lib/fit-sheet";
 import { addDays, weekStart, type FitLog } from "@/lib/fit-stats";
-import { MUSCLES, PLATE, UNIT_COOKIE, fmtWeight, fromKg, muscleLabel, parseWeight, unitRange, withArmParts, type Muscle, type Unit } from "@/lib/fit-units";
+import { MUSCLES, PLATE, UNIT_COOKIE, fmtWeight, fromKg, muscleLabel, parseWeight, unitRange, type Muscle, type Unit } from "@/lib/fit-units";
 import { Barbell } from "./barbell";
 import { ExercisePic } from "./exercise-pic";
 import { ExercisePicker } from "./exercise-picker";
@@ -363,7 +363,7 @@ export function LogDay({
       />
     );
 
-  const again = sheet ? repeatable(sheet.sessions, withArmParts(muscles)).filter((s) => s.exercises.some((e) => !blocks.some((b) => b.key === e.key))) : [];
+  const again = sheet ? repeatable(sheet.sessions, muscles).filter((s) => s.exercises.some((e) => !blocks.some((b) => b.key === e.key))) : [];
   const unticked = planned - ticked.length;
   const back: Plate | undefined = step > GYM ? { Icon: ArrowLeft, label: "Back", short: "Back", onPress: () => go(step - 1), disabled: pending } : undefined;
   const add: Plate = { Icon: Plus, label: "Add exercise", short: "Add", onPress: () => setPicking(true), disabled: !sheet || pending };

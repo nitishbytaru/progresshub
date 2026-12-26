@@ -10,7 +10,7 @@ import { localToday, must, useLoad, useSaved } from '../data';
 import { loadFitProfile, loadWeights, useUnit } from '../fit-data';
 import { NextCard, OnlyMuscle, WeightCard } from '../fit-home-cards';
 import { StreakCard } from '../streak-card';
-import { Big, SectionHead, Slab, Stamp, WeekBarbell, worksOn, type BarbellDay } from '../fit-kit';
+import { Big, SectionHead, Slab, Stamp, WeekBarbell, type BarbellDay } from '../fit-kit';
 import { supabase } from '../supabase';
 import { useTheme } from '../theme';
 import { Btn, Muted, Screen, Cols, useLayout, NotLoaded, OfflineTag } from '../ui';
@@ -100,7 +100,7 @@ export function FitHomeScreen() {
                 <Big size={32} unit={target ? `/ ${target} gym days` : n === 1 ? 'gym day' : 'gym days'}>{n}</Big>
               </View>
             </SectionHead>
-            {highlight ? <OnlyMuscle muscle={highlight} days={s.gymWeek.filter(d => worksOn(d.muscles, highlight)).length} onClear={() => setHighlight(null)} /> : null}
+            {highlight ? <OnlyMuscle muscle={highlight} days={s.gymWeek.filter(d => d.muscles.includes(highlight)).length} onClear={() => setHighlight(null)} /> : null}
             <View style={{ marginBottom: -4 }}>
               <WeekBarbell
                 days={barbellDays(s, logs, today, unit)}

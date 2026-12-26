@@ -8,13 +8,13 @@ import { LastTime, SetWords } from '../last-time';
 import { LoadBar, type Plate } from '../load-bar';
 import { headsUp, muscleAlert, weightVerdict, type FlowGoal } from '../../../src/lib/fit-verdict';
 import { addDays, weekStart, type FitLog } from '../../../src/lib/fit-stats';
-import { fmtWeight, fromKg, isMuscle, muscleLabel, overlaps, parseWeight, unitRange, withArmParts, type Muscle, type Unit } from '../../../src/lib/fit-units';
+import { fmtWeight, fromKg, isMuscle, muscleLabel, parseWeight, unitRange, type Muscle, type Unit } from '../../../src/lib/fit-units';
 import { BodyMap } from '../body-map';
 import { MonthPicker } from '../calendar';
 import { localToday, useLoad } from '../data';
 import { ExercisePicker } from '../exercise-picker';
 import { MAX_BACK, keepAim, keepUnit, loadFitProfile, loadSheet, loadWeights, readAim, readUnit, savedSheet, type Aim } from '../fit-data';
-import { Big, ExercisePic, LIBRARY, PLATE, SLAM_MS, SessionBar, Slices, Stamp, WeekBarbell, goalDir, ownExercises, worksOn } from '../fit-kit';
+import { Big, ExercisePic, LIBRARY, PLATE, SLAM_MS, SessionBar, Slices, Stamp, WeekBarbell, goalDir, ownExercises } from '../fit-kit';
 import { AimSheet, HOLD_CUTS, HoldTimer, SetSheet, Stepper, gapText, holdText, lighter, setText, stepOf, type HoldBar, type HoldHandle } from '../fit-log-set';
 import { ScaleStep } from '../fit-log-steps';
 import { GymStep } from '../gym-step';
@@ -339,10 +339,10 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
   const toggle = (m: Muscle) => {
     const on = muscles.includes(m);
     update(() => ({ muscles: on ? muscles.filter(x => x !== m) : [...muscles, m] }));
-    const found = on ? null : muscleAlert(m === 'arms' ? logs.map(l => (worksOn(l.muscles, m) ? { ...l, muscles: [...new Set([...l.muscles, m])] } : l)) : logs, day, m);
+    const found = on ? null : muscleAlert(logs, day, m);
     setHeads(found ? headsUp(found) : '');
   };
-  const withMuscles = (now: Muscle[], add: Muscle[]) => [...now, ...add.filter(m => !overlaps(now, m))];
+  const withMuscles = (now: Muscle[], add: Muscle[]) => [...now, ...add.filter(m => !now.includes(m))];
 
   // ---- One exercise
   const open = (e: Exercise) => {
@@ -662,16 +662,16 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
   // ---- The workout: what is done, and what comes next
   const queue = (w?.queue ?? []).flatMap(k => byKey.get(k) ?? []);
   const only = only0 && muscles.length > 1 && muscles.includes(only0) ? only0 : null;
-  const seen = (e?: Exercise) => !only || (e !== undefined && withArmParts([only]).includes(e.muscle));
+  const seen = (e?: Exercise) => !only || (e !== undefined && e.muscle === only);
   const doneSeen = blocks.filter(b => seen(byKey.get(b.key)));
-  const pool = exercises.filter(e => seen(e) && !blocks.some(b => b.key === e.key) && !queue.includes(e) && (!muscles.length || withArmParts(muscles).includes(e.muscle)));
+  const pool = exercises.filter(e => seen(e) && !blocks.some(b => b.key === e.key) && !queue.includes(e) && (!muscles.length || muscles.includes(e.muscle)));
   // The ones you do most, first.
   const ranked = [...pool].sort(mostUsed(sheet));
   // The cards are the everyday ones, yours and what you have done; the rest is behind "All exercises".
   const fresh = rail ? ranked : ranked.filter(e => COMMON.has(e.name) || isCustomKey(e.key) || sheet?.last[e.key]);
   const queued = queue.filter(seen);
   const next = [...queued, ...(muscles.length > 1 && !only ? spread(fresh, muscles) : fresh)].slice(0, Math.max(rail ? TILES : CARDS, queued.length));
-  const again = sheet && !blocks.length && !queue.length ? repeatable(sheet.sessions, withArmParts(muscles), 1)[0] : undefined;
+  const again = sheet && !blocks.length && !queue.length ? repeatable(sheet.sessions, muscles, 1)[0] : undefined;
   const card = next[Math.min(shown, next.length - 1)] as Exercise | undefined;
   // One thing to do next: the exercise on the card, then, once there are sets, finishing.
   const main = total ? { label: 'Finish workout', onPress: () => finish() }
@@ -773,7 +773,7 @@ function Offer({ label, onPress }: { label: string; onPress: () => void }) {
 
 /** Takes turns between the picked muscles, so chest and triceps both show among the first few. */
 function spread(list: Exercise[], muscles: Muscle[]): Exercise[] {
-  const lanes = muscles.map(m => list.filter(e => withArmParts([m]).includes(e.muscle)));
+  const lanes = muscles.map(m => list.filter(e => e.muscle === m));
   const out = new Set<Exercise>();
   for (let i = 0; i < Math.max(0, ...lanes.map(l => l.length)); i++) lanes.forEach(l => l[i] && out.add(l[i]));
   return [...out];
