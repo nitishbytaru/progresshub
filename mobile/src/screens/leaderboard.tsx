@@ -197,8 +197,8 @@ export function LeaderboardScreen() {
       </ReportSheet>
     ) : null}
     <View key={side ? 'side' : 'top'} style={{ flex: 1, flexDirection: side ? 'row' : 'column', backgroundColor: t.bg }}>
-    {side ? <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0, width: short ? 300 : 360 }} contentContainerStyle={{ paddingTop: padTop, paddingLeft: short ? 16 : 24, paddingRight: 8, paddingBottom: 16 + insets.bottom }}>{head}</ScrollView> : null}
-    <FlatList
+    {side ? <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0, width: short ? 300 : 360 }} contentContainerStyle={{ paddingTop: padTop, paddingLeft: short ? 16 : 24, paddingRight: 8, paddingBottom: 16 + insets.bottom }}>{head}</ScrollView> : null}
+    <FlatList showsVerticalScrollIndicator={false}
       ref={list}
       windowSize={5}
       onViewableItemsChanged={onView}

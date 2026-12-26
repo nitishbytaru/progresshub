@@ -13,16 +13,22 @@ import { Empty } from './visual';
 type Filter = Muscle | 'all' | 'picked';
 /** Letters and digits only, so "pull down", "pull-down" and "pulldown" are the same search. */
 const flat = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+/** "raises" finds "raise", "crunches" finds "crunch". Names are matched by part, so "press" still finds "press". */
+const one = (word: string) => (word.length > 3 ? word.replace(/(ch|sh|ss|x)es$|s$/, '$1') : word);
 
 /** Every exercise: search it, or look through a muscle. A tap opens that one. */
-export function ExercisePicker({ all, unit, muscles, last, order, sets, onPick, onDone, bottom }: { all: Exercise[]; unit: Unit; muscles: Muscle[]; last: DaySheet['last']; /** The ones you do most first. */ order: (a: Exercise, b: Exercise) => number; /** Sets logged today, per exercise. */ sets: Map<string, number>; onPick: (e: Exercise) => void; onDone: () => void; bottom: number }) {
+export function ExercisePicker({ all, unit, muscles, start, last, order, sets, onPick, onDone, bottom }: { all: Exercise[]; unit: Unit; muscles: Muscle[]; /** The one muscle picked on the workout page. */ start?: Muscle | null; last: DaySheet['last']; /** The ones you do most first. */ order: (a: Exercise, b: Exercise) => number; /** Sets logged today, per exercise. */ sets: Map<string, number>; onPick: (e: Exercise) => void; onDone: () => void; bottom: number }) {
   const t = useTheme();
-  const [filter, setFilter] = useState<Filter>(muscles.length ? 'picked' : 'all');
+  const [filter, setFilter] = useState<Filter>(start ?? (muscles.length ? 'picked' : 'all'));
   const [q, setQ] = useState('');
   const list = useMemo(() => {
-    const words = q.split(/\s+/).map(flat).filter(Boolean);
+    const words = q.split(/\s+/).map(flat).filter(Boolean).map(one);
     const inFilter = (e: Exercise) => filter === 'all' || withArmParts(filter === 'picked' ? muscles : [filter]).includes(e.muscle);
-    return all.filter(e => (q.trim() ? words.length > 0 && words.every(w => flat(e.name).includes(w)) : inFilter(e))).sort(order);
+    if (!q.trim()) return all.filter(inFilter).sort(order);
+    const hits = words.length ? all.filter(e => words.every(w => flat(e.name).includes(w))) : [];
+    const inside = hits.filter(inFilter);
+    // A muscle you chose stays chosen. "Today's" was chosen for you, so it gives way when it has nothing.
+    return (filter === 'picked' && !inside.length ? hits : inside).sort(order);
     // Opened once per pick: `order` is a new function each time, the ranking behind it isn't.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all, q, filter, muscles, last]);
@@ -31,9 +37,9 @@ export function ExercisePicker({ all, unit, muscles, last, order, sets, onPick, 
   useEffect(() => scroll.current?.scrollToOffset({ offset: 0, animated: false }), [filter, q]);
   const mine = q ? 0 : list.filter(e => last[e.key]).length;
   const chip = (f: Filter, label: string, fill?: string) => {
-    const on = filter === f && !q;
+    const on = filter === f;
     return (
-      <Pressable key={f} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => { setFilter(f); setQ(''); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: on ? t.accent : t.line, backgroundColor: on ? t.accent : 'transparent' }}>
+      <Pressable key={f} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => setFilter(f)} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: on ? t.accent : t.line, backgroundColor: on ? t.accent : 'transparent' }}>
         {fill ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: fill }} /> : null}
         <Text maxFontSizeMultiplier={1.3} style={{ color: on ? t.accentInk : t.text, fontFamily: t.bold, fontSize: 14 }}>{label}</Text>
       </Pressable>
@@ -49,13 +55,13 @@ export function ExercisePicker({ all, unit, muscles, last, order, sets, onPick, 
           {q ? <View style={{ marginRight: -12 }}><IconBtn label="Clear search" onPress={() => setQ('')}><X size={18} color={t.muted} /></IconBtn></View> : null}
         </View>
       </View>
-      {/* A search looks through everything, so the muscles step aside. */}
-      {q ? null : <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, borderBottomWidth: 1, borderColor: t.line }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 12 }}>
+      {/* They stay during a search, which looks only inside the picked one. */}
+      <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, borderBottomWidth: 1, borderColor: t.line }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 12 }}>
         {muscles.length ? chip('picked', "Today's") : null}
         {chip('all', 'All')}
         {MUSCLES.map(m => chip(m, muscleLabel(m), PLATE[m].fill))}
-      </ScrollView>}
-      <FlatList
+      </ScrollView>
+      <FlatList showsVerticalScrollIndicator={false}
         ref={scroll}
         data={list}
         extraData={sets}
@@ -63,7 +69,7 @@ export function ExercisePicker({ all, unit, muscles, last, order, sets, onPick, 
         keyboardShouldPersistTaps="handled"
         initialNumToRender={10}
         contentContainerStyle={{ width: '100%', maxWidth: 760, alignSelf: 'center', paddingBottom: bottom }}
-        ListEmptyComponent={<View style={{ padding: 24 }}><Empty Icon={Search} title="No exercise by that name" say="No exercise by that name. You can make your own on fit.progresshub.space."><Btn kind="outline" label="Make your own on the website" onPress={() => Linking.openURL('https://fit.progresshub.space')} /></Empty></View>}
+        ListEmptyComponent={<View style={{ padding: 24 }}>{filter !== 'all' && filter !== 'picked' ? <Empty Icon={Search} title={`Not in ${muscleLabel(filter)}`} say={`No ${muscleLabel(filter)} exercise by that name.`}><Btn kind="outline" label="Search all muscles" onPress={() => setFilter('all')} /></Empty> : <Empty Icon={Search} title="No exercise by that name" say="No exercise by that name. You can make your own on fit.progresshub.space."><Btn kind="outline" label="Make your own on the website" onPress={() => Linking.openURL('https://fit.progresshub.space')} /></Empty>}</View>}
         renderItem={({ item: e, index }) => {
           const head = mine && index === 0 ? 'Most used' : mine && index === mine ? 'More exercises' : null;
           const n = sets.get(e.key) ?? 0;

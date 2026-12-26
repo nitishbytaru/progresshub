@@ -11,7 +11,7 @@ test('exercise colours turn into the hex a browser shows', () => {
 });
 
 test('every built-in exercise has photos', () => {
-  expect(EXERCISES.filter(e => !EXERCISE_PHOTOS[e.key]).map(e => e.key)).toEqual([]);
+  expect(EXERCISES.filter(e => !EXERCISE_PHOTOS[e.image!.split('/').pop()!]).map(e => e.key)).toEqual([]);
 });
 
 test('every exercise has its own key and name', () => {

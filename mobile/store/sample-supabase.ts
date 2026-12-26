@@ -21,7 +21,7 @@ const racer = (user_id: string, handle: string, display_name: string, sum: numbe
 
 const SPLIT = [['chest', 'triceps'], ['back', 'biceps'], [], ['legs'], ['shoulders', 'chest'], ['back', 'triceps'], []];
 const LIFTS: Record<string, [string, string, number][]> = {
-  chest: [['bench-press', 'chest', 60]], back: [['lat-pulldown', 'back', 52.5]], legs: [['squat', 'legs', 80]], shoulders: [['overhead-press', 'shoulders', 35]], triceps: [['pushdown', 'triceps', 25]], biceps: [['barbell-curl', 'biceps', 25]],
+  chest: [['bench-press', 'chest', 60]], back: [['lat-pulldown', 'back', 52.5]], legs: [['squat', 'legs', 80]], shoulders: [['ohp', 'shoulders', 35], ['front-plate-raise', 'shoulders', 10], ['lateral-raise', 'shoulders', 7.5], ['face-pull', 'shoulders', 15]], triceps: [['pushdown', 'triceps', 25]], biceps: [['barbell-curl', 'biceps', 25]],
 };
 const weights: Row[] = Array.from({ length: 75 }, (_, i) => {
   const day = addDays(today, -i - 1);
@@ -31,7 +31,7 @@ const weights: Row[] = Array.from({ length: 75 }, (_, i) => {
 const hex = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 let made = 0;
 const sets: Row[] = weights.slice(0, 28).flatMap(w =>
-  (w.muscles as string[]).flatMap(m => (LIFTS[m] ?? []).flatMap(([exercise_key, muscle, kg]) => [10, 8, 8].map((reps, i) => ({ id: hex(++made), user_id: ME, day: w.day, exercise_key, muscle, set_no: i + 1, reps, weight_kg: kg + i * 2.5, created_at: `${w.day}T10:00:0${i}Z` })))),
+  (w.muscles as string[]).flatMap(m => (LIFTS[m] ?? []).flatMap(([exercise_key, muscle, kg]) => (m === 'shoulders' ? [12, 10, 10, 8] : [10, 8, 8]).map((reps, i) => ({ id: hex(++made), user_id: ME, day: w.day, exercise_key, muscle, set_no: i + 1, reps, weight_kg: kg + i * 2.5, created_at: `${w.day}T10:00:0${i}Z` })))),
 );
 const food = (day: string, meal: string, food_key: string | null, name: string, serving_label: string, servings: number, kcal: number, protein_g: number, carbs_g: number, fiber_g: number): Row => ({ id: hex(++made), user_id: ME, day, meal, source: food_key ? 'builtin' : 'custom', food_key, name, serving_label, servings, kcal, protein_g, carbs_g, fat_g: 8, fiber_g, created_at: `${day}T08:00:00Z` });
 const foods = Array.from({ length: 20 }, (_, i) => addDays(today, -i)).flatMap((day, i) => [
@@ -131,14 +131,16 @@ function query(table: string) {
 }
 
 const session = { access_token: '', user: { id: ME, user_metadata: { tutorial_done: true } } };
+/** Who hears about a sign-out. Opening the app again signs the made-up account back in. */
+const listening = new Set<(event: string, session: null) => void>();
 export const supabase: any = {
   from: query,
   rpc: async () => ({ error: null }),
   auth: {
     getSession: async () => ({ data: { session } }),
-    onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+    onAuthStateChange: (fn: (event: string, session: null) => void) => { listening.add(fn); return { data: { subscription: { unsubscribe() { listening.delete(fn); } } } }; },
     updateUser: async () => ({ error: null }),
-    signOut: async () => ({ error: null }),
+    signOut: async () => { listening.forEach(fn => fn('SIGNED_OUT', null)); return { error: null }; },
     startAutoRefresh() {},
     stopAutoRefresh() {},
   },

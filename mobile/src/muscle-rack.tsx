@@ -5,7 +5,7 @@ import { muscleLabel, type Muscle } from '../../src/lib/fit-units';
 import { Big, PLATE, useClank } from './fit-kit';
 import { NextPlate } from './next-plate';
 import { STEEL, useTheme } from './theme';
-import { Muted, useLayout } from './ui';
+import { Muted, useLayout, Btn, Pair } from './ui';
 
 const plural = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}`;
 export const agoText = (n: number | null) => (n === null ? 'Never trained' : n === 0 ? 'Trained today' : n === 1 ? 'Trained yesterday' : `${n} days ago`);
@@ -66,8 +66,9 @@ const SPACE = 10;
 /**
  * Every muscle as a bumper plate: its name stamped along the bottom, the days since it was trained in its hole. The next
  * to train come first, chalked round with NEXT stamped along the top; then the longest rested. Tapping a plate shows that muscle on the week's bar.
+ * What is next can be skipped: its plate goes quiet at the end until it is trained again, or is brought back.
  */
-export function MuscleWall({ ranked, nextUp, onPick }: { ranked: Split; nextUp: Muscle[]; onPick: (m: Muscle) => void }) {
+export function MuscleWall({ ranked, nextUp, skipped, onSkip, onPick }: { ranked: Split; nextUp: Muscle[]; skipped: Muscle[]; onSkip: (m: Muscle, on: boolean) => void; onPick: (m: Muscle) => void }) {
   const t = useTheme();
   const { width: screen, rail } = useLayout();
   // A good guess until the window is measured, so it never opens empty.
@@ -76,8 +77,9 @@ export function MuscleWall({ ranked, nextUp, onPick }: { ranked: Split; nextUp: 
   // Rounded down, or a hair too much would push the last plate to the next line.
   const cell = Math.min(112, Math.floor((width - SPACE * (across - 1)) / across));
   const isNext = (m: Split[number]) => nextUp.includes(m.muscle);
+  const isSkipped = (m: Split[number]) => skipped.includes(m.muscle);
   const rest = (m: Split[number]) => m.daysAgo ?? 9999;
-  const plates = [...ranked].sort((a, b) => Number(isNext(b)) - Number(isNext(a)) || rest(b) - rest(a));
+  const plates = [...ranked].sort((a, b) => Number(isNext(b)) - Number(isNext(a)) || Number(isSkipped(a)) - Number(isSkipped(b)) || rest(b) - rest(a));
   return (
     <View style={{ gap: 26, paddingTop: 10 }}>
       <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: SPACE, rowGap: 22 }}>
@@ -85,16 +87,22 @@ export function MuscleWall({ ranked, nextUp, onPick }: { ranked: Split; nextUp: 
           <Pressable
             key={m.muscle}
             accessibilityRole="button"
-            accessibilityLabel={`${muscleLabel(m.muscle)}: ${plural(m.count30, 'day')} in 30, ${agoText(m.daysAgo).toLowerCase()}${isNext(m) ? ', train next' : ''}. Show on the bar`}
+            accessibilityLabel={`${muscleLabel(m.muscle)}: ${plural(m.count30, 'day')} in 30, ${agoText(m.daysAgo).toLowerCase()}${isNext(m) ? ', train next' : isSkipped(m) ? ', skipped' : ''}. Show on the bar`}
             onPress={() => onPick(m.muscle)}
-            style={({ pressed }) => ({ width: cell, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ width: cell, alignItems: 'center', opacity: pressed ? 0.6 : isSkipped(m) ? 0.4 : 1 })}>
             <View style={{ padding: 3, borderWidth: 2, borderRadius: cell, borderColor: isNext(m) ? t.text : 'transparent' }}>
-              <NextPlate muscle={m.muscle} size={cell - 10} hub={m.daysAgo === null ? '–' : String(m.daysAgo)} type={33} stamps={[isNext(m) ? 'Next' : '', muscleLabel(m.muscle)]} delay={i * 50} />
+              <NextPlate muscle={m.muscle} size={cell - 10} hub={m.daysAgo === null ? '–' : String(m.daysAgo)} type={33} stamps={[isNext(m) ? 'Next' : isSkipped(m) ? 'Skipped' : '', muscleLabel(m.muscle)]} delay={i * 50} />
             </View>
           </Pressable>
         ))}
       </View>
       <Muted style={{ fontSize: 13, textAlign: 'center' }}>Days since trained</Muted>
+      {nextUp.length || skipped.length ? (
+        <Pair>
+          {nextUp.map(m => <Btn key={m} kind="outline" label={`Skip ${muscleLabel(m)}`} accessibilityLabel={`Skip ${muscleLabel(m)} until it is trained again`} onPress={() => onSkip(m, true)} />)}
+          {skipped.map(m => <Btn key={m} kind="outline" label={`Unskip ${muscleLabel(m)}`} onPress={() => onSkip(m, false)} />)}
+        </Pair>
+      ) : null}
     </View>
   );
 }

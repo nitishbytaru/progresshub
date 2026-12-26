@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { analyze, type FitLog } from '../../src/lib/fit-stats';
 import { rankMuscles } from '../src/fit-home-cards';
@@ -51,6 +52,29 @@ test('one weigh-in, no muscles, no target: every card and window still works', a
     expect(p.windows()).toBe(0);
   }
   await p.close();
+});
+
+test('a skipped muscle is not next until it is trained again, and can be brought back', async () => {
+  const logs = [log('2026-12-22', 80, ['legs', 'abs', 'arms', 'triceps', 'biceps', 'shoulders']), log('2026-12-14', 81, ['back']), log('2026-12-10', 82, ['chest'])];
+  let p = await show(logs);
+  await p.press(/^Train next: Chest/);
+  await p.press(/^Skip Chest/);
+  expect(p.has(/^Train next: Back\./)).toBe(true);
+  expect(p.has(/^Chest: .*, skipped/)).toBe(true);
+  await p.close();
+  // Still skipped after the app was closed.
+  p = await show(logs);
+  expect(p.has(/^Train next: Back\./)).toBe(true);
+  await p.press(/^Train next:/);
+  await act(async () => p.app.root.findAll(n => n.props.label === 'Unskip Chest')[0].props.onPress());
+  expect(p.has(/^Train next: Chest/)).toBe(true);
+  await p.press(/^Skip Chest/);
+  await p.close();
+  // Trained since: it takes its turn again, here as the one that has rested longest.
+  p = await show([log(TODAY, 80, ['legs', 'abs', 'arms', 'triceps', 'biceps', 'shoulders', 'back']), log('2026-12-22', 80, ['chest'])]);
+  expect(p.has(/^Train next: Chest/)).toBe(true);
+  await p.close();
+  await AsyncStorage.clear();
 });
 
 test('picking a muscle in the window lights it on the bar, and there is a way back', async () => {
@@ -116,5 +140,21 @@ test('a plan fits itself around what was really done, and arms count biceps days
   expect(p.has(/^2 of 4 gym days$/)).toBe(true);
   await p.press(/^Train next:/);
   expect(p.has(/^Arms: 1 day in 30, trained yesterday/)).toBe(true);
+  await p.close();
+});
+
+test('a tap on a plate of the week bar opens the log of its day, on both sides', async () => {
+  const p = await show([log('2026-12-22', 80, ['legs']), log('2026-12-21', 80, ['back', 'biceps'])]);
+  await act(async () => p.app.root.findAll(n => typeof n.type === 'string' && n.props.onLayout).forEach(n => n.props.onLayout({ persist: () => undefined, nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 148 } } })));
+  const plates = p.app.root.findAll(n => typeof n.type !== 'string' && n.props.onPress && /^plate-/.test(n.props.testID ?? ''));
+  for (const day of ['2026-12-21', '2026-12-22']) {
+    const both = plates.filter(n => n.props.testID === `plate-${day}`);
+    expect(both.length).toBeGreaterThanOrEqual(2);
+    for (const n of both) {
+      mockNavigate.mockClear();
+      await act(async () => n.props.onPress());
+      expect(mockNavigate).toHaveBeenLastCalledWith('LogDay', { day });
+    }
+  }
   await p.close();
 });

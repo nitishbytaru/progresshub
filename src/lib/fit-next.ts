@@ -19,12 +19,14 @@ const wait = (m: Split[number]) => m.daysAgo ?? 9999;
 /**
  * What to train next first, then the longest wait. Next is the group that has rested longest, counting groups that work
  * the same muscles: Arms is not next the day after biceps, even if it was never ticked. A tie goes to fewer days in 30.
+ * A muscle in `skipped` is never next.
  */
-export function rankMuscles(muscles: Split): { next: Muscle | null; ranked: Split } {
+export function rankMuscles(muscles: Split, skipped: Muscle[] = []): { next: Muscle | null; ranked: Split } {
   const rest = (m: Split[number]) => Math.min(...muscles.filter((o) => overlaps([o.muscle], m.muscle)).map(wait));
   const byWait = [...muscles].sort((a, b) => wait(b) - wait(a) || a.count30 - b.count30);
   if (!muscles.some((m) => m.lastDay)) return { next: null, ranked: byWait };
-  const first = [...byWait].sort((a, b) => rest(b) - rest(a))[0];
+  const first = byWait.filter((m) => !skipped.includes(m.muscle)).sort((a, b) => rest(b) - rest(a))[0];
+  if (!first) return { next: null, ranked: byWait };
   return { next: first.muscle, ranked: [first, ...byWait.filter((m) => m !== first)] };
 }
 

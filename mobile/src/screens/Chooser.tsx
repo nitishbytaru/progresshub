@@ -89,7 +89,7 @@ export function ChooserScreen() {
   const size = row ? Math.min(96, words * 0.42) : Math.min(96, Math.max(44, r * 0.36));
   const door = { row, words, size, tight: short || height < 660 };
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: race.bg }} contentContainerStyle={{ flexGrow: 1, paddingTop: (short ? 8 : 20) + top, paddingBottom: (short ? 8 : 24) + bottom, paddingLeft: 16 + left, paddingRight: 16 + right }}>
+    <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1, backgroundColor: race.bg }} contentContainerStyle={{ flexGrow: 1, paddingTop: (short ? 8 : 20) + top, paddingBottom: (short ? 8 : 24) + bottom, paddingLeft: 16 + left, paddingRight: 16 + right }}>
       <StatusBar hidden={short} />
       <View accessible accessibilityRole="header" accessibilityLabel="progresshub" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Mark size={32} />

@@ -12,6 +12,8 @@ import { LoadBar } from "./load-bar";
 type Filter = Muscle | "all" | "picked";
 /** Letters and digits only, so "pull down", "pull-down" and "pulldown" are the same search. */
 const flat = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** "raises" finds "raise", "crunches" finds "crunch". Names are matched by part, so "press" still finds "press". */
+const one = (word: string) => (word.length > 3 ? word.replace(/(ch|sh|ss|x)es$|s$/, "$1") : word);
 
 /** Picks exercises for the day: search everything, or look through a muscle. Several can be added in one visit. */
 export function ExercisePicker({
@@ -50,9 +52,12 @@ export function ExercisePicker({
 
   const all = useMemo(() => [...EXERCISES, ...toExercises(custom)], [custom]);
   const list = useMemo(() => {
-    const words = q.toLowerCase().split(/\s+/).map(flat).filter(Boolean);
+    const words = q.toLowerCase().split(/\s+/).map(flat).filter(Boolean).map(one);
     const inFilter = (e: Exercise) => filter === "all" || withArmParts(filter === "picked" ? picked : [filter]).includes(e.muscle);
-    const hit = all.filter((e) => (words.length ? words.every((w) => flat(e.name).includes(w)) : inFilter(e)));
+    const named = all.filter((e) => words.every((w) => flat(e.name).includes(w)));
+    const inside = named.filter(inFilter);
+    // A muscle you chose stays chosen. "Today's" was chosen for you, so it gives way when it has nothing.
+    const hit = words.length && filter === "picked" && !inside.length ? named : inside;
     // The ones you do most, first.
     return hit.sort(mostUsed({ last, uses }));
   }, [all, q, filter, picked, last, uses]);
@@ -73,13 +78,12 @@ export function ExercisePicker({
       key={f}
       type="button"
       role="radio"
-      aria-checked={filter === f && !q}
+      aria-checked={filter === f}
       onClick={() => {
         setFilter(f);
-        setQ("");
         setMaking(false);
       }}
-      className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold transition-colors ${filter === f && !q ? "border-ink bg-primary text-primary-foreground" : "border-outline text-ink-variant hover:bg-hover hover:text-ink"}`}
+      className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold transition-colors ${filter === f ? "border-ink bg-primary text-primary-foreground" : "border-outline text-ink-variant hover:bg-hover hover:text-ink"}`}
     >
       {fill && <span className="size-3 rounded-full" style={{ background: fill }} aria-hidden />}
       {label}
@@ -176,7 +180,12 @@ export function ExercisePicker({
             );
           })}
         </ul>
-        {!list.length && !canMake && <p className="px-6 py-10 text-center text-ink-variant">Type a name to create your own.</p>}
+        {!list.length && name && filter !== "all" && (
+          <button type="button" onClick={() => setFilter("all")} className="mx-auto my-8 block h-12 rounded-full border border-outline px-6 font-bold hover:bg-hover">
+            Search all muscles
+          </button>
+        )}
+        {!list.length && !canMake && (!name || filter === "all") && <p className="px-6 py-10 text-center text-ink-variant">Type a name to create your own.</p>}
       </div>
 
       <div className="shrink-0 border-t border-outline-variant px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, TextInput } from 'react-native';
+import { Dimensions, Text, TextInput } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import App from '../App';
@@ -65,12 +65,12 @@ const clear = async () => {
   await supabase.from('weight_logs').delete().eq('day', today);
   await supabase.from('workout_sets').delete().eq('day', today);
 };
-const inGym = async (muscle: string) => {
+const inGym = async (...muscles: string[]) => {
   await clear();
   await open('Fit');
   await press("Log today's weight and training");
   await press(/^Gym\. Gym day/);
-  await press(muscle);
+  for (const m of muscles) await press(m);
   await press('Start with these muscles');
 };
 /** Today's sets as the server has them: "set number: kg×reps". */
@@ -90,7 +90,7 @@ test('Fit: a set that falls short goes on with less weight, and stays one set', 
   await press('Log set 2');
   await tap('Finish 2 reps lighter');
   await press('Log lighter reps');
-  expect(app.root.findAll(n => /sets done: .*5×10 \+ 2.5×2/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
+  expect(app.root.findAll(n => /^Set 2: (.*today )?5×10 \+ 2.5×2/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
   await press('Log set 3');
   expect(says(/^Finish \d/)).toBe(false);
   await press('Next exercise');
@@ -143,6 +143,50 @@ test('Fit: the workout page starts the exercise on its card, and the rest is in 
   expect(await dayRow()).toMatchObject({ gym: false, muscles: [] });
 });
 
+test('Fit: the scale can be scrolled to the weight, and only by a finger', async () => {
+  await inGym('Chest');
+  await press(/^Weigh in\. Not done yet|^Weight .*Change it/);
+  const scale = () => app.root.findAll(n => n.props.accessibilityLabel === 'Scale')[0];
+  const kg = () => parseFloat(scale().props.accessibilityValue.text);
+  await act(async () => { scale().props.onLayout({ nativeEvent: { layout: { width: 200 } } }); });
+  const ruler = () => scale().findAll(n => n.props.snapToInterval && n.props.onScrollBeginDrag)[0].props;
+  const from = kg();
+  const x = ruler().contentOffset.x;
+  const to = { nativeEvent: { contentOffset: { x: x - 3 * ruler().snapToInterval, y: 0 } } };
+  await act(async () => { ruler().onScroll(to); });
+  expect(kg()).toBe(from);
+  await act(async () => { ruler().onScrollBeginDrag(); ruler().onScroll(to); ruler().onMomentumScrollEnd(); });
+  expect(kg()).toBeCloseTo(from - 0.3, 5);
+  await press('0.1 kg more');
+  expect(kg()).toBeCloseTo(from - 0.2, 5);
+});
+
+test('Fit: with several muscles the workout page can show one of them, and nothing is lost', async () => {
+  await inGym('Chest', 'Legs');
+  const cards = () => app.root.findAll(n => typeof n.type === 'string' && /^(Bench press|Back squat)/.test(String(n.props.accessibilityLabel))).map(n => String(n.props.accessibilityLabel).split(',')[0]);
+  expect(new Set(cards())).toEqual(new Set(['Bench press', 'Back squat']));
+  await press('Show Legs only');
+  expect(new Set(cards())).toEqual(new Set(['Back squat']));
+  expect(says('Standing lunge')).toBe(true);
+  await press('Show all muscles');
+  await press(/^Back squat/);
+  await type(/^Weight in/, '60');
+  await press('Log set 1');
+  await press('Next exercise');
+  // The same on a phone, now with something done.
+  const was = Dimensions.get('window');
+  await act(async () => Dimensions.set({ window: { ...was, width: 390, height: 844 } }));
+  await press('Show Chest only');
+  expect([...new Set(cards())]).toEqual(['Bench press']);
+  await press('Show Legs only');
+  expect([...new Set(cards())]).toEqual(['Back squat']);
+  // Cards to swipe go on past the first six.
+  for (const name of ['Standing lunge', 'Goblet squat', 'Calf raise']) expect(says(name)).toBe(true);
+  await press('Show all muscles');
+  expect(new Set(cards())).toEqual(new Set(['Bench press', 'Back squat']));
+  await act(async () => Dimensions.set({ window: was }));
+});
+
 test('Fit: the exercise is still there after the app was closed, and a set can be put right or removed', async () => {
   await inGym('Chest');
   await press(/^Bench press/i);
@@ -155,12 +199,10 @@ test('Fit: the exercise is still there after the app was closed, and a set can b
   await settle();
   await press('Back to your workout');
   await press('Log set 3');
-  await press(/sets? done: /);
-  await press(/^Set 2: 20×12/);
+  await press(/^Set 2: (.*today )?20×12/);
   await type(/^Part 1: reps/, '9');
   await press('Save');
-  await press(/sets? done: /);
-  await press(/^Set 1: 20×12/);
+  await press(/^Set 1: (.*today )?20×12/);
   await press('Remove set');
   await press('Next exercise');
   expect(await stored()).toEqual(['1: 20×9', '2: 20×12']);
@@ -174,7 +216,23 @@ test('Fit: the exercise is still there after the app was closed, and a set can b
 
 test('Fit: push-ups need no weight but can take one, and a long plank is one hold', async () => {
   await inGym('Abs');
+  // The first cards, and found by the words people use.
+  for (const name of ['Plank', 'Cross-body crunch', 'Mountain climber']) expect(says(name)).toBe(true);
   await press('All exercises');
+  for (const [typed, name] of [['cross crunches', 'Cross-body crunch'], ['mountain climbs', 'Mountain climber'], ['overhead rope tricep extension', 'High-pulley overhead rope triceps extension']]) {
+    await type(/^Search exercises/, typed);
+    expect(says(name)).toBe(true);
+  }
+  // A picked muscle is the only one searched.
+  await type(/^Search exercises/, 'rope');
+  await press(/^Triceps$/);
+  expect(says('High-pulley overhead rope triceps extension')).toBe(true);
+  expect(says('Low-pulley overhead rope triceps extension')).toBe(true);
+  expect(says('Rope crunch')).toBe(false);
+  await type(/^Search exercises/, 'front plate raises');
+  expect(says('Front plate raise')).toBe(false);
+  await press('Search all muscles');
+  expect(says('Front plate raise')).toBe(true);
   await type(/^Search exercises/, 'push-up');
   await press(/^Push-up/i);
   await press('Log set 1');
@@ -313,9 +371,8 @@ test('Fit: 0 kg can be logged on a weighted exercise, and an empty weight is ask
   await press(/^Weight in .*less$/);
   expect(input(/^Weight in/).props.value).toBe('0');
   await press('Log set 1');
-  expect(app.root.findAll(n => /1 set done: 0×12/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
-  await press(/sets? done: /);
-  await press(/^Set 1: 0×12/);
+  expect(app.root.findAll(n => /^Set 1: (.*today )?0×12/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
+  await press(/^Set 1: (.*today )?0×12/);
   await type(/^Part 1: reps/, '10');
   await press('Save');
   await press('Next exercise');
@@ -468,7 +525,7 @@ test('Fit: last time shows set by set, each set starts from it, and the drop com
     await press('All exercises');
     await type(/^Search exercises/, 'incline bench press');
     await press(/^Incline bench press/i);
-    const strip = () => String(app.root.findAll(n => /^Set 1: last time/.test(String(n.props.accessibilityLabel)))[0].props.accessibilityLabel);
+    const strip = () => [...new Set(app.root.findAll(n => /^Set \d+: last time/.test(String(n.props.accessibilityLabel))).map(n => String(n.props.accessibilityLabel)))].join('. ');
     expect(strip()).toMatch('Set 1: last time 5×12, now on the dial 5×12, the same. Set 2: last time 7×12, today not yet. Set 3: last time 7×10 + 5×2, today not yet');
     await type(/^Reps/, '14');
     expect(strip()).toMatch('now on the dial 5×14, better');
@@ -499,7 +556,7 @@ test('Fit: three sessions of curls, each compared with the one before it only', 
     await type(/^Search exercises/, 'dumbbell curl');
     await press(/^Dumbbell curl/i);
   };
-  const strip = () => String(app.root.findAll(n => /^Set 1: last time/.test(String(n.props.accessibilityLabel)))[0].props.accessibilityLabel);
+  const strip = () => [...new Set(app.root.findAll(n => /^Set \d+: last time/.test(String(n.props.accessibilityLabel))).map(n => String(n.props.accessibilityLabel)))].join('. ');
   try {
     // Session 1 is there; this is session 2.
     await save(ago(2), 'a100', [[1, 6, 12], [2, 6, 12], [3, 7.5, 12]]);
