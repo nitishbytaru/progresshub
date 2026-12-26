@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
+import { useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { ArrowUp, Check, RotateCcw, X } from "lucide-react";
-import { applyCoachChange, chatCoach, clearCoachChat, discardCoachChange, undoCoachChange } from "@/app/(fit)/fit/coach/actions";
+import { ArrowUp, Check, ChevronRight, Eye, Flag, MessageSquare, RotateCcw, X } from "lucide-react";
+import { applyCoachChange, chatCoach, clearCoachChat, discardCoachChange, reportReply, undoCoachChange } from "@/app/(fit)/fit/coach/actions";
 import { coachText, type ChatTurn, type Proposal } from "@/lib/fit-coach-chat";
 import { WEEKDAYS, musclesText, type CoachDay } from "@/lib/fit-coach-plan";
 import { mealLabel } from "@/lib/fit-foods";
 import { PLATE } from "@/lib/fit-units";
+import { Facts } from "@/components/shell/facts";
 import { fitError, fitToast } from "./fit-toast";
+import { FitButton, FitWindow, Pair } from "./fit-window";
 import { PlateDisc } from "./plate-disc";
 import { PlateLoader } from "./plate-loader";
 import { SectionHead } from "./section-head";
@@ -121,11 +123,13 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
   const [left, setLeft] = useState(aiLeft);
   const [pending, start] = useTransition();
   const [busyIdx, setBusyIdx] = useState<number | null>(null);
-  const scroller = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
-  }, [turns.length, waiting]);
+  /** The reply being reported. */
+  const [flagged, setFlagged] = useState<string | null>(null);
+  /** The whole of today's talk, in a window. */
+  const [all, setAll] = useState(false);
+  // The card holds the last question and its answer; the rest is behind "Earlier today".
+  const lastAsk = waiting ? turns.length : Math.max(0, turns.map((t) => t.role).lastIndexOf("user"));
+  const asked = turns.slice(0, lastAsk).filter((t) => t.role === "user").length;
 
   const starters = [
     ...(hasPlan ? ["Move today to tomorrow"] : ["Plan 4 gym days"]),
@@ -169,6 +173,85 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
       setTurns([]);
     });
 
+  const turn = (t: ChatTurn, i: number) =>
+    t.role === "user" ? (
+      <motion.div
+        key={`${i}-${t.at}`}
+        initial={{ opacity: 0, x: 16 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.25, ease: EASE }}
+        className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
+      >
+        {t.text}
+      </motion.div>
+    ) : (
+      <motion.div
+        key={`${i}-${t.at}`}
+        initial={{ opacity: 0, x: -16 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.3, ease: EASE }}
+        className="flex max-w-[92%] items-end gap-2"
+      >
+        <PlateDisc className="size-8" />
+        <div className="flex min-w-0 flex-col gap-3 rounded-2xl rounded-bl-md border border-outline-variant bg-background px-4 py-3">
+          <div className="flex items-end gap-1">
+              <p className="min-w-0 flex-1 text-sm leading-relaxed">{coachText(t.text)}</p>
+              <button type="button" aria-label="Report this reply" title="Report this reply" onClick={() => setFlagged(t.text)} className="-mr-3 -mb-3 grid size-11 shrink-0 place-items-center rounded-full text-ink-subtle hover:bg-hover hover:text-ink">
+                <Flag className="size-[0.9375rem]" aria-hidden />
+              </button>
+            </div>
+          {t.proposal && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              transition={{ duration: 0.35, ease: EASE }}
+              className={`flex flex-col gap-3 overflow-hidden rounded-xl border p-3 ${t.status === "pending" ? "border-outline" : "border-outline-variant opacity-80"}`}
+            >
+              <ProposalView p={t.proposal} />
+              <div className="flex flex-wrap items-center gap-2">
+                {t.status === "pending" && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => act(i, applyCoachChange, "Plan updated")}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
+                    >
+                      {busyIdx === i ? <PlateLoader size="sm" /> : <Check className="size-4" aria-hidden />} Apply
+                    </button>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => act(i, discardCoachChange)}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-full border border-outline px-4 text-sm font-semibold text-ink-variant transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+                    >
+                      <X className="size-4" aria-hidden /> Discard
+                    </button>
+                  </>
+                )}
+                {t.status === "applied" && (
+                  <>
+                    <span className="inline-flex items-center gap-1 text-xs text-ink">
+                      <Check className="size-3.5" aria-hidden /> applied
+                    </span>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => act(i, undoCoachChange, "Change undone")}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-ink-subtle transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+                    >
+                      {busyIdx === i ? <PlateLoader size="sm" /> : <RotateCcw className="size-3.5" aria-hidden />} Undo
+                    </button>
+                  </>
+                )}
+                {(t.status === "discarded" || t.status === "undone") && <span className="text-xs text-ink-subtle">{t.status}</span>}
+              </div>
+            </motion.div>
+          )}
+        </div>
+      </motion.div>
+    );
+
   return (
     <MotionConfig reducedMotion="user">
       <section aria-label="Talk to Coach" className="card-in flex min-w-0 flex-col gap-6 rounded-2xl border border-outline p-5 sm:p-8" style={{ "--card-i": 2 } as CSSProperties}>
@@ -183,82 +266,18 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
           </span>
         </SectionHead>
 
-        <div ref={scroller} className={`flex max-h-[460px] flex-col gap-4 overflow-y-auto pr-1 ${turns.length || waiting ? "" : "hidden"}`} aria-live="polite">
+        {asked > 0 && (
+          <button type="button" onClick={() => setAll(true)} aria-label={`${asked} earlier ${asked === 1 ? "question" : "questions"} today. Show the whole talk`} className="-my-3 flex min-h-12 items-center justify-between text-[0.9375rem] text-ink-variant hover:text-ink">
+            Earlier today
+            <span className="flex items-center gap-1 font-display text-lg font-bold text-ink">
+              {asked} <ChevronRight className="size-5 text-ink-subtle" aria-hidden />
+            </span>
+          </button>
+        )}
+
+        <div className={`flex flex-col gap-4 ${turns.length || waiting ? "" : "hidden"}`} aria-live="polite">
           <AnimatePresence initial={false}>
-            {turns.map((t, i) =>
-              t.role === "user" ? (
-                <motion.div
-                  key={`${i}-${t.at}`}
-                  initial={{ opacity: 0, x: 16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.25, ease: EASE }}
-                  className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
-                >
-                  {t.text}
-                </motion.div>
-              ) : (
-                <motion.div
-                  key={`${i}-${t.at}`}
-                  initial={{ opacity: 0, x: -16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.3, ease: EASE }}
-                  className="flex max-w-[92%] items-end gap-2"
-                >
-                  <PlateDisc className="size-8" />
-                  <div className="flex min-w-0 flex-col gap-3 rounded-2xl rounded-bl-md border border-outline-variant bg-background px-4 py-3">
-                    <p className="text-sm leading-relaxed">{coachText(t.text)}</p>
-                    {t.proposal && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        transition={{ duration: 0.35, ease: EASE }}
-                        className={`flex flex-col gap-3 overflow-hidden rounded-xl border p-3 ${t.status === "pending" ? "border-outline" : "border-outline-variant opacity-80"}`}
-                      >
-                        <ProposalView p={t.proposal} />
-                        <div className="flex flex-wrap items-center gap-2">
-                          {t.status === "pending" && (
-                            <>
-                              <button
-                                type="button"
-                                disabled={pending}
-                                onClick={() => act(i, applyCoachChange, "Plan updated")}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-                              >
-                                {busyIdx === i ? <PlateLoader size="sm" /> : <Check className="size-4" aria-hidden />} Apply
-                              </button>
-                              <button
-                                type="button"
-                                disabled={pending}
-                                onClick={() => act(i, discardCoachChange)}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-outline px-4 text-sm font-semibold text-ink-variant transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
-                              >
-                                <X className="size-4" aria-hidden /> Discard
-                              </button>
-                            </>
-                          )}
-                          {t.status === "applied" && (
-                            <>
-                              <span className="inline-flex items-center gap-1 text-xs text-ink">
-                                <Check className="size-3.5" aria-hidden /> applied
-                              </span>
-                              <button
-                                type="button"
-                                disabled={pending}
-                                onClick={() => act(i, undoCoachChange, "Change undone")}
-                                className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-ink-subtle transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
-                              >
-                                {busyIdx === i ? <PlateLoader size="sm" /> : <RotateCcw className="size-3.5" aria-hidden />} Undo
-                              </button>
-                            </>
-                          )}
-                          {(t.status === "discarded" || t.status === "undone") && <span className="text-xs text-ink-subtle">{t.status}</span>}
-                        </div>
-                      </motion.div>
-                    )}
-                  </div>
-                </motion.div>
-              ),
-            )}
+            {turns.slice(lastAsk).map((t, i) => turn(t, lastAsk + i))}
           </AnimatePresence>
 
           {waiting && (
@@ -315,7 +334,33 @@ export function CoachChat({ turns: initial, hasPlan, hasPrep, aiLeft }: { turns:
             ))}
           </div>
         )}
+        <p className="text-[0.8125rem] text-ink-variant">AI can be wrong. Not a doctor.</p>
       </section>
+      {all && (
+        <FitWindow title="Today with Coach" onClose={() => setAll(false)} className="max-h-[92dvh] overflow-y-auto [scrollbar-width:none] sm:max-w-lg">
+          {turns.map(turn)}
+        </FitWindow>
+      )}
+      {flagged && (
+        <FitWindow title="Report this reply" onClose={() => setFlagged(null)}>
+          <Facts say="It will be sent to us for review." items={[{ Icon: MessageSquare, label: "This reply" }, { Icon: Eye, label: "We review" }]} />
+          <Pair>
+            <FitButton kind="outline" label="Cancel" onPress={() => setFlagged(null)} />
+            <FitButton
+              label="Report"
+              disabled={pending}
+              onPress={() =>
+                start(async () => {
+                  const r = await reportReply(flagged).catch(() => ({ error: "No connection. Try again in a moment." }));
+                  if (r.error) return void fitError(r.error, "Not reported");
+                  setFlagged(null);
+                  fitToast({ title: "Reported", detail: "We'll review it" });
+                })
+              }
+            />
+          </Pair>
+        </FitWindow>
+      )}
     </MotionConfig>
   );
 }

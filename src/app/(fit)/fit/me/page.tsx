@@ -5,7 +5,7 @@ import { NotReady } from "@/components/fit/setup-notice";
 import { getFitDataCounts, getFoodRange, getProfile, getUnit, getWeights, trainerReady } from "@/lib/fit";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/data";
-import { KCAL_PER_KG, adaptiveTdee, targets } from "@/lib/fit-nutrition";
+import { KCAL_PER_KG, observedBurn, targets } from "@/lib/fit-nutrition";
 import { addDays } from "@/lib/fit-stats";
 import { Balance } from "./balance";
 import { ClearFitData } from "./clear-data";
@@ -58,9 +58,7 @@ async function Profile() {
   const [ready, profile, { today, logs }, unit, { profile: me }] = await Promise.all([trainerReady(), getProfile(), getWeights(), getUnit(), getViewer()]);
   const kg = logs[0]?.kg ?? null;
   // The same burn the coach and the Food page use, so every page shows one target.
-  const perDay = new Map<string, number>();
-  if (ready) (await getFoodRange(addDays(today, -28), today)).forEach((e) => perDay.set(e.day, (perDay.get(e.day) ?? 0) + e.kcal));
-  const burn = adaptiveTdee([...perDay].map(([day, kcal]) => ({ day, kcal })), logs.map((l) => ({ day: l.day, kg: l.kg })))?.tdee;
+  const burn = ready ? observedBurn(await getFoodRange(addDays(today, -28), today), logs, today) : undefined;
   // What the plan really moves in a week: the safe minimum and the lean-gain cap can hold it below the pace picked.
   const adjust = profile && kg !== null ? targets(profile, kg, today, burn).adjust : 0;
   const perWeek = Math.max(0, ((profile?.goal === "lose" ? -1 : 1) * adjust * 7) / KCAL_PER_KG);

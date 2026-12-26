@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Share2 } from "lucide-react";
+import { ChevronDown, Share2 } from "lucide-react";
 import { XShareDialog } from "@/components/progress/share-dialog";
 import { DateField } from "@/components/progress/date-field";
 import { CarIcon } from "@/components/progress/race-icons";
@@ -52,6 +52,25 @@ function Lane({ label, perDay, share, tag, main }: { label: string; perDay: numb
   );
 }
 
+/** The picked day as a page of a tear-off calendar. A press opens the calendar. */
+function DayPage({ day }: { day: string }) {
+  const [month, date] = fmtDateShort(day).split(" ");
+  return (
+    <span className="relative block w-24 shrink-0 pt-1.5 text-center sm:w-28">
+      <span className="flex flex-col overflow-hidden rounded-lg border-2 border-deadline transition-colors group-hover/date:bg-surface-highest">
+        <span className="bg-deadline py-1 font-race text-xl leading-none font-extrabold text-background uppercase">{month}</span>
+        <span className="pt-2 font-race text-6xl leading-[0.9] font-extrabold sm:text-7xl sm:leading-[0.9]">{date}</span>
+        <span className="flex items-center justify-center gap-1 pt-1 pb-2 font-mono text-xs text-muted-foreground">
+          {day.slice(0, 4)} <ChevronDown className="size-3" aria-hidden />
+        </span>
+      </span>
+      {/* The two rings it hangs on. */}
+      <span className="absolute top-0 left-1/4 h-4 w-2 -translate-x-1/2 rounded-full border-2 border-background bg-foreground" aria-hidden />
+      <span className="absolute top-0 left-3/4 h-4 w-2 -translate-x-1/2 rounded-full border-2 border-background bg-foreground" aria-hidden />
+    </span>
+  );
+}
+
 /** Pick any future day: your pace races the pace that day needs. Last on Analytics. */
 export function TargetDateCard({ total, from, today, pace7, savedTarget, share }: Props) {
   const { min, max } = targetRange(from, today);
@@ -99,27 +118,18 @@ export function TargetDateCard({ total, from, today, pace7, savedTarget, share }
           max={max}
           today={today}
           onChange={pick}
-          className="group/date h-auto w-auto gap-4 rounded-lg border-0 p-0 hover:bg-transparent"
+          className="group/date h-auto w-auto gap-5 rounded-lg border-0 p-0 hover:bg-transparent"
         >
-          <span className="font-race text-[4.25rem] leading-[0.8] font-extrabold uppercase sm:text-8xl sm:leading-[0.8]">{fmtDateShort(target)}</span>
-          <span className="flex flex-col items-center gap-1.5">
-            <span className="grid size-11 place-items-center rounded-lg border border-border text-deadline transition-colors group-hover/date:border-foreground group-hover/date:bg-foreground group-hover/date:text-background">
-              <CalendarDays className="size-5" strokeWidth={2.25} aria-hidden />
-            </span>
-            <span className="font-mono text-xs leading-none text-muted-foreground">{target.slice(0, 4)}</span>
+          <DayPage day={target} />
+          <span className="flex flex-col items-start gap-1.5 text-left">
+            <span className="font-mono text-6xl leading-none font-semibold tracking-[-0.04em] sm:text-7xl">{fmt(days)}</span>
+            <span className="text-sm text-muted-foreground">{days === 1 ? "day left" : "days left"}</span>
           </span>
         </DateField>
         {remaining > 0 && (
-          <dl className="flex gap-6 font-mono sm:gap-10 sm:text-right">
-            {[
-              [days === 1 ? "Day left" : "Days left", fmt(days)],
-              ["To go", fmt(remaining)],
-            ].map(([label, value]) => (
-              <div key={label} className="flex flex-col gap-1.5">
-                <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="text-xl leading-none font-semibold sm:text-2xl">{value}</dd>
-              </div>
-            ))}
+          <dl className="flex flex-col gap-1.5 font-mono sm:text-right">
+            <dt className="text-xs text-muted-foreground">To go</dt>
+            <dd className="text-xl leading-none font-semibold sm:text-2xl">{fmt(remaining)}</dd>
           </dl>
         )}
       </div>

@@ -1,13 +1,12 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { ArrowLeft, Check, Plus, Search } from "lucide-react";
+import { ArrowLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { addCustomExercise } from "@/app/(fit)/fit/log/set-actions";
 import { EXERCISES, EXERCISE_INK, customKey, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
-import { mostUsed, setText, type DaySheet } from "@/lib/fit-sheet";
+import { holdText, mostUsed, numText, type DaySheet } from "@/lib/fit-sheet";
 import { MUSCLES, PLATE, muscleLabel, type Muscle, type Unit } from "@/lib/fit-units";
 import { ExercisePic } from "./exercise-pic";
-import { LoadBar } from "./load-bar";
 
 type Filter = Muscle | "all" | "picked";
 /** Letters and digits only, so "pull down", "pull-down" and "pulldown" are the same search. */
@@ -15,16 +14,16 @@ const flat = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 /** "raises" finds "raise", "crunches" finds "crunch". Names are matched by part, so "press" still finds "press". */
 const one = (word: string) => (word.length > 3 ? word.replace(/(ch|sh|ss|x)es$|s$/, "$1") : word);
 
-/** Picks exercises for the day: search everything, or look through a muscle. Several can be added in one visit. */
+/** Every exercise: search it, or look through a muscle. A press opens that one. Your own can be made here. */
 export function ExercisePicker({
   unit,
   muscles,
   custom,
   last,
   uses,
-  added,
-  onAdd,
-  onRemove,
+  start: first,
+  sets,
+  onPick,
   onCreated,
   onDone,
 }: {
@@ -34,18 +33,19 @@ export function ExercisePicker({
   custom: CustomExerciseRow[];
   last: DaySheet["last"];
   uses: DaySheet["uses"];
-  added: Set<string>;
-  onAdd: (ex: Exercise) => void;
-  onRemove: (key: string) => void;
+  /** The one muscle picked on the workout page. */
+  start?: Muscle | null;
+  /** Sets logged today, per exercise. */
+  sets: Map<string, number>;
+  onPick: (ex: Exercise) => void;
   onCreated: (row: CustomExerciseRow) => void;
   onDone: () => void;
 }) {
-  // What was ticked on arrival: adding an exercise must not reshuffle the list under the finger.
   const [picked] = useState(muscles);
-  const [filter, setFilter] = useState<Filter>(picked.length ? "picked" : "all");
+  const [filter, setFilter] = useState<Filter>(first ?? (picked.length ? "picked" : "all"));
   const [q, setQ] = useState("");
   const [making, setMaking] = useState(false);
-  const [muscle, setMuscle] = useState<Muscle>(picked[0] ?? "chest");
+  const [muscle, setMuscle] = useState<Muscle>(first ?? picked[0] ?? "chest");
   const [bw, setBw] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -61,6 +61,8 @@ export function ExercisePicker({
     // The ones you do most, first.
     return hit.sort(mostUsed({ last, uses }));
   }, [all, q, filter, picked, last, uses]);
+  /** How many of the list were done before: they stand on top under their own heading. */
+  const used = q.trim() ? 0 : list.filter((e) => last[e.key]).length;
   const name = q.trim().replace(/\s+/g, " ");
   const canMake = name.length >= 2 && !all.some((e) => flat(e.name) === flat(name));
 
@@ -69,8 +71,7 @@ export function ExercisePicker({
       const r = await addCustomExercise({ name, muscle, bodyweight: bw }).catch(() => ({ error: "No connection. Try again in a moment." }) as Awaited<ReturnType<typeof addCustomExercise>>);
       if (r.error || !r.exercise) return setErr(r.error ?? "Couldn't save that exercise. Try again.");
       onCreated(r.exercise);
-      onAdd({ key: customKey(r.exercise.id), name: r.exercise.name, muscle: r.exercise.muscle, kind: "isolation", bodyweight: r.exercise.bodyweight, color: PLATE[r.exercise.muscle].fill });
-      onDone();
+      onPick({ key: customKey(r.exercise.id), name: r.exercise.name, muscle: r.exercise.muscle, kind: "isolation", bodyweight: r.exercise.bodyweight, color: PLATE[r.exercise.muscle].fill });
     });
 
   const chip = (f: Filter, label: string, fill?: string) => (
@@ -153,28 +154,39 @@ export function ExercisePicker({
             </button>
           </div>
         )}
-        <ul className="divide-y divide-outline-variant">
-          {list.map((e) => {
-            const on = added.has(e.key);
-            const l = last[e.key]?.sets;
+        <ul className="mx-auto w-full max-w-3xl divide-y divide-outline-variant">
+          {list.map((e, i) => {
+            const n = sets.get(e.key) ?? 0;
+            const did = last[e.key]?.sets ?? [];
+            const top = Math.max(0, ...did.map((s) => s.kg));
+            const reps = Math.max(0, ...did.map((s) => s.reps));
+            const head = used && i === 0 ? "Most used" : used && i === used ? "More exercises" : null;
             return (
-              <li key={e.key} className="[contain-intrinsic-height:auto_64px] [content-visibility:auto]">
-                <button type="button" aria-pressed={on} data-pick={e.key} onClick={() => (on ? onRemove(e.key) : onAdd(e))} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-hover sm:px-6">
-                  <ExercisePic ex={e} className="aspect-[3/2] w-14 !rounded-lg" />
-                  <span className="flex min-w-0 flex-1 flex-col">
+              <li key={e.key} className="[contain-intrinsic-height:auto_72px] [content-visibility:auto]">
+                {head && <h3 className={`px-4 pb-1.5 text-sm font-bold text-ink-variant sm:px-6 ${i ? "pt-6" : "pt-4"}`}>{head}</h3>}
+                <button type="button" data-pick={e.key} onClick={() => onPick(e)} className="flex min-h-18 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-hover sm:px-6">
+                  <ExercisePic ex={e} className="aspect-[3/2] w-[4.125rem] !rounded-lg" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="leading-tight font-bold wrap-anywhere">{e.name}</span>
-                    <span className="text-sm text-ink-variant tabular-nums">
-                      {l ? `Last: ${l.map((s) => setText(s, unit, e)).slice(0, 4).join(", ")}` : muscleLabel(e.muscle)}
+                    <span className="flex items-center gap-1.5 text-sm text-ink-variant">
+                      <span className="size-2 rounded-full" style={{ background: PLATE[e.muscle].fill }} aria-hidden /> {muscleLabel(e.muscle)}
                     </span>
                     {e.like && <span className="text-xs text-ink-variant">Like {e.like}</span>}
                   </span>
-                  <span
-                    className={`grid size-9 shrink-0 place-items-center rounded-full border-2 ${on ? "" : "border-outline text-ink-variant"}`}
-                    style={on ? { background: e.color, borderColor: e.color, color: EXERCISE_INK } : undefined}
-                    aria-hidden
-                  >
-                    {on ? <Check className="size-5" strokeWidth={3.25} /> : <Plus className="size-5" />}
-                  </span>
+                  {(top > 0 || reps > 0) && (
+                    <span className="font-display text-xl leading-none font-bold tabular-nums">
+                      <span className="sr-only">Last time </span>
+                      {top ? numText(top, unit) : e.timed ? holdText(reps) : reps} {(top > 0 || !e.timed) && <span className="text-sm text-ink-variant">{top ? unit : "reps"}</span>}
+                    </span>
+                  )}
+                  {n > 0 ? (
+                    <span className="grid h-8 min-w-8 place-items-center rounded-full px-2 font-display text-lg leading-none font-bold" style={{ background: e.color, color: EXERCISE_INK }}>
+                      {n}
+                      <span className="sr-only"> done today</span>
+                    </span>
+                  ) : (
+                    <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden />
+                  )}
                 </button>
               </li>
             );
@@ -188,9 +200,6 @@ export function ExercisePicker({
         {!list.length && !canMake && (!name || filter === "all") && <p className="px-6 py-10 text-center text-ink-variant">Type a name to create your own.</p>}
       </div>
 
-      <div className="shrink-0 border-t border-outline-variant px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
-        <LoadBar label={added.size ? `Fill in ${added.size} exercise${added.size === 1 ? "" : "s"}` : "Back to the day"} quiet={!added.size} onPress={onDone} />
-      </div>
     </>
   );
 }

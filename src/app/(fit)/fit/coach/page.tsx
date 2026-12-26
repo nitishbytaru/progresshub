@@ -7,9 +7,9 @@ import { getCoachChat, getFoodRange, getMealPrep, getProfile, getWeekPlan, getWe
 import { createClient } from "@/lib/supabase/server";
 import { mergeWeek, musclesText } from "@/lib/fit-coach-plan";
 import { MEALS, type CoreMeal } from "@/lib/fit-foods";
-import { adaptiveTdee, sum, targets } from "@/lib/fit-nutrition";
+import { observedBurn, sum, targets } from "@/lib/fit-nutrition";
 import { addDays, weekStart } from "@/lib/fit-stats";
-import { COACH, coachText } from "@/lib/fit-coach-chat";
+import { muscleLabel } from "@/lib/fit-units";
 
 export const metadata: Metadata = { title: "Coach" };
 
@@ -41,10 +41,8 @@ async function Coach() {
 
   // Food: today's targets (same rules as the Food page) and what's been eaten.
   const kg = logs[0]?.kg ?? null;
-  const perDay = new Map<string, number>();
-  food.forEach((e) => perDay.set(e.day, (perDay.get(e.day) ?? 0) + e.kcal));
-  const observed = adaptiveTdee([...perDay].map(([day, kcal]) => ({ day, kcal })), logs.map((l) => ({ day: l.day, kg: l.kg })));
-  const t = profile && kg ? targets(profile, kg, today, observed?.tdee) : null;
+  const burn = observedBurn(food, logs, today);
+  const t = profile && kg ? targets(profile, kg, today, burn) : null;
   const todays = food.filter((e) => e.day === today);
   const eaten = sum(todays);
   const loggedMeals = MEALS.flatMap((m): { meal: CoreMeal; kcal: number }[] => {
@@ -52,35 +50,10 @@ async function Coach() {
     return es.length ? [{ meal: m, kcal: es.reduce((s, e) => s + e.kcal, 0) }] : [];
   });
 
-  // The title is today's session, with one line about what to do next.
-  const swapped = week.days.find((d) => d.swapped);
+  // The title is today's session. Three names or more would shrink it: the week shows the rest.
   const now = week.days.find((d) => d.day === today);
-  const names = now?.muscles.length ? musclesText(now.muscles) : "Gym";
-  const session = Boolean(now && !now.rest && now.muscles.length);
-  let title: [string, string] = ["Rest", "today"];
-  let line = "Recover well. Let's sort your meals.";
-  if (now?.status === "done") {
-    title = [names, "done"];
-    line = "Now fuel it. What's in your kitchen?";
-  } else if (!plan) {
-    title = ["Plan", "your week"];
-    line = "I'll pick what to train, Monday to Saturday.";
-  } else if (session) {
-    title = [names, "today"];
-    line = "Warm up, then go load the bar.";
-  }
-  if (plan && week.needsUpdate) {
-    line = swapped?.planned
-      ? `${swapped.weekday} was ${swapped.rest ? "rest" : swapped.muscles.length ? musclesText(swapped.muscles) : "gym"}, not ${musclesText(swapped.planned.muscles)}. Update and I'll fit the rest around it.`
-      : "You missed a session. Update and I'll fit it in.";
-  }
-
-  // Just changed something in the chat: the line says that instead.
-  const lastApplied = [...chat].reverse().find((t) => t.role === COACH && t.status === "applied");
-  const appliedAt = lastApplied?.role === COACH && lastApplied.appliedAt ? Date.parse(lastApplied.appliedAt) : 0;
-  if (lastApplied?.role === COACH && appliedAt && (!plan || appliedAt >= Date.parse(plan.generated_at))) {
-    line = coachText(lastApplied.text);
-  }
+  const names = !now?.muscles.length ? "Gym" : now.muscles.length > 2 ? `${muscleLabel(now.muscles[0])} + ${now.muscles.length - 1}` : musclesText(now.muscles);
+  const title: [string, string] = now?.status === "done" ? [names, "done"] : !plan ? ["Plan", "your week"] : now && !now.rest && now.muscles.length ? [names, "today"] : ["Rest", "today"];
 
   return (
     <div className="flex flex-col gap-6 pt-6 pb-10 sm:gap-10 sm:pt-10">
@@ -89,9 +62,6 @@ async function Coach() {
           <h1 className="font-display text-[clamp(2.5rem,12vw,3rem)] leading-[0.9] font-bold uppercase sm:text-7xl">
             {title[0]} <span className="text-ink-subtle">{title[1]}</span>
           </h1>
-          <p className="line-clamp-3 max-w-[46ch] text-sm font-semibold text-ink-variant sm:text-base" aria-live="polite">
-            {line}
-          </p>
         </div>
       <CoachWeek
         days={week.days}

@@ -58,7 +58,8 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
         place={at >= 0 ? { position: at + 1, of: board.length } : null}
         total={total}
         pct={pct}
-        logs={p.rows.length}
+        logged={p.rows.map((r) => r.date)}
+        today={p.today}
         streak={p.streak}
       />
 

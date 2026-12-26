@@ -5,26 +5,21 @@ import { FoodDiary } from "@/components/fit/food-diary";
 import { NotReady } from "@/components/fit/setup-notice";
 import { MAX_BACKFILL_DAYS, getCustomFoods, getFoodRange, getProfile, getWeights, trainerReady, validateDay } from "@/lib/fit";
 import { FOOD_BY_KEY, type Food, type Meal } from "@/lib/fit-foods";
-import { adaptiveTdee, targets } from "@/lib/fit-nutrition";
+import { observedBurn, targets } from "@/lib/fit-nutrition";
 import { addDays, weekStart } from "@/lib/fit-stats";
 
 export const metadata: Metadata = { title: "Food" };
 
 export default function FoodPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
-    <>
-      <h1 className="pt-6 pb-6 font-display text-5xl leading-[0.9] font-bold uppercase sm:pt-10 sm:text-6xl">
-        Fuel <span className="text-ink-subtle">the work</span>
-      </h1>
-      <Suspense fallback={<div className="h-[520px] animate-pulse rounded-2xl border border-outline-variant" aria-hidden />}>
+    <Suspense fallback={<div className="mt-8 h-[520px] animate-pulse rounded-2xl border border-outline-variant" aria-hidden />}>
         <Diary searchParams={searchParams} />
       </Suspense>
-    </>
   );
 }
 
 async function Diary({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [ready, profile, { today, logs }, query] = await Promise.all([trainerReady(), getProfile(), getWeights(60), searchParams]);
+  const [ready, profile, { today, logs }, query] = await Promise.all([trainerReady(), getProfile(), getWeights(61), searchParams]);
   if (!ready) return <NotReady feature="food" />;
   const asked = typeof query.day === "string" ? query.day : today;
   const day = validateDay(asked, today) ? today : asked;
@@ -36,13 +31,7 @@ async function Diary({ searchParams }: { searchParams: Promise<Record<string, st
 
   // Targets: formula until there's enough intake + weight data for the adaptive (observed) burn.
   const kg = logs[0]?.kg ?? null;
-  const byDay = new Map<string, number>();
-  history.forEach((e) => byDay.set(e.day, (byDay.get(e.day) ?? 0) + e.kcal));
-  const observed = adaptiveTdee(
-    [...byDay].map(([d, kcal]) => ({ day: d, kcal })),
-    logs.map((l) => ({ day: l.day, kg: l.kg })),
-  );
-  const t = profile && kg ? targets(profile, kg, today, observed?.tdee) : null;
+  const t = profile && kg ? targets(profile, kg, today, observedBurn(history, logs, today)) : null;
 
   // Recent built-in foods (most used in 4 weeks) for one-tap adding.
   const counts = new Map<string, number>();

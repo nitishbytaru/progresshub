@@ -23,7 +23,7 @@ const CIRC = 2 * Math.PI * R;
 /**
  * Week picker: Mon–Sun as calorie rings (each fills toward the target, dashed when over), the picked
  * day as a chalk disc that glides between days, today dotted. Arrows or a swipe change week; the date
- * button opens a calendar for any older day.
+ * is the page's title and opens a calendar for any older day.
  */
 export function DayStrip({
   week,
@@ -57,32 +57,14 @@ export function DayStrip({
   const max = target ?? Math.max(1, ...week.map((w) => w.kcal));
 
   return (
-    <nav aria-label="Pick a day" className="card-in flex flex-col gap-3 rounded-2xl border border-outline p-4">
+    <nav aria-label="Pick a day" className="card-in flex flex-col gap-3 pt-4 sm:pt-8">
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => go(prevWeek, -1)}
-          disabled={!prevWeek}
-          aria-label="Previous week"
-          className="grid size-10 shrink-0 place-items-center rounded-full text-ink-variant hover:bg-hover hover:text-ink disabled:opacity-30"
-        >
-          <ChevronLeft className="size-5" aria-hidden />
-        </button>
-
         <Popover open={calOpen} onOpenChange={setCalOpen}>
-          <PopoverTrigger className="mx-auto inline-flex h-10 min-w-0 items-center gap-2 rounded-full px-3 hover:bg-hover">
-            <CalendarDays className="size-4 shrink-0 text-ink-subtle" aria-hidden />
-            <span className="truncate font-display text-xl font-bold uppercase">
-              {day === today ? (
-                <>
-                  Today <span className="text-ink-subtle">· {label(day)}</span>
-                </>
-              ) : (
-                label(day)
-              )}
-            </span>
+          <PopoverTrigger aria-label={`${day === today ? "Today" : label(day)}. Pick another day`} className="mr-auto inline-flex min-h-12 min-w-0 items-center gap-3 rounded-xl text-left">
+            <h1 className="truncate font-display text-[2.75rem] leading-none font-bold uppercase sm:text-6xl">{day === today ? "Today" : label(day)}</h1>
+            <CalendarDays className="size-5 shrink-0 text-ink-subtle" aria-hidden />
           </PopoverTrigger>
-          <PopoverContent align="center" className="w-auto p-1">
+          <PopoverContent align="start" className="w-auto p-1">
             <Calendar
               mode="single"
               required
@@ -108,16 +90,25 @@ export function DayStrip({
         </Popover>
 
         {day !== today ? (
-          <Link href="/food" scroll={false} onClick={() => setDir(1)} className="h-8 shrink-0 rounded-full border border-outline px-3 text-xs leading-8 font-bold text-ink-variant hover:bg-hover hover:text-ink">
+          <Link href="/food" scroll={false} onClick={() => setDir(1)} className="shrink-0 px-2 text-sm leading-[3rem] font-bold hover:underline">
             Today
           </Link>
         ) : null}
         <button
           type="button"
+          onClick={() => go(prevWeek, -1)}
+          disabled={!prevWeek}
+          aria-label="Previous week"
+          className="grid size-12 shrink-0 place-items-center rounded-full text-ink-variant hover:bg-hover hover:text-ink disabled:opacity-30"
+        >
+          <ChevronLeft className="size-5" aria-hidden />
+        </button>
+        <button
+          type="button"
           onClick={() => go(nextWeek, 1)}
           disabled={!nextWeek}
           aria-label="Next week"
-          className="grid size-10 shrink-0 place-items-center rounded-full text-ink-variant hover:bg-hover hover:text-ink disabled:opacity-30"
+          className="grid size-12 shrink-0 place-items-center rounded-full text-ink-variant hover:bg-hover hover:text-ink disabled:opacity-30"
         >
           <ChevronRight className="size-5" aria-hidden />
         </button>

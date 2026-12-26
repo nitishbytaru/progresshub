@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Barlow_Condensed } from "next/font/google";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
-import { getProfile, getUnit, getUserId, getWeights } from "@/lib/fit";
+import { getProfile, getUnit, getUserId, getWeekPlan, getWeights } from "@/lib/fit";
+import { weekStart } from "@/lib/fit-stats";
 import type { FlowGoal } from "@/lib/fit-verdict";
 import { SiteAnalytics } from "@/components/site-analytics";
 import { TimezoneCookie } from "@/components/shell/timezone-cookie";
@@ -42,7 +43,10 @@ async function LogGate() {
   // Goal for the weigh-in verdict: the profile's, else what the flow remembered in its cookie.
   const remembered = jar.get("fit_goal")?.value;
   const goal = profile?.goal ?? (isGoal(remembered) ? remembered : null);
-  return <LogLauncher data={{ uid: uid ?? "", today, logs, gymBefore, unit, goal }} />;
+  // Coach's plan only marks the muscles: without it logging still opens.
+  const week = await getWeekPlan(weekStart(today)).catch(() => null);
+  const plan = week?.days.find((d) => d.day === today)?.muscles ?? [];
+  return <LogLauncher data={{ uid: uid ?? "", today, logs, gymBefore, unit, goal, plan }} />;
 }
 
 /** Root layout for fit.progresshub.space: its own document and theme (Bumper Plates), nothing from Race Day. */

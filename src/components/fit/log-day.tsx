@@ -1,857 +1,1004 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { ArrowLeft, Check, CloudOff, CornerDownRight, MessageSquareText, Plus, Repeat2, Save, Smartphone, TrendingDown, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { motion } from "motion/react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, CloudOff, Ellipsis, Keyboard, MessageSquareText, Moon, Plus, Repeat2, Search, Smartphone, Timer } from "lucide-react";
 import { saveDay } from "@/app/(fit)/fit/log/sheet-actions";
-import { EXERCISES, EXERCISE_INK, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
-import { headsUp, muscleAlert, weightVerdict, type FlowGoal } from "@/lib/fit-verdict";
-import { buildBlocks, bySet, inUnit, lighter, newRow, nextFrom, numText, planRows, readDraft, repeatable, rowGap, rowKg, scoreOf, setRows, withoutRow, writeDraft, type Block, type DaySheet, type DoneSet, type Row, type Session } from "@/lib/fit-sheet";
+import { EVERYDAY, EXERCISES, isCustomKey, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
+import { buildBlocks, bySet, holdText, inUnit, lighter, mostUsed, newRow, nextFrom, numText, readDraft, repeatable, rowGap, rowKg, scoreOf, setRows as dbRows, setText, stepOf, trainedMuscles, withoutRow, writeDraft, type Block, type DaySheet, type DoneSet, type Entry, type Row, type Session, type WebDraft } from "@/lib/fit-sheet";
 import { addDays, weekStart, type FitLog } from "@/lib/fit-stats";
-import { MUSCLES, PLATE, UNIT_COOKIE, fmtWeight, fromKg, muscleLabel, parseWeight, unitRange, type Muscle, type Unit } from "@/lib/fit-units";
-import { Barbell } from "./barbell";
+import { UNIT_COOKIE, fmtWeight, fromKg, muscleLabel, parseWeight, type Muscle, type Unit } from "@/lib/fit-units";
+import { headsUp, muscleAlert } from "@/lib/fit-verdict";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { useStored } from "@/lib/use-stored";
+import { BodyMap } from "./body-map";
 import { ExercisePic } from "./exercise-pic";
 import { ExercisePicker } from "./exercise-picker";
-import type { FlowData } from "./log-flow";
+import { FitButton, FitWindow, Pair, WindowRow } from "./fit-window";
 import { GymStep } from "./gym-step";
 import { LastTime } from "./last-time";
 import { LoadBar, type Plate } from "./load-bar";
-import { ChalkBurst, ScaleStep, StepBar, StepSlide } from "./log-steps";
+import { MuscleTabs, NextExercises } from "./log-exercises";
+import type { FlowData } from "./log-flow";
+import { AIMS, AimWindow, HOLD_CUTS, HoldTimer, SetWindow, Stepper, gapText, mostOf, type Aim, type HoldBar, type HoldHandle } from "./log-set";
+import { WeighWindow, WeightBadge } from "./log-weigh";
+import { PlateDisc } from "./plate-disc";
+import { RepDial, RepPlate } from "./rep-plate";
 import { SayWorkout } from "./say-workout";
-import { SessionBar } from "./session-bar";
-import { Tally } from "./tally";
-import { goalDir } from "./tri";
+import { Tally, type Stroke } from "./tally";
+import { WeekBarbell, type BarbellDay } from "./week-barbell";
 
 const dDay = new Intl.DateTimeFormat("en", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const dayName = (d: string) => dDay.format(new Date(`${d}T00:00:00Z`));
-const setsIn = (s: Session) => s.exercises.reduce((n, e) => n + bySet(e.sets).length, 0);
 const names = (ms: Muscle[]) => ms.map(muscleLabel).join(" + ");
+const count = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const keepUnit = (u: Unit) => {
   document.cookie = `${UNIT_COOKIE}=${u}; path=/; max-age=31536000; samesite=lax`;
 };
-const keepGoal = (g: FlowGoal) => {
-  document.cookie = `fit_goal=${g}; path=/; max-age=31536000; samesite=lax`;
-};
-const STEPS = ["Gym", "Weight", "Muscles", "Sets"];
-const [GYM, WEIGHT, PLATES, SETS] = [0, 1, 2, 3];
-const prOf = (r: Row, unit: Unit, best = 0, timed = false) => best > 0 && r.done && scoreOf(rowKg(r, unit), Number(r.reps), timed) > best;
-const idsOf = (r: Row) => r.ids ?? [r.id];
-const asSet = (rows: Row[], unit: Unit): DoneSet[] => rows.map((r) => ({ reps: Number(r.reps), kg: rowKg(r, unit) }));
+const COMMON = new Set(EVERYDAY);
+/** Cards to swipe on a phone: room for all the everyday ones of a muscle. */
+const CARDS = 16;
+/** Left longer than this, a workout opens on its list, not in the middle of an exercise. */
+const LIVE_MS = 3 * 3_600_000;
+const with_ = (now: Muscle[], add: Muscle[]) => [...now, ...add.filter((m) => !now.includes(m))];
 
-/**
- * The sets still to do, after one was changed: each starts from the same set last time, or from the weight in use now once
- * that differs (`nextFrom`). Sets already ticked, typed in or saved keep what they say.
- */
-function carryOn(rows: Row[], last: DoneSet[] | undefined, unit: Unit, saved: ReadonlySet<string>, bodyweight?: boolean, timed?: boolean): Row[] {
-  const before = bySet(last ?? []);
-  const today: DoneSet[][] = [];
-  return bySet(rows).flatMap((set, i) => {
-    const [first, ...drops] = set;
-    let out = set;
-    if (i && today.length === i && first.kg !== undefined && !set.some((r) => r.done || saved.has(r.id))) {
-      const from = nextFrom(today, before);
-      if (from && from.kg !== first.kg) out = [{ ...first, kg: from.kg, weight: from.kg || !bodyweight ? numText(from.kg, unit) : "" }, ...drops];
-    }
-    if (!rowGap(out[0], unit, bodyweight, timed)) today.push(asSet(out, unit));
-    return out;
-  });
+/** The day as it stands on this screen. */
+type Day = {
+  unit: Unit;
+  gym: boolean | null;
+  /** Weighed here. Null when it wasn't. */
+  kg: number | null;
+  muscles: Muscle[];
+  /** Muscles that stay on the day without a set of their own. */
+  kept: Muscle[];
+  /** Null until something here changed: then the saved sets count. */
+  blocks: Block[] | null;
+  removed: string[];
+  /** Exercises still to do, from a workout that is repeated. */
+  queue: string[];
+  cur: string | null;
+  /** Numbers set but not logged yet, per exercise. */
+  entries: Record<string, Entry>;
+  /** The last set fell this many reps short: it can be finished lighter. */
+  short: { key: string; left: number } | null;
+};
+
+function startFrom(d: WebDraft | null, saved: FitLog | null, unit: Unit, now: number): Day {
+  const kept = saved?.gym ? saved.muscles : [];
+  const fresh: Day = { unit, gym: saved?.gym ?? null, kg: null, muscles: kept, kept, blocks: null, removed: [], queue: [], cur: null, entries: {}, short: null };
+  if (!d) return fresh;
+  const all = d.blocks && inUnit(d.blocks, d.unit, unit);
+  // A draft from before the one-exercise-at-a-time page has rows that were never ticked: those exercises are still to do.
+  const blocks = all?.map((b) => ({ ...b, rows: b.rows.filter((r) => r.done) })).filter((b) => b.rows.length) ?? null;
+  const parsed = d.weightTouched ? parseWeight(d.weight, d.unit) : null;
+  return {
+    ...fresh,
+    gym: d.gym,
+    kg: parsed && "kg" in parsed ? parsed.kg : null,
+    muscles: d.muscles,
+    kept: d.kept ?? kept,
+    blocks,
+    removed: d.removed,
+    queue: d.queue ?? all?.map((b) => b.key).filter((k) => !blocks?.some((b) => b.key === k)) ?? [],
+    cur: now - d.at < LIVE_MS ? (d.cur ?? null) : null,
+    entries: d.unit === unit ? (d.entries ?? {}) : {},
+  };
 }
 
+type Win =
+  | { kind: "weight"; then?: (kg: number) => void }
+  | { kind: "aim"; aim: Aim }
+  | { kind: "set"; no: number; rows: Row[] }
+  | { kind: "about" | "unlogged" | "rest" | "more" }
+  | { kind: "empty"; muscles: Muscle[] };
+
 /**
- * One day in four steps: gym or rest, the scale, muscles, then each exercise
- * as a small table (last time, weight, reps, tick). Any step can be tapped at any time. Rows arrive filled in from last time; typing in one ticks it. Only ticked sets are saved, all by
- * one button, and anything unsaved stays on this device as a draft.
+ * One day, filled in while you train, as on the app (`mobile/src/screens/fit-log.tsx`). Gym or rest; rest is saved and closes
+ * at once. Then the muscles, and from there one exercise at a time: it stays on the screen, each set is logged as it is done,
+ * and the list comes back for the next one. Weight is a badge that can be pressed at any point. Everything is in this browser at
+ * once, and on the server after each exercise.
  */
-export function LogDay({
-  day,
-  data,
-  saved,
-  sheet,
-  failed,
-  onRetry,
-  onEdit,
-  onClose,
-}: {
+export function LogDay({ day, data, saved, sheet, failed, picker, onRetry, onEdit, onClose }: {
   day: string;
   data: FlowData;
   saved: FitLog | null;
   /** Null while it loads. */
   sheet: DaySheet | null;
   failed: boolean;
+  /** The day's name, which opens the calendar. */
+  picker: ReactNode;
   onRetry: () => void;
   onEdit: () => void;
   onClose: () => void;
 }) {
-  const { logs, uid } = data;
+  const { logs, uid, today, goal } = data;
   const [draft] = useState(() => readDraft(uid, day));
+  /** As it was when this opened: what is saved along the way comes back through `saved`. */
+  const [before] = useState(saved);
   const prev = useMemo(() => logs.filter((l) => l.day < day).sort((a, b) => b.day.localeCompare(a.day))[0] ?? null, [logs, day]);
-  const startKg = saved?.kg ?? prev?.kg ?? null;
+  const after = useMemo(() => logs.filter((l) => l.day > day).sort((a, b) => a.day.localeCompare(b.day))[0] ?? null, [logs, day]);
+  const carry = before?.kg ?? prev?.kg ?? after?.kg ?? null;
 
-  const [unit, setUnit] = useState<Unit>(data.unit);
-  const [weight, setWeight] = useState(() => (draft?.weightTouched && draft.unit === data.unit ? draft.weight : fmtWeight(startKg ?? 70, data.unit)));
-  const [weightTouched, setWeightTouched] = useState(Boolean(draft?.weightTouched && draft.unit === data.unit));
-  const [gym, setGym] = useState<boolean | null>(draft ? draft.gym : (saved?.gym ?? null));
-  const [muscles, setMuscles] = useState<Muscle[]>(draft?.muscles ?? saved?.muscles ?? []);
-  const [edited, setEdited] = useState<Block[] | null>(null);
-  const [removed, setRemoved] = useState<string[]>(draft?.removed ?? []);
-  const [dirty, setDirty] = useState(Boolean(draft));
-  const [mine, setMine] = useState<CustomExerciseRow[]>([]);
-  const [picking, setPicking] = useState(false);
+  const [w, setW] = useState(() => startFrom(draft, saved, data.unit, Date.now()));
+  const latest = useRef(w);
+  const { unit, muscles } = w;
+  const [page, setPage] = useState<"ask" | "muscles" | "session">(() => (!w.gym ? "ask" : draft && !w.muscles.length && !w.blocks?.length ? "muscles" : "session"));
+  const [win, setWin] = useState<Win | null>(null);
+  const [all, setAll] = useState(false);
   const [saying, setSaying] = useState(false);
+  /** Worth knowing about the muscle just picked: trained yesterday, or often this week. */
+  const [heads, setHeads] = useState("");
+  /** Only this muscle's exercises on the workout page. A way to look, so it is never saved. */
+  const [only0, setOnly] = useState<Muscle | null>(null);
+  /** Which exercise the big card shows. */
+  const [shown, setShown] = useState(0);
   const [note, setNote] = useState<string | null>(null);
-  const [alert, setAlert] = useState<{ text: string; tint: string } | null>(null);
-  const [undo, setUndo] = useState<{ text: string; blocks: Block[]; removed: string[] } | null>(null);
-  const [done, setDone] = useState<{ sets: number; prs: number; kg: number; gym: boolean; muscles: Muscle[] } | null>(null);
-  const [pending, start] = useTransition();
-  const body = useRef<HTMLDivElement>(null);
-  // A saved gym day opens on its sets: the rest is answered already.
-  const [step, setStep] = useState(saved?.gym && !draft ? SETS : GYM);
-  const [dir, setDir] = useState(1);
-  const [revealed, setRevealed] = useState(false);
-  // Outlives the reveal: the weight stays "done" until it is changed.
-  const [weighed, setWeighed] = useState(Boolean(draft ? draft.weighed : saved));
-  const [goal, setGoal] = useState(data.goal);
-  const moveOn = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => void (moveOn.current && clearTimeout(moveOn.current)), []);
+  const [offline, setOffline] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [holding, setHolding] = useState<HoldBar | null>(null);
+  const [byHand, setByHand] = useState(day !== today);
+  /** The bodyweight exercise whose weight field is open: emptying it to type another number must not close it. */
+  const [adding, setAdding] = useState<string | null>(null);
+  const [undo, setUndo] = useState<{ text: string; was: Day } | null>(null);
+  const [mine, setMine] = useState<CustomExerciseRow[]>([]);
+  const [done, setDone] = useState<Done | null>(null);
+  const [repsAim, keepReps] = useStored(AIMS.reps.key);
+  const [holdAim, keepHold] = useStored(AIMS.hold.key);
+  const aimOf = (v: string | null, a: Aim) => (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= AIMS[a].max ? Number(v) : AIMS[a].start);
+  const aims: Record<Aim, number> = { reps: aimOf(repsAim, "reps"), hold: aimOf(holdAim, "hold") };
+  const hold = useRef<HoldHandle | null>(null);
+  const loggedAt = useRef(0);
+  const weightField = useRef<HTMLInputElement>(null);
+  const repsField = useRef<HTMLInputElement>(null);
 
-  // Saved sets under the draft, until something here changes them.
-  const base = useMemo(() => (sheet ? inUnit(buildBlocks(sheet, draft, draft?.unit ?? data.unit), draft?.unit ?? data.unit, unit) : []), [sheet, draft, data.unit, unit]);
-  const blocks = edited ?? base;
-  const byKey = useMemo(() => new Map([...EXERCISES, ...toExercises([...(sheet?.custom ?? []), ...mine])].map((e) => [e.key, e])), [sheet, mine]);
-  const ticked = blocks.flatMap((b) => b.rows.filter((r) => r.done).map((r) => ({ key: b.key, r })));
-  const planned = blocks.reduce((n, b) => n + b.rows.length, 0);
-  const onBar = ticked.map(({ key, r }) => ({
-    id: r.id,
-    day,
-    exercise_key: key,
-    muscle: byKey.get(key)?.muscle ?? ("chest" as Muscle),
-    set_no: 1,
-    reps: Number(r.reps),
-    weight_kg: rowKg(r, unit),
-  }));
+  const custom = useMemo(() => [...(sheet?.custom ?? []), ...mine], [sheet, mine]);
+  const exercises = useMemo(() => [...EXERCISES, ...toExercises(custom)], [custom]);
+  const byKey = useMemo(() => new Map(exercises.map((e) => [e.key, e])), [exercises]);
+  const full = (x: Day) => (sheet ? buildBlocks(sheet, { blocks: x.blocks, removed: x.removed, sent: draft?.sent }, x.unit) : (x.blocks ?? [])).filter((b) => b.rows.length);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `full` reads only the sheet and the draft, which never changes.
+  const blocks = useMemo(() => full(w), [w, sheet]);
+  // A saved gym day whose sets didn't load must not get new ones next to them: they would be numbered from 1 again.
+  const known = Boolean(sheet) || !before?.gym || Boolean(w.blocks?.length);
 
+  // ---- One change at a time, in this browser before anything else
+  /** Set rows the server has for this day, as far as this page knows. */
+  const stored = useRef<Set<string> | null>(null);
+  const rev = useRef(0);
+  const sentRev = useRef(0);
+  const keep = (x: Day) =>
+    writeDraft(uid, day, {
+      weight: x.kg === null ? "" : fmtWeight(x.kg, x.unit),
+      weightTouched: x.kg !== null,
+      weighed: x.kg !== null,
+      unit: x.unit,
+      gym: x.gym,
+      muscles: x.muscles,
+      kept: x.kept,
+      blocks: x.blocks,
+      removed: x.removed,
+      queue: x.queue,
+      cur: x.cur,
+      entries: x.entries,
+      sent: [...(stored.current ?? sheet?.sets.map((s) => s.id) ?? draft?.sent ?? [])],
+    });
+  const update = (fn: (x: Day & { blocks: Block[] }) => Partial<Day>) => {
+    const now = { ...latest.current, blocks: full(latest.current) };
+    const next: Day = { ...now, ...fn(now) };
+    latest.current = next;
+    rev.current++;
+    setW(next);
+    setNote(null);
+    keep(next);
+    return next;
+  };
+
+  const rowIds = (key: string, r: Row) => dbRows({ id: r.id, ids: r.ids, reps: Number(r.reps) }, Boolean(byKey.get(key)?.timed)).map((x) => x.id);
+  const muscleOf = (key: string) => byKey.get(key)?.muscle;
+  const trained = (x: Day) => trainedMuscles(full(x).flatMap((b) => muscleOf(b.key) ?? []), x.muscles, x.kept);
+  const sending = useRef<Promise<unknown>>(Promise.resolve());
+  const hasRow = useRef(Boolean(saved));
+  /** Sends the day as it stands. One at a time, so a slow save never lands on top of a newer one. Returns what went wrong. */
+  const send = (x: Day): Promise<string | null> => {
+    const at = rev.current;
+    const run = async () => {
+      const sets = full(x).flatMap((b) => b.rows.map((r) => ({ id: r.id, ids: r.ids, drop: r.drop, exercise: b.key, reps: Number(r.reps), kg: rowKg(r, x.unit) })));
+      const ids = new Set(full(x).flatMap((b) => b.rows.flatMap((r) => rowIds(b.key, r))));
+      const removed = [...new Set(x.removed)].filter((id) => !ids.has(id));
+      const had = stored.current ?? new Set(sheet?.sets.map((s) => s.id));
+      const r = await saveDay({ day, kg: x.kg ?? (hasRow.current ? null : carry), gym: x.gym === true, muscles: x.gym ? trained(x).list : [], sets, removed, had: [...had] }).catch(() => ({ error: "No connection. What you did is kept here: try again in a moment." }));
+      if ("error" in r && r.error) return r.error;
+      hasRow.current = true;
+      stored.current = new Set([...had, ...ids].filter((id) => !removed.includes(id)));
+      sentRev.current = Math.max(sentRev.current, at);
+      return null;
+    };
+    const job = sending.current.then(run, run);
+    sending.current = job;
+    return job;
+  };
+  /** After an exercise: what is done goes to the server. Quietly, unless it can't. */
+  const sync = async (x = latest.current) => {
+    if (x.kg === null && !hasRow.current && carry === null) return;
+    const wrong = await send(x);
+    setOffline(Boolean(wrong));
+    if (!wrong && !doneRef.current) keep(latest.current);
+  };
+  const doneRef = useRef(false);
+  const leaveSync = useRef<() => void>(() => {});
   useEffect(() => {
-    if (dirty && !done) writeDraft(uid, day, { weight, weighed, weightTouched, unit, gym, muscles, blocks: sheet ? blocks : draft?.blocks ? inUnit(draft.blocks, draft.unit, unit) : null, removed, sent: sheet ? sheet.sets.map((s) => s.id) : draft?.sent });
-  }, [dirty, done, uid, day, weight, weighed, weightTouched, unit, gym, muscles, blocks, removed, sheet, draft]);
+    leaveSync.current = () => {
+      if (!doneRef.current && rev.current > sentRev.current && full(latest.current).length) void sync();
+    };
+  });
+  useEffect(() => () => leaveSync.current(), []);
   useEffect(() => {
     if (!undo) return;
     const t = setTimeout(() => setUndo(null), 7000);
     return () => clearTimeout(t);
   }, [undo]);
 
-  const touch = () => {
-    setDirty(true);
-    setNote(null);
+  // ---- What the sets say
+  const ex = page === "session" && w.cur ? byKey.get(w.cur) : undefined;
+  const last = ex && sheet?.last[ex.key];
+  const rowsOf = (key: string) => blocks.find((b) => b.key === key)?.rows ?? [];
+  const setsOf = (key: string) => bySet(rowsOf(key)).length;
+  const total = blocks.reduce((n, b) => n + bySet(b.rows).length, 0);
+  /** Better than ever before, and than the sets before it today: doing it again isn't another record. */
+  const isPr = (key: string, r: Row) => {
+    const score = (x: Row) => scoreOf(rowKg(x, unit), Number(x.reps), byKey.get(key)?.timed);
+    const rows = rowsOf(key);
+    const best = sheet?.bests[key] ?? 0;
+    return best > 0 && score(r) > best && rows.slice(0, rows.findIndex((x) => x.id === r.id)).every((x) => score(x) < score(r));
   };
-  const change = (fn: (bs: Block[]) => Block[]) => {
-    touch();
-    setEdited((cur) => fn(cur ?? base));
+  /** An exercise's sets today, as chalk marks. */
+  const strokesOf = (key: string): Stroke[] => {
+    const aim = byKey.get(key)?.timed ? aims.hold : aims.reps;
+    return bySet(rowsOf(key)).map((rows) => ({ full: rows.reduce((n, r) => n + Number(r.reps), 0) / Math.max(1, aim), pr: rows.some((r) => isPr(key, r)) }));
   };
-  const stored = useMemo(() => new Set(sheet?.sets.map((s) => s.id)), [sheet]);
-  const setRow = (key: string, id: string, fn: (r: Row) => Row) =>
-    change((bs) => bs.map((b) => (b.key === key ? { ...b, rows: b.rows.map((r) => (r.id === id ? fn(r) : r)) } : b)));
-  /** Keeps saved sets that come off the day, so saving can delete them. */
-  const takeOff = (text: string, rows: Row[], next: (bs: Block[]) => Block[]) => {
-    setUndo({ text, blocks, removed });
-    setRemoved((x) => [...x, ...rows.flatMap(idsOf).filter((id) => stored.has(id))]);
-    change(next);
-  };
+  const piecesOf = (rows: (Row | Entry)[]): DoneSet[] => rows.map((r) => ({ kg: rowKg(r, unit), reps: Number(r.reps) || 0, ...(r.drop && { drop: true }) }));
 
   // ---- Weight
-  const parsed = parseWeight(weight, unit);
-  const kg = "kg" in parsed ? parsed.kg : null;
-  const delta = kg !== null && prev ? Math.round((kg - prev.kg) * 10) / 10 : null;
-  const verdict = weightVerdict(delta, goal ?? "maintain");
-  const typeWeight = (t: string) => {
-    touch();
-    setRevealed(false);
-    setWeighed(false);
-    setWeightTouched(true);
-    setWeight(t);
-  };
-  const turnDial = (v: number) => {
-    typeWeight(v.toFixed(1));
-  };
-  const weighIn = () => {
-    if (kg === null) {
-      setNote("error" in parsed ? parsed.error : null);
-      return focusField("body", "weight");
-    }
-    setNote(null);
-    touch();
-    setRevealed(true);
-    setWeighed(true);
-    if (verdict === "toward") navigator.vibrate?.(12);
-  };
+  const weighedKg = w.kg ?? before?.kg ?? null;
   const switchUnit = (u: Unit) => {
     if (u === unit) return;
-    if (kg !== null) setWeight(fmtWeight(weightTouched ? kg : (startKg ?? kg), u));
-    // Until the sheet is here there is nothing to convert, and an empty list would hide the draft's sets.
-    if (sheet) setEdited(inUnit(blocks, unit, u));
-    setUnit(u);
+    update((x) => ({ unit: u, blocks: inUnit(x.blocks, unit, u), entries: {} }));
     keepUnit(u);
   };
+  const weigh = (kg: number) => {
+    const then = win?.kind === "weight" ? win.then : undefined;
+    setWin(null);
+    const next = update(() => ({ kg }));
+    if (then) then(kg);
+    else if (next.gym && total) void sync(next);
+  };
 
-  // ---- Steps
-  // How much of each step is really filled in; sets count up as they are ticked.
-  const fills = [gym === null ? 0 : 1, weighed ? 1 : weightTouched ? 0.5 : 0, muscles.length ? 1 : 0, planned ? ticked.length / planned : 0];
-  const steps = STEPS.map((name, i) => ({ name, fill: fills[i] })).slice(0, gym === false ? 2 : 4);
-  const go = (to: number) => {
-    if (moveOn.current) clearTimeout(moveOn.current);
-    setDir(to >= step ? 1 : -1);
-    setStep(to);
-    setNote(null);
+  // ---- Gym or rest
+  const finishWith = async (x: Day, end: () => void) => {
+    setBusy(true);
+    const wrong = await send(x);
+    setBusy(false);
+    if (wrong) return setNote(wrong);
+    doneRef.current = true;
+    writeDraft(uid, day, null);
+    end();
+  };
+  const rest = () => {
+    setWin(null);
+    const next = update((x) => ({ gym: false, muscles: [], kept: [], blocks: [], queue: [], entries: {}, cur: null, short: null, removed: [...x.removed, ...x.blocks.flatMap((b) => b.rows.flatMap((r) => rowIds(b.key, r)))] }));
+    void finishWith(next, onClose);
   };
   const pickGym = (g: boolean) => {
-    if (!g && ticked.length) return rest();
+    if (busy) return;
     if (g) {
-      touch();
-      setGym(true);
-    } else {
-      rest();
+      update(() => ({ gym: true }));
+      return setPage("muscles");
     }
-    if (moveOn.current) clearTimeout(moveOn.current);
-    moveOn.current = setTimeout(() => go(WEIGHT), 550);
+    if (before && !before.gym && !draft && rev.current === 0) return onClose();
+    // Unseen sets would stay behind on a rest day.
+    if (!known) return setNote("Your sets haven't loaded yet. Try again in a moment.");
+    if (total) return setWin({ kind: "rest" });
+    if (carry === null && w.kg === null) return setWin({ kind: "weight", then: rest });
+    rest();
   };
 
-  // ---- Gym and muscles
-  const rest = () => {
-    if (ticked.length) return setNote(`Untick your ${ticked.length} set${ticked.length === 1 ? "" : "s"} first, then mark it a rest day.`);
-    touch();
-    setGym(false);
-    setMuscles([]);
-    setAlert(null);
-  };
+  // ---- Muscles
   const toggle = (m: Muscle) => {
-    touch();
     const on = muscles.includes(m);
-    setGym(true);
-    setMuscles(on ? muscles.filter((x) => x !== m) : [...muscles, m]);
+    update(() => ({ muscles: on ? muscles.filter((x) => x !== m) : [...muscles, m] }));
     const found = on ? null : muscleAlert(logs, day, m);
-    setAlert(found && { text: headsUp(found), tint: PLATE[m].fill });
+    setHeads(found ? headsUp(found) : "");
   };
 
-  // ---- Exercises
-  const addMuscles = (ms: Muscle[]) => {
-    setGym(true);
-    setMuscles((cur) => [...cur, ...ms.filter((m) => !cur.includes(m))]);
+  // ---- One exercise
+  const open = (e: Exercise) => {
+    hold.current?.stop();
+    update((x) => ({ cur: e.key, gym: true, muscles: with_(x.muscles, [e.muscle]), short: x.short?.key === e.key ? x.short : null }));
+    setAll(false);
+    setAdding(null);
+    setUndo(null);
+    setPage("session");
   };
-  const addExercise = (ex: Exercise) => {
-    addMuscles([ex.muscle]);
-    change((bs) => (bs.some((b) => b.key === ex.key) ? bs : [...bs, { key: ex.key, rows: planRows(sheet?.last[ex.key]?.sets, unit, ex.bodyweight) }]));
+  /** What the next set starts from: the same set last time, so beating it is one turn of the dial (nextFrom). */
+  const planned = (e: Exercise): Entry => {
+    const did = bySet(rowsOf(e.key));
+    const from = nextFrom(did.map(piecesOf), bySet(sheet?.last[e.key]?.sets ?? []));
+    // Typed text stays as it was typed: 135 lb never comes back as 134.9.
+    const lastRow = did.at(-1)?.[0];
+    const text = from && lastRow && rowKg(lastRow, unit) === from.kg ? { weight: lastRow.weight, kg: lastRow.kg } : from && (from.kg || !e.bodyweight) ? { weight: numText(from.kg, unit), kg: from.kg } : { weight: "" };
+    return { reps: String(e.timed ? aims.hold : (from?.reps ?? aims.reps)), ...text };
   };
-  const repeat = (s: Session) => {
-    addMuscles(s.muscles);
-    change((bs) => [...bs, ...s.exercises.filter((e) => !bs.some((b) => b.key === e.key)).map((e) => ({ key: e.key, rows: planRows(e.sets, unit, byKey.get(e.key)?.bodyweight) }))]);
-    go(SETS);
+  const entry = ex ? (w.entries[ex.key] ?? planned(ex)) : null;
+  const setEntry = (patch: Partial<Entry> | null) => {
+    if (!ex) return;
+    update((x) => {
+      const { [ex.key]: now, ...others } = x.entries;
+      return { entries: patch ? { ...others, [ex.key]: { ...(now ?? planned(ex)), ...patch } } : others };
+    });
   };
-  const removeBlock = (b: Block) => takeOff(`${byKey.get(b.key)?.name ?? "Exercise"} removed`, b.rows, (bs) => bs.filter((x) => x.key !== b.key));
-  const focusField = (id: string, f: "weight" | "reps") => body.current?.querySelector<HTMLInputElement>(`[data-field="${id}-${f}"]`)?.focus();
-  const tick = (b: Block, r: Row) => {
-    const gap = rowGap(r, unit, byKey.get(b.key)?.bodyweight, byKey.get(b.key)?.timed);
-    if (!r.done && gap) {
-      setNote(gap === "reps" ? "How many reps? Then tick it." : "How heavy? Then tick it.");
-      return focusField(r.id, gap);
-    }
-    setRow(b.key, r.id, (x) => ({ ...x, done: !x.done }));
-    if (r.done) return;
+  /** Says what a set still needs before it can be saved, and goes to that field. */
+  const missing = (row: Entry): boolean => {
+    const gap = ex && rowGap(row, unit, ex.bodyweight, ex.timed);
+    if (!gap) return false;
+    setNote(gapText(gap, row, unit, ex.timed));
+    (gap === "weight" ? weightField : repsField).current?.focus();
+    return true;
+  };
+  const logSet = (sec?: number): boolean => {
+    if (!ex || !entry) return false;
+    // The button for the next set is in the same place: a double press is one set.
+    if (Date.now() - loggedAt.current < 600) return false;
+    if (!entry.drop && setsOf(ex.key) >= 30) return false;
+    const row: Row = { ...newRow(null, unit, true), ...entry, ...(sec !== undefined && { reps: String(sec) }) };
+    if (missing(row)) return false;
+    loggedAt.current = Date.now();
     navigator.vibrate?.(12);
+    update((x) => {
+      const rows = [...(x.blocks.find((b) => b.key === ex.key)?.rows ?? []), row];
+      const entries = { ...x.entries };
+      delete entries[ex.key];
+      const left = aims.reps - bySet(rows).at(-1)!.reduce((n, r) => n + Number(r.reps), 0);
+      return {
+        blocks: x.blocks.some((b) => b.key === ex.key) ? x.blocks.map((b) => (b.key === ex.key ? { ...b, rows } : b)) : [...x.blocks, { key: ex.key, rows }],
+        entries,
+        queue: x.queue.filter((k) => k !== ex.key),
+        short: !ex.timed && left > 0 && rowKg(row, unit) > 0 ? { key: ex.key, left } : null,
+      };
+    });
+    setUndo(null);
+    return true;
   };
-  const type = (b: Block, r: Row, patch: Partial<Row>) => {
-    const { bodyweight, timed } = byKey.get(b.key) ?? {};
-    const typed = (x: Row) => {
-      const n = { ...x, ...patch };
-      return { ...n, done: !rowGap(n, unit, bodyweight, timed) };
-    };
-    change((bs) => bs.map((x) => (x.key === b.key ? { ...x, rows: carryOn(x.rows.map((y) => (y.id === r.id ? typed(y) : y)), sheet?.last[b.key]?.sets, unit, stored, bodyweight, timed) } : x)));
+  /** Carries on lighter: the weight this set dropped to last time, or a lighter one already used today, as those dumbbells are at hand. */
+  const drop = () => {
+    const from = ex && rowsOf(ex.key).at(-1);
+    if (!ex || !from || !w.short) return;
+    const heavy = rowKg(from, unit);
+    const was = bySet(last ? last.sets : [])[setsOf(ex.key) - 1]?.find((p) => p.drop && p.kg < heavy)?.kg ?? Math.max(0, ...rowsOf(ex.key).map((r) => rowKg(r, unit)).filter((kg) => kg < heavy));
+    setEntry({ ...(was ? { weight: numText(was, unit), kg: was } : { weight: String(lighter(fromKg(heavy, unit), unit)), kg: undefined }), reps: String(w.short.left), drop: true });
   };
-  const tickAll = (keys: string[]) => {
-    change((bs) => bs.map((b) => (keys.includes(b.key) ? { ...b, rows: b.rows.map((r) => ({ ...r, done: r.done || !rowGap(r, unit, byKey.get(b.key)?.bodyweight, byKey.get(b.key)?.timed) })) } : b)));
+  /** Rows taken off or shortened: their database rows go too. Rows still there are never deleted (`send`). */
+  const changeRows = (key: string, fn: (rows: Row[]) => Row[]) =>
+    update((x) => ({
+      blocks: x.blocks.map((b) => (b.key === key ? { ...b, rows: fn(b.rows) } : b)).filter((b) => b.rows.length),
+      removed: [...x.removed, ...(x.blocks.find((b) => b.key === key)?.rows ?? []).flatMap((r) => rowIds(key, r))],
+      short: null,
+    }));
+  const takeOff = (text: string, key: string, fn: (rows: Row[]) => Row[]) => {
+    const was = { ...latest.current, blocks: full(latest.current) };
+    changeRows(key, fn);
+    setWin(null);
+    setUndo({ text, was });
   };
-  const append = (b: Block, row: Row) => change((bs) => bs.map((x) => (x.key === b.key ? { ...x, rows: [...x.rows, row] } : x)));
-  /** One more set: from the same set last time, or from the weight in use now. */
-  const addRow = (b: Block) => {
-    const { bodyweight, timed } = byKey.get(b.key) ?? {};
-    const today = bySet(b.rows).filter((set) => !rowGap(set[0], unit, bodyweight, timed)).map((set) => asSet(set, unit));
-    const from = nextFrom(today, bySet(sheet?.last[b.key]?.sets ?? []));
-    const reps = from?.reps ?? today.at(-1)?.[0].reps;
-    append(b, newRow(from && reps ? { kg: from.kg, reps } : null, unit, false, undefined, bodyweight));
-  };
-  /** The same set carried on lighter: the weight this set dropped to last time, else a lighter one used today, else about a quarter off. */
-  const addDrop = (b: Block) => {
-    const heavy = rowKg(b.rows[b.rows.length - 1], unit);
-    const was = bySet(sheet?.last[b.key]?.sets ?? [])[bySet(b.rows).length - 1]?.find((p) => p.drop && p.kg < heavy);
-    const kg = was?.kg ?? Math.max(0, ...b.rows.map((r) => rowKg(r, unit)).filter((k) => k < heavy));
-    append(b, { ...newRow(null, unit), ...(kg ? { weight: numText(kg, unit), kg } : { weight: String(lighter(fromKg(heavy, unit), unit)) }), reps: was ? String(was.reps) : "", drop: true });
-  };
-  /** Enter walks the sheet: weight, reps, next set. */
-  const onEnter = (el: HTMLInputElement) => {
-    const all = [...(body.current?.querySelectorAll<HTMLInputElement>("[data-field]") ?? [])];
-    const next = all[all.indexOf(el) + 1];
-    if (next) next.focus();
-    else el.blur();
+  /** Away from the exercise. Numbers set but not logged are asked about, never dropped in silence. */
+  const leave = () => {
+    hold.current?.stop();
+    if (ex && latest.current.entries[ex.key]) return setWin({ kind: "unlogged" });
+    const next = update(() => ({ cur: null, short: null }));
+    setUndo(null);
+    if (full(next).length) void sync(next);
   };
 
-  const startOver = () => {
-    writeDraft(uid, day, null);
-    onEdit();
+  // ---- The whole workout
+  const repeat = (s: Session) => update((x) => ({ muscles: with_(x.muscles, s.muscles), queue: s.exercises.map((e) => e.key).filter((k) => !x.blocks.some((b) => b.key === k)) }));
+  /** Sets from a said or pasted workout, already checked and whole. They follow the ones an exercise has. */
+  const addSaid = (said: Block[]) => {
+    const next = update((x) => ({
+      gym: true,
+      muscles: with_(x.muscles, said.flatMap((b) => muscleOf(b.key) ?? [])),
+      blocks: said.reduce((now, b) => (now.some((y) => y.key === b.key) ? now.map((y) => (y.key === b.key ? { ...y, rows: [...y.rows, ...b.rows] } : y)) : [...now, b]), x.blocks),
+      queue: x.queue.filter((k) => !said.some((b) => b.key === k)),
+    }));
+    setSaying(false);
+    void sync(next);
   };
-
-  // ---- Save
-  const save = () => {
-    if (kg === null) {
-      go(WEIGHT);
-      return setNote("error" in parsed ? parsed.error : null);
-    }
-    const all = new Set([...muscles, ...onBar.map((s) => s.muscle)]);
-    const isGym = ticked.length > 0 || gym === true;
-    const list = isGym ? MUSCLES.filter((m) => all.has(m)) : [];
-    const keep = new Set(ticked.flatMap((t) => setRows({ id: t.r.id, ids: t.r.ids, reps: Number(t.r.reps) }, Boolean(byKey.get(t.key)?.timed)).map((x) => x.id)));
-    // A saved set that was unticked comes off the day too.
-    const gone = [...new Set([...removed, ...blocks.flatMap((b) => b.rows.flatMap(idsOf)).filter((id) => stored.has(id) && !keep.has(id))])];
-    setNote(null);
-    start(async () => {
-      const r = await saveDay({
-        day,
-        kg: saved && !weightTouched ? null : weightTouched || startKg === null ? kg : startKg,
-        gym: isGym,
-        muscles: list,
-        sets: ticked.map(({ key, r: x }) => ({ id: x.id, ids: x.ids, drop: x.drop, exercise: key, reps: Number(x.reps), kg: rowKg(x, unit) })),
-        removed: gone,
-        had: [...stored],
-      }).catch(() => ({ error: "No connection. What you typed is kept here: try again in a moment." }));
-      if ("error" in r && r.error) {
-        return setNote(r.error);
-      }
-      writeDraft(uid, day, null);
-      setDone({ sets: ticked.length - (("gone" in r && r.gone) || 0), prs: ticked.filter((t) => prOf(t.r, unit, sheet?.bests[t.key], byKey.get(t.key)?.timed)).length, kg, gym: isGym, muscles: list });
+  const finish = (fix?: Partial<Pick<Day, "kept" | "muscles" | "kg">>) => {
+    setWin(null);
+    const now: Day = { ...latest.current, ...fix };
+    if (now.kg === null && carry === null) return setWin({ kind: "weight", then: (kg) => finish({ ...fix, kg }) });
+    const { list, empty } = trained(now);
+    if (empty.length) return setWin({ kind: "empty", muscles: empty });
+    const next = update(() => ({ ...fix, gym: true, muscles: list, cur: null, queue: [], entries: {}, short: null }));
+    void finishWith(next, () => {
+      setDone({ sets: total, prs: blocks.reduce((n, b) => n + b.rows.filter((r) => isPr(b.key, r)).length, 0), kg: next.kg ?? before?.kg ?? null, muscles: list });
       navigator.vibrate?.([15, 30, 40]);
     });
   };
 
-  if (done) return <Saved day={day} logs={logs} unit={unit} done={done} onEdit={onEdit} onClose={onClose} />;
-  if (saying && sheet)
-    return (
-      <SayWorkout
-        unit={unit}
-        all={[...byKey.values()]}
-        onClose={() => setSaying(false)}
-        onAdd={(said) => {
-          addMuscles(said.flatMap((b) => byKey.get(b.key)?.muscle ?? []));
-          // On top of what is there: an exercise already on the day gets the sets added after its own.
-          change((bs) => said.reduce((now, b) => (now.some((x) => x.key === b.key) ? now.map((x) => (x.key === b.key ? { ...x, rows: [...x.rows.filter((r) => r.done || stored.has(r.id)), ...b.rows] } : x)) : [...now, b]), bs));
-          setSaying(false);
-        }}
-      />
-    );
-  if (picking && sheet)
+  // ---- What is on the screen
+  const back = () => {
+    if (ex) leave();
+    else if (page === "muscles") setPage(total ? "session" : "ask");
+    else onClose();
+  };
+  const aimNow = ex?.timed ? aims.hold : aims.reps;
+  const windows = win && (
+    <>
+      {win.kind === "weight" && <WeighWindow start={weighedKg ?? carry} unit={unit} prev={prev} prevDay={prev ? dayName(prev.day) : ""} goal={goal} onUnit={switchUnit} onWeigh={weigh} onClose={() => setWin(null)} />}
+      {win.kind === "aim" && (
+        <AimWindow
+          aim={win.aim}
+          value={win.aim === "hold" ? Number(entry?.reps) || aims.hold : aims.reps}
+          color={ex?.color ?? "var(--chalk)"}
+          onPick={(n) => {
+            (win.aim === "reps" ? keepReps : keepHold)(String(n));
+            if (ex && latest.current.entries[ex.key] && !entry?.drop) setEntry({ reps: String(n) });
+            setWin(null);
+          }}
+          onClose={() => setWin(null)}
+        />
+      )}
+      {win.kind === "set" && ex && (
+        <SetWindow
+          title={`Set ${win.no}`}
+          ex={ex}
+          aim={aimNow}
+          rows={win.rows}
+          unit={unit}
+          onSave={(rows) => {
+            const ids = new Set(win.rows.map((r) => r.id));
+            changeRows(ex.key, (now) => now.flatMap((r) => (r.id === win.rows[0].id ? rows : ids.has(r.id) ? [] : [r])));
+            setWin(null);
+          }}
+          onRemove={() => takeOff("Set removed", ex.key, (rows) => win.rows.map((r) => r.id).reduceRight((rs, id) => withoutRow(rs, id), rows))}
+          onClose={() => setWin(null)}
+        />
+      )}
+      {win.kind === "about" && ex && (
+        <AboutWindow ex={ex} aim={aimNow} unit={unit} last={last} best={sheet?.bests[ex.key] ?? 0} onReps={ex.timed ? undefined : () => setWin({ kind: "aim", aim: "reps" })} onRemove={rowsOf(ex.key).length ? () => takeOff(`${ex.name} removed`, ex.key, () => []) : undefined} onClose={() => setWin(null)} />
+      )}
+      {win.kind === "unlogged" && ex && entry && (
+        <FitWindow title="Not logged yet" onClose={() => setWin(null)}>
+          <div className="flex flex-col items-center gap-2.5">
+            <RepPlate parts={[{ reps: Number(entry.reps) || 0, kg: 0 }]} of={aimNow} cuts={ex.timed ? HOLD_CUTS : undefined} color={ex.color} className="size-32" />
+            <p className="font-display text-5xl leading-none font-bold tabular-nums">{!ex.bodyweight && entry.kg === undefined && !entry.weight.trim() ? `–×${entry.reps}` : setText({ kg: rowKg(entry, unit), reps: Number(entry.reps) || 0 }, unit, ex)}</p>
+          </div>
+          <Pair>
+            <FitButton
+              kind="outline"
+              label="Leave it out"
+              onPress={() => {
+                setEntry(null);
+                setWin(null);
+                leave();
+              }}
+            />
+            <FitButton
+              label="Log it"
+              onPress={() => {
+                setWin(null);
+                if (logSet()) leave();
+              }}
+            />
+          </Pair>
+        </FitWindow>
+      )}
+      {win.kind === "rest" && (
+        <FitWindow title="Rest day?" onClose={() => setWin(null)}>
+          <Pair>
+            <FitButton kind="outline" label="Keep them" onPress={() => setWin(null)} />
+            <FitButton kind="danger" label={`Remove ${count(total, "set")}`} onPress={() => (carry === null && w.kg === null ? setWin({ kind: "weight", then: rest }) : rest())} />
+          </Pair>
+        </FitWindow>
+      )}
+      {win.kind === "empty" && (
+        <FitWindow title={`No sets for ${names(win.muscles)}`} onClose={() => setWin(null)}>
+          <PlateDisc muscles={win.muscles} className="mx-auto size-24" />
+          <Pair>
+            <FitButton kind="outline" label="I trained it" onPress={() => finish({ kept: [...latest.current.kept, ...win.muscles] })} />
+            <FitButton label="Leave out" onPress={() => finish({ muscles: latest.current.muscles.filter((m) => !win.muscles.includes(m)) })} />
+          </Pair>
+        </FitWindow>
+      )}
+    </>
+  );
+
+  if (done) return <Saved day={day} today={today} logs={logs} unit={unit} done={done} onEdit={onEdit} onClose={onClose} />;
+  if (saying) return <SayWorkout unit={unit} all={exercises} onClose={() => setSaying(false)} onAdd={addSaid} />;
+  if (all)
     return (
       <ExercisePicker
         unit={unit}
         muscles={muscles}
-        custom={[...sheet.custom, ...mine]}
-        last={sheet.last}
-        uses={sheet.uses}
-        added={new Set(blocks.map((b) => b.key))}
-        onAdd={addExercise}
-        onRemove={(key) => {
-          const b = blocks.find((x) => x.key === key);
-          if (b) removeBlock(b);
-        }}
+        start={only0 && muscles.length > 1 && muscles.includes(only0) ? only0 : null}
+        custom={custom}
+        last={sheet?.last ?? {}}
+        uses={sheet?.uses}
+        sets={new Map(blocks.map((b) => [b.key, setsOf(b.key)]))}
+        onPick={open}
         onCreated={(row) => setMine((m) => [...m, row])}
-        onDone={() => setPicking(false)}
+        onDone={() => setAll(false)}
       />
     );
 
-  const again = sheet ? repeatable(sheet.sessions, muscles).filter((s) => s.exercises.some((e) => !blocks.some((b) => b.key === e.key))) : [];
-  const unticked = planned - ticked.length;
-  const back: Plate | undefined = step > GYM ? { Icon: ArrowLeft, label: "Back", short: "Back", onPress: () => go(step - 1), disabled: pending } : undefined;
-  const add: Plate = { Icon: Plus, label: "Add exercise", short: "Add", onPress: () => setPicking(true), disabled: !sheet || pending };
-  const main: { label: string; onPress: () => void; quiet?: boolean; right?: Plate } =
-    step === GYM
-      ? { label: "Next", onPress: () => go(WEIGHT) }
-      : step === WEIGHT && !revealed
-        ? { label: "Weigh in", onPress: weighIn }
-        : step === WEIGHT && gym !== false
-          ? { label: gym === null ? "Next" : "Next: muscles", onPress: () => go(gym === null ? GYM : PLATES) }
-          : step === PLATES
-            ? { label: muscles.length ? "Next: sets" : "Skip muscles", onPress: () => go(SETS) }
-            : step === SETS && !blocks.length && sheet
-              ? { label: "Add exercise", onPress: add.onPress, right: { Icon: Save, label: "Save without sets", short: "Save", onPress: save, disabled: pending } }
-              : step === SETS
-                ? { label: ticked.length ? `Save ${ticked.length} set${ticked.length === 1 ? "" : "s"}` : "Save without sets", onPress: save, quiet: !ticked.length, right: add }
-                : { label: "Save rest day", onPress: save };
-  const repeats = again.length > 0 && !blocks.length && (
-    <div className="flex flex-col gap-2 px-4 pt-3 sm:px-6">
-      {again.map((s) => (
-        <button
-          key={s.day}
-          type="button"
-          onClick={() => repeat(s)}
-          data-repeat={s.day}
-          className="flex items-center gap-3 rounded-2xl border border-outline p-3 text-left transition-colors hover:border-ink hover:bg-hover"
-        >
-          <span className="flex shrink-0 -space-x-4" aria-hidden>
-            {s.exercises.slice(0, 3).map((e) => (
-              <ExercisePic key={e.key} ex={byKey.get(e.key)!} round className="size-11 ring-2 ring-background" />
-            ))}
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="font-display text-xl leading-none font-bold">Repeat {names(s.muscles)}</span>
-            <span className="flex flex-wrap items-center gap-x-3 text-sm text-ink-variant tabular-nums">
-              {dayName(s.day)}
-              <span className="sr-only">
-                {s.exercises.length} exercise{s.exercises.length === 1 ? "" : "s"}, {setsIn(s)} sets
-              </span>
-              <Tally strokes={Array.from({ length: setsIn(s) }, () => ({ full: 1 }))} height={18} />
-            </span>
-          </span>
-          <Repeat2 className="size-5 shrink-0" aria-hidden />
+  const badge = page !== "ask" || w.gym !== null ? <WeightBadge kg={weighedKg} unit={unit} onPress={() => setWin({ kind: "weight" })} /> : null;
+  /** Back in the left corner, the weigh-in in the right one, the day between them. On a phone an exercise takes their place. */
+  const top = (
+    <header className="flex min-h-16 shrink-0 items-center gap-2 px-2 pt-[max(0.25rem,env(safe-area-inset-top))] pb-1 sm:px-4">
+      <div className={ex ? "md:flex-1" : "flex-1"}>
+        <button type="button" aria-label={ex || page === "muscles" ? "Back" : "Close"} onClick={back} className="grid size-12 place-items-center rounded-full hover:bg-hover">
+          <ArrowLeft className="size-6" aria-hidden />
         </button>
-      ))}
-    </div>
+      </div>
+      {ex && (
+        <button type="button" aria-label={`${ex.name}. Show how it moves, last time and your best`} onClick={() => setWin({ kind: "about" })} className="flex min-w-0 flex-1 items-center gap-3 pr-2 text-left md:hidden">
+          <span className="min-w-0 flex-1 font-display text-[1.75rem] leading-none font-bold uppercase">{ex.name}</span>
+          <span className="shrink-0 rounded-[0.8rem] p-[3px]" style={{ background: ex.color }}>
+            <ExercisePic ex={ex} move className="h-13 w-[4.875rem] !rounded-[0.6rem]" />
+          </span>
+        </button>
+      )}
+      <div className={ex ? "max-md:hidden" : ""}>{picker}</div>
+      <div className={`flex-1 justify-end pr-2 ${ex ? "hidden md:flex" : "flex"}`}>{badge}</div>
+    </header>
   );
-  const heading = "font-display text-2xl leading-none font-bold uppercase";
+  const problem = (undo || note) && (
+    <>
+      {undo && !holding && (
+        <p role="status" className="flex items-center justify-between gap-3 text-sm text-ink-variant">
+          {undo.text}
+          <button
+            type="button"
+            onClick={() => {
+              const { was } = undo;
+              update(() => ({ blocks: was.blocks, removed: was.removed, entries: was.entries, short: was.short }));
+              setUndo(null);
+            }}
+            className="h-11 px-2 font-bold text-ink underline underline-offset-4"
+          >
+            Undo
+          </button>
+        </p>
+      )}
+      {note && (
+        <p role="alert" className="text-center text-sm font-bold">
+          {note}
+        </p>
+      )}
+    </>
+  );
+  /** The bar with the buttons: at the foot of a phone, inside the page where there is room. */
+  const foot = "sticky bottom-0 z-10 flex flex-col gap-2 border-t border-outline-variant bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:-mx-4 md:border-0 md:px-0 md:[@media(min-height:561px)]:static md:[@media(min-height:561px)]:p-0";
+  const scroll = "min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]";
 
-  return (
-    <MotionConfig reducedMotion="user">
-      <StepBar steps={steps} at={step} onGo={(i) => go(i)} />
-      <div ref={body} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain">
-        {draft && (
-          <p className="flex items-center justify-between gap-3 border-b border-outline-variant px-4 py-1 text-sm text-ink-variant sm:px-6" role="status">
-            <span className="inline-flex items-center gap-2">
-              <Smartphone className="size-4 shrink-0" aria-hidden /> Not saved yet<span className="sr-only">. Pick up where you left off.</span>
-            </span>
-            <button type="button" onClick={startOver} className="h-11 shrink-0 font-bold text-ink underline-offset-4 hover:underline">
-              Start over
-            </button>
-          </p>
-        )}
+  if (page === "ask")
+    return (
+      <>
+        {top}
+        <div className={scroll}>
+          <div className="mx-auto flex min-h-full w-full max-w-[1000px] flex-col justify-center gap-4 px-4 pb-8 sm:px-8">
+            <h2 className="sr-only">Gym or rest?</h2>
+            <GymStep gym={w.gym} gymDay={data.gymBefore + logs.filter((l) => l.gym && l.day < day).length + 1} week={logs.filter((l) => l.gym && l.day < day && l.day >= weekStart(day)).map((l) => l.muscles).reverse()} onPick={pickGym} />
+            {busy && <p role="status" className="text-center text-sm font-bold text-ink-variant">Saving…</p>}
+            {problem}
+          </div>
+        </div>
+        {windows}
+      </>
+    );
 
-        <StepSlide key={step} id={step} dir={dir}>
-          {step === GYM && (
-            <div className="flex flex-1 flex-col px-4 sm:px-6">
-              <h2 className="sr-only">Gym or rest?</h2>
-              <GymStep gym={gym} gymDay={data.gymBefore + logs.filter((l) => l.gym && l.day < day).length + 1} week={logs.filter((l) => l.gym && l.day < day && l.day >= weekStart(day)).map((l) => l.muscles).reverse()} onPick={pickGym} />
-            </div>
-          )}
-          {step === WEIGHT && (
-            <div className="flex flex-col gap-4 px-4 sm:px-6">
-              <h2 className={heading}>Step on the scale</h2>
-              <ScaleStep
-                text={weight}
-                value={Math.round(fromKg(kg ?? startKg ?? 70, unit) * 10) / 10}
-                unit={unit}
-                {...unitRange(unit)}
-                from={prev ? Math.round(fromKg(prev.kg, unit) * 10) / 10 : null}
-                revealed={revealed}
-                verdict={verdict}
-                delta={delta === null ? null : fromKg(delta, unit)}
-                since={prev ? dayName(prev.day) : null}
-                dir={goalDir(goal)}
-                onText={typeWeight}
-                onValue={turnDial}
-                onUnit={switchUnit}
-                onEnter={weighIn}
-              />
-              {data.goal === null && (
-                <div role="radiogroup" aria-label="Your goal" className="grid grid-cols-3 gap-2">
-                  {(
-                    [
-                      ["lose", "Cut"],
-                      ["maintain", "Maintain"],
-                      ["gain", "Bulk"],
-                    ] as const
-                  ).map(([g, l]) => (
-                    <button
-                      key={g}
-                      type="button"
-                      role="radio"
-                      aria-checked={goal === g}
-                      onClick={() => {
-                        setGoal(g);
-                        keepGoal(g);
-                        setRevealed(false);
-                      }}
-                      className={`h-11 rounded-full border text-sm font-bold ${goal === g ? "border-ink bg-primary text-primary-foreground" : "border-outline text-ink-variant hover:bg-hover hover:text-ink"}`}
-                    >
-                      {l}
-                    </button>
-                  ))}
-                </div>
+  if (page === "muscles")
+    return (
+      <>
+        {top}
+        <div className={scroll}>
+          <div className="mx-auto flex min-h-full w-full max-w-[960px] flex-col items-center justify-center gap-4 px-4">
+            {/* One quiet line with a set height, so the body stays put when a warning takes its place. */}
+            <h2 className="sr-only">What are you training?</h2>
+            <p role="status" className={`grid min-h-10 place-items-center text-center text-[0.9375rem] ${heads ? "" : "text-ink-variant"}`}>
+              {heads || (muscles.length ? "" : "Tap what you train")}
+            </p>
+            <BodyMap picked={muscles} coach={data.plan} onToggle={toggle} />
+            <div className={`${foot} w-full max-md:w-[calc(100%+2rem)] max-md:mt-auto md:max-w-md md:pb-8`}>
+              {/* Going on without a muscle is the rare way, so it is only a quiet word, as tall as the button that replaces it. */}
+              {muscles.length ? (
+                <button type="button" onClick={() => setPage("session")} className="h-14 rounded-full bg-primary text-lg font-bold text-primary-foreground hover:bg-primary-hover">
+                  {total ? "Done" : "Start"}
+                </button>
+              ) : (
+                <button type="button" onClick={() => setPage("session")} className="mx-auto flex h-14 items-center gap-1.5 px-6 text-sm text-ink-variant hover:text-ink">
+                  Pick later <ArrowRight className="size-4" aria-hidden />
+                </button>
               )}
             </div>
-          )}
-          {step === PLATES && (
-            <>
-              <div className="flex flex-col gap-3 px-4 sm:px-6">
-                <h2 className={heading}>What did you train?</h2>
-                <div role="group" aria-label="Muscles trained" className="grid grid-cols-4 gap-x-1 gap-y-2 sm:grid-cols-8">
-                  {MUSCLES.map((m) => {
-                    const on = muscles.includes(m);
-                    const fill = PLATE[m].fill;
+          </div>
+        </div>
+        {windows}
+      </>
+    );
+
+  if (ex && entry) {
+    const sets = bySet(rowsOf(ex.key));
+    const no = entry.drop ? sets.length : sets.length + 1;
+    const others = [...blocks.map((b) => b.key), ...w.queue].filter((k, i, a) => k !== ex.key && a.indexOf(k) === i && byKey.has(k));
+    const weighted = !ex.bodyweight || entry.weight !== "" || adding === ex.key;
+    const timer = Boolean(ex.timed) && !byHand;
+    const reps = Number(entry.reps) || 0;
+    const offer = w.short?.key === ex.key && !entry.drop ? w.short.left : 0;
+    /** As many sets as a day can hold. */
+    const most = sets.length >= 30 && !entry.drop;
+    const addWeight = () => {
+      const heavy = Math.max(0, ...(last?.sets ?? []).map((x) => x.kg));
+      setEntry({ weight: heavy ? numText(heavy, unit) : unit === "lb" ? "10" : "5", kg: undefined });
+    };
+    const link = "h-12 px-3 text-[0.9375rem] font-bold underline underline-offset-4";
+    const log = () => void logSet();
+    const next: Plate = { Icon: ArrowRight, label: sets.length ? "Next exercise" : "Other exercise", short: sets.length ? "Next" : "Other", onPress: leave };
+    return (
+      <>
+        {top}
+        <div className={scroll}>
+          {/* The exercise with its sets, the plate you turn, the weight and the buttons: under each other on a phone, beside each other with width. */}
+          <div className="mx-auto flex min-h-full w-full max-w-[1100px] flex-col justify-between gap-4 px-4 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:content-center md:items-center md:gap-10 md:px-8 md:pb-8">
+            <div className={`flex flex-col gap-6 pt-2 ${holding ? "max-md:opacity-40" : ""}`}>
+              {others.length > 0 && (
+                <div role="group" aria-label="Other exercises today" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] max-md:hidden">
+                  {others.map((k) => {
+                    const o = byKey.get(k)!;
                     return (
-                      <button
-                        key={m}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => toggle(m)}
-                        className="group flex flex-col items-center gap-1.5 rounded-xl py-1.5 hover:bg-hover"
-                      >
-                        <motion.span
-                          className="relative grid size-14 place-items-center rounded-full border-[5px] transition-colors"
-                          style={{ borderColor: fill, background: on ? fill : "transparent", color: EXERCISE_INK }}
-                          initial={false}
-                          animate={{ rotate: on ? 360 : 0, scale: on ? 1.06 : 1 }}
-                          transition={{ type: "spring", stiffness: 260, damping: 20 }}
-                          aria-hidden
-                        >
-                          {on ? <Check className="size-6" strokeWidth={3.5} /> : <span className="size-2.5 rounded-full bg-steel" />}
-                        </motion.span>
-                        <span className={`text-xs font-bold ${on ? "text-ink" : "text-ink-variant"}`}>{muscleLabel(m)}</span>
+                      <button key={k} type="button" title={o.name} aria-label={`Switch to ${o.name}, ${count(setsOf(k), "set")} done`} onClick={() => open(o)} className="shrink-0 rounded-full border-2 p-0.5 transition-opacity hover:opacity-80" style={{ borderColor: setsOf(k) ? o.color : "var(--outline)" }}>
+                        <ExercisePic ex={o} round className="size-10" />
                       </button>
                     );
                   })}
                 </div>
-                {alert && (
-                  <p role="status" className="flex items-center gap-2 text-sm font-semibold text-ink-variant">
-                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: alert.tint }} aria-hidden />
-                    {alert.text}
-                  </p>
-                )}
-              </div>
-              {repeats}
-            </>
-          )}
-          {step === SETS && (
-            <div role="group" aria-label="Sets">
-              <div className="flex min-h-11 items-center justify-between gap-4 px-4 sm:px-6">
-                <h2 className={heading}>Sets</h2>
-                <button type="button" disabled={!sheet || pending} onClick={() => setSaying(true)} className="ml-auto inline-flex h-11 items-center gap-2 rounded-full border border-outline px-4 text-sm font-bold text-ink-variant hover:bg-hover hover:text-ink disabled:opacity-40">
-                  <MessageSquareText className="size-4" aria-hidden /> Say or paste
-                </button>
-                {unticked > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => tickAll(blocks.map((b) => b.key))}
-                    className="inline-flex h-11 items-center gap-2 rounded-full border border-outline px-4 text-sm font-bold text-ink-variant hover:bg-hover hover:text-ink"
-                  >
-                    <Check className="size-4" aria-hidden /> Tick all
-                  </button>
-                )}
-              </div>
-
-              {!sheet && !failed && <div className="mx-4 mt-3 h-24 animate-pulse rounded-2xl border border-outline-variant sm:mx-6" role="status" aria-label="Loading your sets" />}
-              {failed && !sheet && (
-                <div className="flex items-center justify-between gap-4 px-4 pt-2 sm:px-6">
-                  <p className="flex items-center gap-2 text-sm text-ink-variant">
-                    <CloudOff className="size-4 shrink-0" aria-hidden /> Sets didn&apos;t load<span className="sr-only">. Your weight can still be saved.</span>
-                  </p>
-                  <button type="button" onClick={onRetry} className="h-11 shrink-0 rounded-full border border-outline px-4 text-sm font-bold hover:bg-hover">
-                    Try again
-                  </button>
-                </div>
               )}
-
-              {repeats}
-
-              <ol className="flex flex-col divide-y divide-outline-variant">
-                <AnimatePresence initial={false}>
-                  {blocks.map((b) => (
-                    <ExerciseBlock
-                      key={b.key}
-                      block={b}
-                      ex={byKey.get(b.key)}
-                      unit={unit}
-                      last={sheet?.last[b.key]}
-                      best={sheet?.bests[b.key]}
-                      onTick={(r) => tick(b, r)}
-                      onType={(r, patch) => type(b, r, patch)}
-                      onEnter={onEnter}
-                      onTickAll={() => tickAll([b.key])}
-                      onAddRow={() => addRow(b)}
-                      onAddDrop={() => addDrop(b)}
-                      onPick={(r) => focusField(r.id, "weight")}
-                      onRemoveRow={(r) =>
-                        b.rows.length === 1
-                          ? removeBlock(b)
-                          : takeOff("Set removed", [r], (bs) => bs.map((x) => (x.key === b.key ? { ...x, rows: withoutRow(x.rows, r.id) } : x)))
-                      }
-                      onRemove={() => removeBlock(b)}
-                    />
-                  ))}
-                </AnimatePresence>
-              </ol>
+              <button type="button" aria-label={`${ex.name}. Show how it moves, last time and your best`} onClick={() => setWin({ kind: "about" })} className="group hidden flex-col gap-3 text-left md:flex">
+                <span className="w-full rounded-2xl p-1" style={{ background: ex.color }}>
+                  <ExercisePic ex={ex} move sizes="420px" className="aspect-[3/2] max-h-[34dvh] w-full" />
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="font-display text-4xl leading-none font-bold uppercase">{ex.name}</span>
+                  <ChevronRight className="size-6 shrink-0 text-ink-subtle group-hover:text-ink" aria-hidden />
+                </span>
+              </button>
+              {(last || sets.length > 0) && (
+                <LastTime
+                  key={ex.key}
+                  ex={ex}
+                  unit={unit}
+                  last={last ? bySet(last.sets) : []}
+                  done={sets.map(piecesOf)}
+                  at={no - 1}
+                  live={most ? null : [...(entry.drop ? piecesOf(sets.at(-1) ?? []) : []), ...piecesOf([entry])]}
+                  onSet={(i) => !holding && setWin({ kind: "set", no: i + 1, rows: sets[i] })}
+                />
+              )}
             </div>
-          )}
-        </StepSlide>
-      </div>
-
-      {/* Always in reach: the bar filling up, anything to fix, and the one save. */}
-      <div className="flex shrink-0 flex-col gap-2 border-t border-outline-variant bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
-        {undo && (
-          <p role="status" className="flex items-center justify-between gap-3 text-sm">
-            {undo.text}
-            <button
-              type="button"
-              onClick={() => {
-                setEdited(undo.blocks);
-                setRemoved(undo.removed);
-                setUndo(null);
-              }}
-              className="h-11 px-2 font-bold underline-offset-4 hover:underline"
-            >
-              Undo
-            </button>
-          </p>
-        )}
-        {step === SETS && ticked.length > 0 && (
-          <div className="flex flex-col gap-1 [@media(max-height:600px)]:hidden">
-            <span className="text-center text-xs font-bold text-ink-variant">This workout</span>
-            <SessionBar sets={onBar} byKey={byKey} unit={unit} compact />
-          </div>
-        )}
-        {note && (
-          <p role="alert" className="text-sm font-semibold">
-            {note}
-          </p>
-        )}
-        <LoadBar label={main.label} onPress={main.onPress} quiet={main.quiet} busy={pending && "Saving…"} disabled={step === GYM && gym === null} left={back} right={main.right} />
-        {step === SETS && ticked.length > 0 && unticked > 0 && <p className="text-center text-xs text-ink-variant">{unticked} not ticked won&apos;t be saved</p>}
-      </div>
-    </MotionConfig>
-  );
-}
-
-function ExerciseBlock({
-  block,
-  ex,
-  unit,
-  last,
-  best,
-  onTick,
-  onType,
-  onEnter,
-  onTickAll,
-  onAddRow,
-  onAddDrop,
-  onPick,
-  onRemoveRow,
-  onRemove,
-}: {
-  block: Block;
-  ex?: Exercise;
-  unit: Unit;
-  last?: { day: string; sets: DoneSet[] };
-  best?: number;
-  onTick: (r: Row) => void;
-  onType: (r: Row, patch: Partial<Row>) => void;
-  onEnter: (el: HTMLInputElement) => void;
-  onTickAll: () => void;
-  onAddRow: () => void;
-  onAddDrop: () => void;
-  /** Goes to a set in the table. */
-  onPick: (r: Row) => void;
-  onRemoveRow: (r: Row) => void;
-  onRemove: () => void;
-}) {
-  const name = ex?.name ?? "Deleted exercise";
-  const color = ex?.color ?? "var(--steel)";
-  const bw = ex?.bodyweight;
-  const grid =
-    "grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_2rem] items-center gap-2 max-[359px]:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_1.75rem] max-[359px]:gap-1.5";
-  const field =
-    "h-11 w-full min-w-0 rounded-lg border text-center font-display text-2xl leading-none font-bold tabular-nums outline-none placeholder:text-ink-subtle focus:border-ink";
-  const open = block.rows.filter((r) => !r.done).length;
-  const sets = bySet(block.rows);
-  const before = bySet(last?.sets ?? []);
-  const today = sets.map((set) => (set.some((r) => rowGap(r, unit, bw, ex?.timed)) ? null : asSet(set, unit)));
-  const repsOf = (set: DoneSet[]) => set.reduce((n, p) => n + p.reps, 0);
-  const strokes = sets.flatMap((set, i) => (set.some((r) => r.done) ? [{ full: before[i] && today[i] ? repsOf(today[i]) / repsOf(before[i]) : 1, pr: set.some((r) => prOf(r, unit, best, ex?.timed)) }] : []));
-  const lastRow = block.rows[block.rows.length - 1];
-  const canDrop = !ex?.timed && sets[sets.length - 1].length < 5 && !rowGap(lastRow, unit, bw) && rowKg(lastRow, unit) > 0;
-  return (
-    <motion.li
-      layout="position"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-      data-exercise={block.key}
-      className="flex flex-col gap-2 px-4 py-4 sm:px-6"
-    >
-      <div className="flex items-center gap-3">
-        {ex && (
-          <span className="shrink-0 rounded-[0.6rem] p-[2px]" style={{ background: color }} aria-hidden>
-            <ExercisePic ex={ex} className="aspect-[3/2] w-14 !rounded-lg" />
-          </span>
-        )}
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h3 className="leading-tight font-bold wrap-anywhere">{name}</h3>
-          {ex?.like && <span className="text-xs text-ink-variant">Like {ex.like}</span>}
-          {strokes.length > 0 && <Tally strokes={strokes} color={color} height={20} />}
-        </div>
-        {open > 1 && (
-          <button
-            type="button"
-            aria-label={`Tick every set of ${name}`}
-            onClick={onTickAll}
-            className="h-11 shrink-0 rounded-full px-3 text-sm font-bold text-ink-variant hover:bg-hover hover:text-ink"
-          >
-            Tick {open}
-          </button>
-        )}
-        <button
-          type="button"
-          aria-label={`Remove ${name}`}
-          onClick={onRemove}
-          className="grid size-11 shrink-0 place-items-center rounded-full text-ink-variant hover:bg-hover hover:text-ink"
-        >
-          <X className="size-4" aria-hidden />
-        </button>
-      </div>
-      {ex && last && before.length > 0 && <LastTime last={{ day: last.day, sets: before }} today={today} at={sets.findIndex((set) => set.some((r) => !r.done))} ex={ex} unit={unit} onPick={(i) => onPick(sets[i][0])} />}
-      <div className={`${grid} text-center text-xs font-bold text-ink-variant`} aria-hidden>
-        <span className="text-left">Set</span>
-        <span>{bw ? `+ ${unit}` : unit}</span>
-        <span>{ex?.timed ? "Seconds" : "Reps"}</span>
-        <span>Done</span>
-        <span />
-      </div>
-      <ol className="flex flex-col gap-1.5">
-        {block.rows.map((r, i) => {
-          const no = sets.findIndex((set) => set.includes(r)) + 1;
-          const pr = prOf(r, unit, best, ex?.timed);
-          const fieldLook = r.done ? "border-outline bg-transparent text-ink" : "border-outline-variant bg-transparent text-ink-variant";
-          return (
-            <li key={r.id} data-row={i + 1} className={grid}>
-              <span className="text-left text-sm text-ink-variant tabular-nums max-[359px]:text-xs">
-                {pr ? (
-                  <span className="rounded-full px-1.5 py-0.5 text-xs font-bold" style={{ background: color, color: EXERCISE_INK }}>
-                    PR
-                  </span>
-                ) : r.drop ? (
-                  <CornerDownRight className="size-4" role="img" aria-label="Then lighter" />
+            <div className="flex flex-col items-center gap-4 md:gap-6">
+              {most ? (
+                <p className="py-8 text-center text-ink-variant">30 sets is the most</p>
+              ) : (
+                <>
+                  {entry.drop ? (
+                    <div className="flex min-h-12 items-center gap-4">
+                      <h2 className="font-display text-[1.75rem] leading-none font-bold uppercase">Set {no}, lighter</h2>
+                      <button type="button" onClick={() => setEntry(null)} className={link}>
+                        Skip
+                      </button>
+                    </div>
+                  ) : offer ? (
+                    <button type="button" onClick={drop} className="h-12 rounded-full border-2 border-ink px-5 text-sm font-bold hover:bg-hover">
+                      Finish {count(offer, "rep")} lighter
+                    </button>
+                  ) : ex.timed && !weighted && !holding ? (
+                    <button type="button" onClick={addWeight} className={link}>
+                      Add weight
+                    </button>
+                  ) : null}
+                  {timer ? (
+                    <HoldTimer
+                      target={Math.max(1, reps)}
+                      color={ex.color}
+                      handle={hold}
+                      ready={() => !missing({ ...entry, reps: String(Math.max(1, reps)) })}
+                      onRun={setHolding}
+                      onLog={(sec) => logSet(sec)}
+                      onLonger={(sec) => changeRows(ex.key, (rows) => rows.map((r, i) => (i === rows.length - 1 ? { ...r, reps: String(sec) } : r)))}
+                      onTarget={() => setWin({ kind: "aim", aim: "hold" })}
+                    />
+                  ) : ex.timed ? (
+                    <div className="w-full max-w-72">
+                      <Stepper inputRef={repsField} label="Seconds" text={entry.reps} step={5} max={3600} under="seconds" onText={(v) => setEntry({ reps: v })} onEnter={log} />
+                    </div>
+                  ) : (
+                    <RepDial
+                      key={`${ex.key}-${no}-${entry.drop ? "drop" : ""}`}
+                      inputRef={repsField}
+                      color={ex.color}
+                      aim={aims.reps}
+                      before={entry.drop ? piecesOf(sets.at(-1) ?? []) : []}
+                      kg={rowKg(entry, unit)}
+                      print="REPS"
+                      text={entry.reps}
+                      onText={(v) => setEntry({ reps: v })}
+                      onEnter={log}
+                      className="size-[max(9rem,min(20rem,calc(100vw-10rem),33dvh))] md:size-[min(23rem,42dvh,calc(60vw-14.5rem))]"
+                    />
+                  )}
+                  {weighted && (
+                    <div inert={Boolean(holding)} className={`w-64 ${holding ? "opacity-0" : ""}`}>
+                      <Stepper
+                        inputRef={weightField}
+                        label={`${ex.bodyweight ? "Added weight" : "Weight"} in ${unit}`}
+                        text={entry.weight}
+                        step={stepOf(unit)}
+                        max={mostOf(unit)}
+                        decimal
+                        zero={!ex.bodyweight}
+                        empty={ex.bodyweight ? "BW" : "–"}
+                        under={ex.bodyweight ? `+ ${unit}` : unit}
+                        onText={(v) => {
+                          setAdding(ex.key);
+                          setEntry({ weight: v, kg: undefined });
+                        }}
+                        onEnter={() => (repsField.current ? repsField.current.focus() : log())}
+                      />
+                    </div>
+                  )}
+                </>
+              )}
+              <div className={`${foot} max-md:w-[calc(100%+2rem)] md:w-full`}>
+                {problem}
+                {holding ? (
+                  <LoadBar label={holding.label} quiet={holding.label !== "Done"} onPress={() => hold.current?.stop()} left={holding.extra ? { Icon: Plus, label: `Add ${holding.extra} s`, short: `${holding.extra} s`, onPress: () => hold.current?.longer() } : undefined} />
+                ) : most ? (
+                  <LoadBar label={next.label} onPress={leave} />
                 ) : (
-                  <span className="font-display text-xl leading-none font-bold">{no}</span>
+                  <LoadBar
+                    label={timer ? "Start the timer" : entry.drop ? "Log lighter reps" : `Log set ${no}`}
+                    onPress={() => (timer ? hold.current?.start() : log())}
+                    left={
+                      ex.timed
+                        ? { Icon: byHand ? Timer : Keyboard, label: byHand ? "Use the timer" : "Type it in", short: byHand ? "Timer" : "Type", onPress: () => setByHand((x) => !x) }
+                        : ex.bodyweight && !weighted
+                          ? { Icon: Plus, label: "Add weight", short: unit, onPress: addWeight }
+                          : undefined
+                    }
+                    right={next}
+                  />
                 )}
-              </span>
-              <input
-                data-field={`${r.id}-weight`}
-                aria-label={`${name}, set ${i + 1}: ${bw ? "added weight" : "weight"} in ${unit}`}
-                inputMode="decimal"
-                enterKeyHint="next"
-                autoComplete="off"
-                value={r.weight}
-                placeholder={bw ? "BW" : "–"}
-                onFocus={(e) => e.currentTarget.select()}
-                onKeyDown={(e) => e.key === "Enter" && onEnter(e.currentTarget)}
-                onChange={(e) => onType(r, { weight: e.target.value.replace(/[^\d.,]/g, "").slice(0, 6), kg: undefined })}
-                className={`${field} ${fieldLook}`}
-              />
-              <input
-                data-field={`${r.id}-reps`}
-                aria-label={`${name}, set ${i + 1}: ${ex?.timed ? "seconds" : "reps"}`}
-                inputMode="numeric"
-                enterKeyHint="next"
-                autoComplete="off"
-                value={r.reps}
-                placeholder="–"
-                onFocus={(e) => e.currentTarget.select()}
-                onKeyDown={(e) => e.key === "Enter" && onEnter(e.currentTarget)}
-                onChange={(e) => onType(r, { reps: e.target.value.replace(/\D/g, "").slice(0, ex?.timed ? 4 : 3) })}
-                className={`${field} ${fieldLook}`}
-              />
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={r.done}
-                aria-label={`${name}, set ${i + 1} done`}
-                onClick={() => onTick(r)}
-                className={`grid size-11 place-items-center rounded-full border-2 transition-[background-color,border-color,scale] active:scale-90 motion-reduce:active:scale-100 ${r.done ? "" : "border-outline text-ink-subtle hover:border-ink hover:text-ink"}`}
-                style={r.done ? { background: color, borderColor: color, color: EXERCISE_INK } : undefined}
-              >
-                <Check className="size-5" strokeWidth={3.25} aria-hidden />
-              </button>
-              <button
-                type="button"
-                aria-label={`${name}: remove set ${i + 1}`}
-                onClick={() => onRemoveRow(r)}
-                className="relative grid h-11 w-full place-items-center rounded-full text-ink-subtle hover:bg-hover hover:text-ink"
-              >
-                <X className="size-4" aria-hidden />
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      {block.rows.length < 30 && (
-        <div className="flex gap-1">
-          <button type="button" aria-label={`Add a set of ${name}`} onClick={onAddRow} className="inline-flex h-11 w-fit items-center gap-2 rounded-full px-3 text-sm font-bold text-ink-variant hover:bg-hover hover:text-ink">
-            <Plus className="size-4" aria-hidden /> Set
-          </button>
-          {canDrop && (
-            <button type="button" aria-label={`${name}: carry on lighter in the same set`} onClick={onAddDrop} className="inline-flex h-11 w-fit items-center gap-2 rounded-full px-3 text-sm font-bold text-ink-variant hover:bg-hover hover:text-ink">
-              <TrendingDown className="size-4" aria-hidden /> Lighter
-            </button>
-          )}
+              </div>
+            </div>
+          </div>
         </div>
-      )}
-    </motion.li>
-  );
-}
+        {windows}
+      </>
+    );
+  }
 
-/** Saved: the week's bar with this day on it. */
-function Saved({
-  day,
-  logs,
-  unit,
-  done,
-  onEdit,
-  onClose,
-}: {
-  day: string;
-  logs: FitLog[];
-  unit: Unit;
-  done: { sets: number; prs: number; kg: number; gym: boolean; muscles: Muscle[] };
-  onEdit: () => void;
-  onClose: () => void;
-}) {
-  const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart(day), i)).flatMap((d) => {
-    if (d === day) return done.gym ? [{ day: d, muscles: done.muscles, kg: done.kg }] : [];
-    const l = logs.find((x) => x.day === d);
-    return l?.gym ? [{ day: d, muscles: l.muscles, kg: l.kg }] : [];
-  });
-  const stats = [[unit, fmtWeight(done.kg, unit)], ...(done.sets ? [["Sets", String(done.sets)]] : []), ...(done.prs ? [[done.prs === 1 ? "PR" : "PRs", String(done.prs)]] : [])];
+  // ---- The workout: what is done, and what comes next
+  const queue = w.queue.flatMap((k) => byKey.get(k) ?? []);
+  const several = muscles.length > 1;
+  const only = only0 && several && muscles.includes(only0) ? only0 : null;
+  const seen = (e?: Exercise) => !only || e?.muscle === only;
+  const doneSeen = blocks.filter((b) => seen(byKey.get(b.key)));
+  // The everyday ones, yours and what you have done, the ones you do most first; the rest is behind "All exercises".
+  const fresh = exercises
+    .filter((e) => seen(e) && !blocks.some((b) => b.key === e.key) && !queue.includes(e) && (!muscles.length || muscles.includes(e.muscle)))
+    .filter((e) => COMMON.has(e.name) || isCustomKey(e.key) || sheet?.last[e.key])
+    .sort(mostUsed(sheet));
+  const side = doneSeen.length > 0;
+  const queued = queue.filter(seen);
+  const list = [...queued, ...(several && !only ? spread(fresh, muscles) : fresh)].slice(0, Math.max(CARDS, queued.length));
+  const again = sheet && !blocks.length && !queue.length ? repeatable(sheet.sessions, muscles, 1)[0] : undefined;
+  const at = Math.min(shown, list.length - 1);
+  const card = list[at] as Exercise | undefined;
+  // One thing to do next: the exercise on the card, then, once there are sets, finishing.
+  const main = total
+    ? { label: "Finish workout", onPress: () => finish() }
+    : !known
+      ? { label: failed ? "Save without sets" : "Start", quiet: true, disabled: !failed, onPress: () => finish() }
+      : card
+        ? { label: "Start", onPress: () => open(card) }
+        : { label: "All exercises", onPress: () => setAll(true) };
+  const from = (fn: () => void) => () => {
+    setWin(null);
+    fn();
+  };
   return (
     <>
-      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-x-hidden overflow-y-auto px-6 py-6 text-center">
-        {done.gym && <ChalkBurst big />}
-        <div className="flex flex-col gap-2">
-          <h2 role="status" className="font-display text-6xl leading-none font-bold uppercase">{done.gym ? "Workout saved" : "Rest day saved"}</h2>
+      {top}
+      <div className={scroll}>
+        {/* With width to spare, today's workout stands on the left (once there is one) and what to do next on the right. On a phone the two sides fall apart into one column. */}
+        <div className={`mx-auto flex min-h-full w-full flex-col justify-between gap-4 px-4 md:px-8 md:pt-4 md:pb-10 ${side ? "max-w-[1240px] md:flex-row md:items-start md:justify-start md:gap-10" : "max-w-[960px] md:justify-start md:gap-6"}`}>
+          <div className={`contents ${side ? "md:sticky md:top-4 md:flex md:w-[40%] lg:w-[36%] md:shrink-0 md:flex-col md:gap-6" : ""}`}>
+            {doneSeen.length > 0 && (
+              <ul aria-label="Done today" className="-mx-4 flex shrink-0 gap-3 overflow-x-auto px-4 [scrollbar-width:none] max-md:order-2 md:mx-0 md:flex-col md:gap-1 md:px-0">
+                {doneSeen.map((b) => {
+                  const e = byKey.get(b.key);
+                  const color = e?.color ?? "var(--steel)";
+                  return (
+                    <li key={b.key} className="shrink-0">
+                      <button type="button" disabled={!e} aria-label={`${e?.name ?? "Deleted exercise"}, ${count(setsOf(b.key), "set")}. Open it`} onClick={() => e && open(e)} className="flex w-24 flex-col items-center gap-1.5 rounded-xl transition-colors md:min-h-16 md:w-full md:flex-row md:gap-3 md:px-2 md:text-left md:hover:bg-hover">
+                        <span className="shrink-0 rounded-full p-[3px] md:rounded-xl md:p-0.5" style={{ background: color }}>
+                          {e ? <ExercisePic ex={e} className="size-17 !rounded-full md:h-11 md:w-16 md:!rounded-[0.6rem]" /> : <span className="block size-17 md:h-11 md:w-16" />}
+                        </span>
+                        <span className="w-full truncate text-center text-[0.8125rem] font-bold text-ink-variant md:flex-1 md:text-left md:text-[0.9375rem] md:leading-tight md:whitespace-normal md:text-ink">{e?.name ?? "Deleted exercise"}</span>
+                        <Tally strokes={strokesOf(b.key)} color={color} height={22} most={10} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div className={`${foot} ${side ? "max-md:order-4" : "order-4"}`}>
+              {problem}
+              {offline && (
+                <p role="status" className="flex items-center justify-between gap-3 text-sm text-ink-variant">
+                  <span className="flex items-center gap-2">
+                    <Smartphone className="size-4" aria-hidden /> In this browser only
+                  </span>
+                  <button type="button" onClick={() => void sync()} className="h-11 px-2 font-bold text-ink underline underline-offset-4">
+                    Try again
+                  </button>
+                </p>
+              )}
+              <LoadBar {...main} busy={busy && "Saving…"} left={{ Icon: Ellipsis, label: "More: muscles, repeat, say it, rest day", short: "More", onPress: () => setWin({ kind: "more" }) }} right={known ? { Icon: Search, label: "All exercises", short: "All", onPress: () => setAll(true) } : undefined} />
+            </div>
+          </div>
+          <div className={`contents min-w-0 ${side ? "md:flex md:flex-1 md:flex-col md:gap-4" : ""}`}>
+            {several && (
+              <div className="max-md:order-1">
+                <MuscleTabs
+                  muscles={muscles}
+                  only={only}
+                  onPick={(m) => {
+                    setOnly(m);
+                    setShown(0);
+                  }}
+                />
+              </div>
+            )}
+            <div className="min-w-0 max-md:order-3">
+              {known ? (
+                <NextExercises key={`${only}${list.map((e) => e.key).join()}`} list={list} at={at} unit={unit} last={sheet?.last ?? {}} onShow={setShown} onPick={open} />
+              ) : failed ? (
+                <p className="flex items-center justify-between gap-3 text-sm text-ink-variant">
+                  <span className="flex items-center gap-2">
+                    <CloudOff className="size-4" aria-hidden /> Sets didn&apos;t load
+                  </span>
+                  <button type="button" onClick={onRetry} className="h-11 px-2 font-bold text-ink underline underline-offset-4">
+                    Try again
+                  </button>
+                </p>
+              ) : (
+                <div role="status" aria-label="Loading your sets" className="h-72 animate-pulse rounded-2xl border border-outline-variant" />
+              )}
+            </div>
+          </div>
         </div>
+      </div>
+      {win?.kind === "more" && (
+        <FitWindow title="Workout" onClose={() => setWin(null)}>
+          <div className="flex flex-col">
+            <WindowRow
+              say={`${names(muscles) || "No muscles picked"}. Change muscles`}
+              title={muscles.length > 2 ? `${muscleLabel(muscles[0])} + ${muscles.length - 1}` : names(muscles) || "Muscles"}
+              left={<PlateDisc muscles={muscles} className="size-9" />}
+              onPress={from(() => {
+                setHeads("");
+                setPage("muscles");
+              })}
+            />
+            {again && <WindowRow say={`Repeat ${names(again.muscles)} from ${dayName(again.day)}`} title={`Repeat ${dayName(again.day)}`} left={<Repeat2 className="size-6" />} onPress={from(() => repeat(again))} />}
+            {known && <WindowRow say="Say or paste a workout" title="Say or paste it" left={<MessageSquareText className="size-6" />} onPress={from(() => setSaying(true))} />}
+            <WindowRow say="Make it a rest day" title="Rest day" left={<Moon className="size-6" />} onPress={from(() => pickGym(false))} />
+            {!total && <WindowRow say="Save without sets" title="Save without sets" left={<Check className="size-6" />} onPress={from(() => finish())} />}
+          </div>
+        </FitWindow>
+      )}
+      {windows}
+    </>
+  );
+}
+
+/** Takes turns between the picked muscles, so chest and triceps both show among the first few. */
+function spread(list: Exercise[], muscles: Muscle[]): Exercise[] {
+  const lanes = muscles.map((m) => list.filter((e) => e.muscle === m));
+  const out = new Set<Exercise>();
+  for (let i = 0; i < Math.max(0, ...lanes.map((l) => l.length)); i++) lanes.forEach((l) => l[i] && out.add(l[i]));
+  return [...out];
+}
+
+/** Behind an exercise's name: how it moves, last time, and the best so far. */
+function AboutWindow({ ex, aim, unit, last, best, onReps, onRemove, onClose }: { ex: Exercise; aim: number; unit: Unit; last?: DaySheet["last"][string]; best: number; /** Opens the reps a full set has. Not for holds. */ onReps?: () => void; onRemove?: () => void; onClose: () => void }) {
+  const row = "flex items-baseline justify-between gap-4 text-sm text-ink-variant";
+  const big = "font-display leading-none font-bold text-ink tabular-nums";
+  return (
+    <FitWindow title={ex.name} onClose={onClose}>
+      <ExercisePic ex={ex} move sizes="420px" className="aspect-[3/2] w-full" />
+      {ex.like && <p className="text-center text-sm text-ink-variant">Like {ex.like}</p>}
+      <div className="flex flex-col gap-3">
+        <p className={row}>
+          Last time <span className={`${big} text-xl`}>{last ? dayName(last.day) : "Never"}</span>
+        </p>
+        {last && (
+          <ul className="flex flex-wrap gap-x-4 gap-y-2.5">
+            {bySet(last.sets).map((x, i) => (
+              <li key={i} className="flex flex-col items-center gap-1">
+                <RepPlate small parts={x} of={aim} color={ex.color} className="size-12" />
+                <span className={`${big} text-lg`}>{x.map((p) => setText(p, unit, ex)).join(" + ")}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {best > 0 && (
+        <p className={`${row} border-t border-outline-variant pt-4`}>
+          {ex.timed ? "Longest hold" : "Best, for one rep"} <span className={`${big} text-3xl`}>{ex.timed ? holdText(best) : `${numText(best, unit)} ${unit}`}</span>
+        </p>
+      )}
+      {onReps && (
+        <button type="button" aria-label={`${aim} reps per set. Change it for every exercise`} onClick={onReps} className="flex min-h-12 items-center gap-1.5 border-t border-outline-variant pt-3 text-left text-sm text-ink-variant hover:text-ink">
+          <span className="flex-1">Reps per set</span> <span className={`${big} text-[1.375rem]`}>{aim}</span> <ChevronRight className="size-5" aria-hidden />
+        </button>
+      )}
+      {onRemove && <FitButton kind="outline" label="Remove today's sets" say={`Remove today's sets of ${ex.name}`} onPress={onRemove} />}
+    </FitWindow>
+  );
+}
+
+type Done = { sets: number; prs: number; /** Null: nobody weighed in. */ kg: number | null; muscles: Muscle[] };
+/** The payoff: today's plate slams onto the week's bar, and the day's numbers. */
+function Saved({ day, today, logs, unit, done, onEdit, onClose }: { day: string; today: string; logs: FitLog[]; unit: Unit; done: Done; onEdit: () => void; onClose: () => void }) {
+  const reduce = useReducedMotion();
+  const week: BarbellDay[] = Array.from({ length: 7 }, (_, i) => addDays(weekStart(day), i)).map((d) => {
+    const l = d === day ? { gym: true, muscles: done.muscles } : logs.find((x) => x.day === d);
+    return { day: d, muscles: l?.muscles ?? [], state: l?.gym ? "done" : l ? "rest" : "future", isToday: d === today, text: `${dayName(d)}: ${l?.gym ? names(l.muscles) || "gym" : l ? "rest day" : "not logged"}` };
+  });
+  const land = 0.25 + (week.filter((d) => d.state === "done").length + 2) * 0.11 + 0.5;
+  const stats: [string, string, string?][] = [
+    ...(done.sets ? [[done.sets === 1 ? "Set" : "Sets", String(done.sets)] as [string, string]] : []),
+    ...(done.prs ? [[done.prs === 1 ? "PR" : "PRs", String(done.prs)] as [string, string]] : []),
+    ...(done.kg === null ? [] : [["Body weight", fmtWeight(done.kg, unit), unit] as [string, string, string]]),
+  ];
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-8 px-5 py-8 md:gap-10">
+        {/* The bar dips as the plate lands. */}
+        <motion.div inert className="w-full max-md:mt-auto" animate={reduce ? undefined : { y: [0, 9, -2, 0] }} transition={{ delay: land, duration: 0.32 }}>
+          <WeekBarbell days={week} slam={day} />
+        </motion.div>
+        <h2 role="status" className="text-center font-display text-5xl leading-none font-bold uppercase">
+          Workout saved
+        </h2>
         <dl className="flex gap-8">
-          {stats.map(([l, v]) => (
-            <div key={l} className="flex flex-col-reverse items-center gap-1">
-              <dt className="text-sm font-semibold text-ink-variant">{l}</dt>
-              <dd className="font-display text-5xl leading-none font-bold tabular-nums">{v}</dd>
+          {stats.map(([label, v, of]) => (
+            <div key={label} className="flex flex-col-reverse items-center gap-1">
+              <dt className="text-sm text-ink-variant">{label}</dt>
+              <dd className="font-display text-5xl leading-none font-bold tabular-nums">
+                {v}
+                {of && <span className="ml-1 text-xl text-ink-variant">{of}</span>}
+              </dd>
             </div>
           ))}
         </dl>
-        {week.length > 0 && (
-          <div className="w-full max-w-md" role="img" aria-label={`${week.length} gym day${week.length === 1 ? "" : "s"} that week`}>
-            <Barbell days={week} unit={unit} size="sm" />
-          </div>
-        )}
+        <div className="w-full max-w-md max-md:mt-auto">
+          <Pair>
+            <FitButton kind="outline" label="Edit" onPress={onEdit} />
+            <FitButton label="Done" onPress={onClose} />
+          </Pair>
+        </div>
       </div>
-      <div className="flex shrink-0 gap-2 border-t border-outline-variant px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
-        <button type="button" onClick={onEdit} className="h-14 flex-1 rounded-full border border-outline font-bold text-ink-variant hover:bg-hover hover:text-ink">
-          Change something
-        </button>
-        <button type="button" autoFocus onClick={onClose} className="h-14 flex-1 rounded-full bg-primary text-lg font-bold text-primary-foreground hover:bg-primary-hover">
-          Done
-        </button>
-      </div>
-    </>
+    </div>
   );
 }

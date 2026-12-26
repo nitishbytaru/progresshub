@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
-import { ChevronDown, Copy, Cookie, Moon, Pencil, Plus, Sun, Sunrise, Trash2, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { ChevronRight, Copy, Cookie, Moon, Pencil, Plus, Sun, Sunrise, Trash2, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { copyMeal, deleteFood } from "@/app/(fit)/fit/food/actions";
 import type { CustomFood, FoodEntry } from "@/lib/fit";
 import { ALL_MEALS, MEALS, formatQty, mealLabel, type Diet, type Food, type Meal } from "@/lib/fit-foods";
@@ -12,8 +12,9 @@ import type { Targets } from "@/lib/fit-nutrition";
 import { AddFoodDialog } from "./add-food-dialog";
 import { EditFoodDialog } from "./edit-food-dialog";
 import { FoodIcon, foodFor } from "./food-icon";
-import { FuelPlate } from "./fuel-plate";
-import { SectionHead } from "./section-head";
+import { Dish } from "./dish";
+import { FitButton, FitWindow } from "./fit-window";
+import { FuelPlate, MacroWindow } from "./fuel-plate";
 import { fitBusy, fitError, fitToast, type FitToast } from "./fit-toast";
 
 const MEAL_ICON: Record<Meal, LucideIcon> = { breakfast: Sunrise, lunch: Sun, snack: Cookie, dinner: Moon, custom: UtensilsCrossed };
@@ -21,9 +22,8 @@ const addDays = (d: string, n: number) => new Date(new Date(`${d}T00:00:00Z`).ge
 const ease = [0.2, 0.9, 0.25, 1] as const;
 
 /**
- * The day's food: the fuel plate (calories + macros) on one side, the meals as a timeline on the other.
- * Meals open like an accordion; each food shows its icon; new foods drop onto their meal, removed ones
- * fold away, and on phones a row swipes left to reveal Delete.
+ * The day's food: the fuel plate, and every meal as a dinner plate with its foods on it. A press on the fuel plate opens every
+ * macro; a press on a meal opens its foods, or adds the first one.
  */
 export function FoodDiary({
   day,
@@ -46,24 +46,11 @@ export function FoodDiary({
   const [editing, setEditing] = useState<FoodEntry | null>(null);
   const [lastMeal, setLastMeal] = useState<Meal>("breakfast");
   const [swiped, setSwiped] = useState<string | null>(null);
-  // The optional fifth meal: shown once asked for, or whenever it already has food.
-  const [customOn, setCustomOn] = useState(false);
-  const hasCustom = entries.some((e) => e.meal === "custom");
-  const meals: Meal[] = customOn || hasCustom ? ALL_MEALS : MEALS;
+  /** The window that is open. */
+  const [open, setOpen] = useState<Meal | "macros" | null>(null);
+  const meals: Meal[] = entries.some((e) => e.meal === "custom") ? ALL_MEALS : MEALS;
   const [pending, start] = useTransition();
-  // Accordion: the latest meal with food starts open.
-  const [open, setOpen] = useState<Set<Meal>>(() => {
-    const latest = [...ALL_MEALS].reverse().find((m) => entries.some((e) => e.meal === m));
-    return new Set(latest ? [latest] : []);
-  });
-  const toggle = (m: Meal, force?: boolean) =>
-    setOpen((cur) => {
-      const next = new Set(cur);
-      if (force ?? !next.has(m)) next.add(m);
-      else next.delete(m);
-      return next;
-    });
-  // Entries present on first paint don't animate in; anything added later drops onto its meal.
+  // Entries present on first paint don't animate in; anything added later drops in.
   const [firstPaint] = useState(() => new Set(entries.map((e) => e.id)));
   const fresh = entries.filter((e) => !firstPaint.has(e.id)).map((e) => e.id);
 
@@ -83,213 +70,111 @@ export function FoodDiary({
     run(() => deleteFood(e.id), { title: `Removed ${e.name}`, detail: `${mealLabel(e.meal)} · ${Math.round(e.kcal)} kcal`, kind: "gone" });
   };
 
+  const add = (meal: Meal) => {
+    setOpen(null);
+    setLastMeal(meal);
+    setAdding(meal);
+  };
+  const inMeal = open && open !== "macros" ? entries.filter((e) => e.meal === open) : [];
+  const kcalOf = (list: FoodEntry[]) => Math.round(list.reduce((n, e) => n + e.kcal, 0));
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-12 md:items-start">
-        {/* Fuel plate */}
-        <section
-          aria-label="Day totals"
-          className="card-in flex min-w-0 flex-col gap-6 rounded-2xl border border-outline p-4 sm:p-6 md:sticky md:top-6 md:col-span-5"
-        >
-          <SectionHead title="Macros" />
-          <FuelPlate totals={totals} targets={targets} />
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 md:items-start">
+        <section aria-label="Day totals" className="card-in flex min-w-0 flex-col rounded-2xl border border-outline md:sticky md:top-6">
+          <button type="button" onClick={() => setOpen("macros")} className="relative rounded-2xl p-4 transition-colors hover:bg-hover sm:p-6">
+            <FuelPlate totals={totals} targets={targets} />
+            <ChevronRight className="absolute top-4 right-4 size-5 text-ink-subtle" aria-hidden />
+            <span className="sr-only">Show all macros</span>
+          </button>
           {!targets && (
-            <p className="rounded-xl border border-dashed border-outline p-3 text-sm text-ink-variant">
-              <Link href="/me" className="py-1.5 font-semibold text-ink underline underline-offset-4">
-                Set up your profile
-              </Link>{" "}
-              to see calorie and protein targets.
-            </p>
+            <Link href="/me" className="mx-4 mb-4 grid h-12 place-items-center rounded-full border border-outline font-bold hover:border-ink hover:bg-hover sm:mx-6 sm:mb-6">
+              Set up targets
+            </Link>
           )}
         </section>
 
-        {/* Meal timeline */}
-        <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-outline p-4 sm:p-6 md:col-span-7">
-        <SectionHead title="Meals">
-          <span className="text-ink">{Math.round(totals.kcal)}</span> kcal
-        </SectionHead>
-        <ol className="relative flex min-w-0 flex-col gap-1" aria-label="Meals">
-          {/* The sleeve the meals hang on. */}
-          <span className="absolute top-6 bottom-6 left-[1.1875rem] w-[3px] rounded-full bg-steel/40" aria-hidden />
-          {meals.map((meal, mi) => {
-            const items = entries.filter((e) => e.meal === meal);
-            const kcal = items.reduce((s, e) => s + e.kcal, 0);
-            const isOpen = open.has(meal);
-            const Icon = MEAL_ICON[meal];
-            return (
-              <li key={meal} className="card-in relative flex gap-3" style={{ ["--card-i" as string]: mi + 1 }}>
-                {/* Node: filled once the meal has food; pulses when its total changes. */}
-                <motion.span
-                  key={`${meal}-${items.length}`}
-                  className={`relative z-10 mt-3 grid size-10 shrink-0 place-items-center rounded-full border-2 ${items.length ? "border-ink bg-primary text-primary-foreground" : "border-steel/60 bg-background text-ink-subtle"}`}
-                  initial={{ scale: items.length ? 0.7 : 1 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: "spring", stiffness: 500, damping: 14 }}
-                  aria-hidden
-                >
-                  <Icon className="size-[18px]" />
-                </motion.span>
-
-                <section aria-label={mealLabel(meal)} className="min-w-0 flex-1 overflow-hidden border-b border-outline-variant bg-surface">
-                  <div className="flex items-center gap-2 py-2">
-                    <h2 className="flex min-w-0 flex-1">
-                      <button
-                        type="button"
-                        onClick={() => toggle(meal)}
-                        aria-expanded={isOpen}
-                        aria-controls={`meal-${meal}`}
-                        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-hover"
-                      >
-                        <span className="flex min-w-0 flex-1 flex-col gap-1">
-                          <span className="flex items-baseline gap-2">
-                            <span className={`font-display text-2xl leading-none font-bold uppercase ${items.length ? "" : "text-ink-subtle"}`}>{mealLabel(meal)}</span>
-                            <span className={`text-xs font-semibold whitespace-nowrap text-ink-subtle ${items.length ? "hidden sm:inline" : "sr-only"}`}>
-                              {items.length ? `${items.length} item${items.length === 1 ? "" : "s"}` : "Empty"}
-                            </span>
-                          </span>
-                          {items.length > 0 && (
-                            <span className="flex items-center gap-2.5">
-                              {/* Collapsed: the meal's foods as a stack of icon discs. */}
-                              <AnimatePresence initial={false}>
-                                {!isOpen && (
-                                  <motion.span
-                                    className="flex shrink-0 items-center"
-                                    initial={{ opacity: 0, width: 0 }}
-                                    animate={{ opacity: 1, width: "auto" }}
-                                    exit={{ opacity: 0, width: 0 }}
-                                    transition={{ duration: 0.25 }}
-                                    aria-hidden
-                                  >
-                                    {items.slice(0, 4).map((e, i) => (
-                                      <FoodIcon key={e.id} food={foodFor(e)} size={24} className={`ring-2 ring-surface ${i ? "-ml-2" : ""}`} />
-                                    ))}
-                                    {items.length > 4 && (
-                                      <span className="-ml-2 grid size-6 place-items-center rounded-full bg-track text-[0.625rem] font-bold ring-2 ring-surface">+{items.length - 4}</span>
-                                    )}
-                                  </motion.span>
-                                )}
-                              </AnimatePresence>
-                            </span>
-                          )}
-                        </span>
-                        {items.length > 0 && (
-                          <span className="shrink-0 font-display text-xl font-bold text-ink-variant tabular-nums">
-                            {Math.round(kcal)}
-                            <span className="ml-0.5 text-xs text-ink-subtle">kcal</span>
-                          </span>
-                        )}
-                        <ChevronDown className={`size-4 shrink-0 text-ink-subtle transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} aria-hidden />
-                      </button>
-                    </h2>
-                    {!items.length && yesterdayMeals.includes(meal) && (
-                      <button
-                        type="button"
-                        disabled={pending}
-                        onClick={() =>
-                          run(() => copyMeal(addDays(day, -1), day, meal), {
-                            title: `Copied yesterday's ${mealLabel(meal).toLowerCase()}`,
-                            detail: "Edit anything that changed",
-                          })
-                        }
-                        className="hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-outline px-3 text-xs font-bold text-ink-variant hover:bg-hover hover:text-ink sm:inline-flex"
-                      >
-                        <Copy className="size-3.5" aria-hidden /> Same as yesterday
-                      </button>
-                    )}
-                    <motion.button
+        <section aria-label="Meals" className="card-in min-w-0 rounded-2xl border border-outline px-4 py-1 sm:px-6 sm:py-2" style={{ ["--card-i" as string]: 1 }}>
+          <ul className="divide-y divide-outline-variant">
+            {meals.map((meal) => {
+              const items = entries.filter((e) => e.meal === meal);
+              const some = items.length > 0;
+              const name = mealLabel(meal);
+              const count = `${items.length} ${items.length === 1 ? "food" : "foods"}`;
+              return (
+                <li key={meal} className="flex min-h-22 items-center gap-1">
+                  <button type="button" aria-label={some ? `${name}: ${kcalOf(items)} kcal, ${count}. Show them` : `${name}: nothing yet. Add food`} onClick={() => (some ? setOpen(meal) : add(meal))} className="-ml-2 flex min-h-20 min-w-0 flex-1 items-center gap-4 rounded-xl px-2 text-left transition-colors hover:bg-hover">
+                    <Dish foods={items.map(foodFor)} Icon={MEAL_ICON[meal]} size={60} />
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className={`flex items-center gap-1 font-display text-2xl leading-none font-bold uppercase ${some ? "" : "text-ink-variant"}`}>
+                        <span className="truncate">{name}</span> {some && <ChevronRight className="size-4 shrink-0 text-ink-subtle" aria-hidden />}
+                      </span>
+                      {some && <span className="text-[0.8125rem] text-ink-variant">{count}</span>}
+                    </span>
+                    {some && <span className="font-display text-2xl leading-none font-bold tabular-nums">{kcalOf(items)}</span>}
+                  </button>
+                  {!some && yesterdayMeals.includes(meal) && (
+                    <button
                       type="button"
-                      whileTap={{ scale: 0.9, rotate: 90 }}
-                      onClick={() => {
-                        setLastMeal(meal);
-                        setAdding(meal);
-                        toggle(meal, true);
-                      }}
-                      aria-label={`Add food to ${mealLabel(meal)}`}
-                      className={`grid size-10 shrink-0 place-items-center rounded-full border transition-colors ${items.length ? "border-primary bg-primary text-primary-foreground hover:bg-primary-hover" : "border-outline text-ink hover:bg-hover"}`}
+                      disabled={pending}
+                      aria-label={`Copy ${name.toLowerCase()} from the day before`}
+                      title="Copy from the day before"
+                      onClick={() => run(() => copyMeal(addDays(day, -1), day, meal), { title: `Copied ${name.toLowerCase()}`, detail: "From the day before" })}
+                      className="flex h-12 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm text-ink-variant hover:bg-hover hover:text-ink"
                     >
-                      <Plus className="size-5" aria-hidden />
-                    </motion.button>
-                  </div>
-
-                  {/* Body: rows animate open; inert while closed. */}
-                  <div
-                    id={`meal-${meal}`}
-                    inert={!isOpen}
-                    className={`grid transition-[grid-template-rows] duration-300 ease-out ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
-                  >
-                    <div className="overflow-hidden">
-                      {items.length > 0 ? (
-                        <ul className="border-t border-outline-variant">
-                          <AnimatePresence initial={false}>
-                            {items.map((e, i) => (
-                              <EntryRow
-                                key={e.id}
-                                e={e}
-                                index={i}
-                                open={isOpen}
-                                fresh={fresh.includes(e.id)}
-                                swiped={swiped === e.id}
-                                onSwipe={(on) => setSwiped(on ? e.id : null)}
-                                onEdit={() => setEditing(e)}
-                                onRemove={() => remove(e)}
-                                pending={pending}
-                              />
-                            ))}
-                          </AnimatePresence>
-                        </ul>
-                      ) : (
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant px-4 py-4">
-                          <p className="text-sm text-ink-subtle">Nothing yet<span className="sr-only"> for {mealLabel(meal).toLowerCase()}</span></p>
-                          {meal === "custom" && (
-                            <button type="button" onClick={() => setCustomOn(false)} className="h-9 rounded-full px-3 text-xs font-bold text-ink-variant underline-offset-4 hover:text-ink hover:underline">
-                              Hide
-                            </button>
-                          )}
-                          {yesterdayMeals.includes(meal) && (
-                            <button
-                              type="button"
-                              disabled={pending}
-                              onClick={() =>
-                                run(() => copyMeal(addDays(day, -1), day, meal), {
-                                  title: `Copied yesterday's ${mealLabel(meal).toLowerCase()}`,
-                                  detail: "Edit anything that changed",
-                                })
-                              }
-                              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-outline px-3 text-xs font-bold text-ink-variant hover:bg-hover hover:text-ink sm:hidden"
-                            >
-                              <Copy className="size-3.5" aria-hidden /> Same as yesterday
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </section>
+                      <Copy className="size-3.5" aria-hidden /> Day before
+                    </button>
+                  )}
+                  <button type="button" onClick={() => add(meal)} aria-label={`Add food to ${name}`} className="-mr-3 grid size-12 shrink-0 place-items-center rounded-full hover:bg-hover">
+                    <Plus className="size-[1.375rem]" aria-hidden />
+                  </button>
+                </li>
+              );
+            })}
+            {meals.length < ALL_MEALS.length && (
+              <li>
+                <button type="button" onClick={() => add("custom")} className="flex min-h-14 w-full items-center justify-between text-[0.9375rem] text-ink-variant hover:text-ink">
+                  Another meal <Plus className="size-[1.125rem]" aria-hidden />
+                </button>
               </li>
-            );
-          })}
+            )}
+          </ul>
+        </section>
 
-          {/* Optional fifth meal. */}
-          {!customOn && !hasCustom && (
-            <motion.li className="relative mt-3 flex gap-3" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-              <span className="relative z-10 mt-1 grid size-10 shrink-0 place-items-center rounded-full border-2 border-dashed border-steel/60 bg-background text-ink-subtle" aria-hidden>
-                <Plus className="size-4" />
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomOn(true);
-                  toggle("custom", true);
-                }}
-                className="flex h-12 flex-1 items-center gap-2 rounded-2xl border border-dashed border-outline px-4 text-sm font-bold text-ink-variant transition-colors hover:border-ink-subtle hover:bg-hover hover:text-ink"
-              >
-                <UtensilsCrossed className="size-4" aria-hidden /> Add custom meal
-              </button>
-            </motion.li>
-          )}
-        </ol>
-        </div>
-
+        {open === "macros" && <MacroWindow totals={totals} targets={targets} onClose={() => setOpen(null)} />}
+        {open && open !== "macros" && (
+          <FitWindow title={mealLabel(open)} onClose={() => setOpen(null)} className="max-h-[92dvh] overflow-y-auto [scrollbar-width:none] sm:max-w-lg">
+            {inMeal.length ? (
+              <>
+                <div className="flex items-center gap-5">
+                  <Dish foods={inMeal.map(foodFor)} Icon={MEAL_ICON[open]} size={128} />
+                  <p className="flex flex-col gap-2 font-display leading-none font-bold tabular-nums">
+                    <span className="text-[3.5rem]">
+                      {kcalOf(inMeal)}
+                      <span className="ml-1.5 text-xl text-ink-variant">kcal</span>
+                    </span>
+                    <span className="text-2xl text-macro-protein">
+                      {Math.round(inMeal.reduce((n, e) => n + e.protein, 0))}
+                      <span className="ml-1.5 text-base text-ink-variant">g protein</span>
+                    </span>
+                  </p>
+                </div>
+                <ul className="-mx-4">
+                  <AnimatePresence initial={false}>
+                    {inMeal.map((e, i) => (
+                      <EntryRow key={e.id} e={e} index={i} open fresh={fresh.includes(e.id)} swiped={swiped === e.id} onSwipe={(on) => setSwiped(on ? e.id : null)} onEdit={() => setEditing(e)} onRemove={() => remove(e)} pending={pending} />
+                    ))}
+                  </AnimatePresence>
+                </ul>
+              </>
+            ) : (
+              <p className="text-sm text-ink-variant">Nothing here yet</p>
+            )}
+            <div className="flex">
+              <FitButton kind="outline" label="Add food" onPress={() => add(open)} />
+            </div>
+          </FitWindow>
+        )}
         <EditFoodDialog entry={editing} onClose={() => setEditing(null)} />
         <AddFoodDialog
           open={adding !== null}

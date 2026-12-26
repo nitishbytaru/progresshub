@@ -4,10 +4,9 @@ import { useActionState, useEffect, useRef, useState, type CSSProperties, type R
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Mars, Scale, TrendingDown, TrendingUp, Venus } from "lucide-react";
 import { DIET_LABEL, type Diet } from "@/lib/fit-foods";
 import {
-  ACTIVITY,
   GOAL_LABEL,
   targets,
   type Activity,
@@ -15,63 +14,22 @@ import {
   type Goal,
   type Sex,
 } from "@/lib/fit-nutrition";
-import { UNIT_COOKIE, fmtWeight, type Unit } from "@/lib/fit-units";
+import { UNIT_COOKIE, fmtWeight, fromKg, parseWeight, type Unit } from "@/lib/fit-units";
 import { saveProfile, type ProfileState } from "./actions";
 import { fitBusy, fitError, fitToast } from "@/components/fit/fit-toast";
 import { YearPicker } from "./year-picker";
 import { PlateLoader } from "@/components/fit/plate-loader";
+import { Loaded } from "@/components/fit/loaded-bar";
+import { ActivityLadder } from "./activity-ladder";
+import { DayPegs, DietList, SlideSwitch, Tiles } from "./choosers";
 import { SectionHead } from "@/components/fit/section-head";
+
+const GOALS = ([["lose", TrendingDown], ["maintain", Scale], ["gain", TrendingUp]] as const).map(([value, Icon]) => ({ value: value as Goal, label: GOAL_LABEL[value], top: <Icon className="size-7" /> }));
+const PACES = [["0.25", "gentle"], ["0.5", "steady"], ["0.75", "firm"], ["1", "hard"]];
 
 const rememberUnit = (u: Unit) => {
   document.cookie = `${UNIT_COOKIE}=${u}; path=/; max-age=31536000; samesite=lax`;
 };
-
-/** A row of pill options that behaves like a radio group. */
-function Segmented<T extends string>({
-  name,
-  value,
-  options,
-  onChange,
-  cols,
-}: {
-  name: string;
-  value: T;
-  options: { value: T; label: string; hint?: string }[];
-  onChange: (v: T) => void;
-  cols?: string;
-}) {
-  return (
-    <div role="radiogroup" className={`grid gap-2 ${cols ?? "grid-cols-2"}`}>
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(o.value)}
-            className={`flex min-h-12 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-colors ${
-              on
-                ? "border-ink bg-primary text-primary-foreground"
-                : "border-outline text-ink-variant hover:bg-hover hover:text-ink"
-            }`}
-          >
-            <span className="text-sm font-bold">{o.label}</span>
-            {o.hint && (
-              <span
-                className={`text-xs ${on ? "text-primary-foreground/70" : "text-ink-subtle"}`}
-              >
-                {o.hint}
-              </span>
-            )}
-          </button>
-        );
-      })}
-      <input type="hidden" name={name} value={value} />
-    </div>
-  );
-}
 
 function Field({
   label,
@@ -158,6 +116,9 @@ export function ProfileForm({
   );
 
   const setUnit = (u: Unit) => {
+    // The target is the same weight in the new unit, not the same digits.
+    const typed = parseWeight(target, unit);
+    if ("kg" in typed) setTarget(fmtWeight(typed.kg, u));
     setUnitState(u);
     rememberUnit(u);
   };
@@ -190,15 +151,7 @@ export function ProfileForm({
       body: (
         <>
           <Field label="Sex" hint="for the calorie formula">
-            <Segmented
-              name="sex"
-              value={sex}
-              onChange={setSex}
-              options={[
-                { value: "male", label: "Male" },
-                { value: "female", label: "Female" },
-              ]}
-            />
+            <SlideSwitch name="sex" label="Sex, for the calorie formula" options={[{ value: "male", label: "Male", Icon: Mars }, { value: "female", label: "Female", Icon: Venus }]} value={sex} onPick={setSex} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Birth year">
@@ -218,17 +171,7 @@ export function ProfileForm({
             </Field>
           </div>
           <Field label="Activity" hint="outside the gym too">
-            <Segmented
-              name="activity"
-              value={activity}
-              onChange={setActivity}
-              cols="grid-cols-1 sm:grid-cols-2"
-              options={(Object.keys(ACTIVITY) as Activity[]).map((a) => ({
-                value: a,
-                label: ACTIVITY[a].label,
-                hint: ACTIVITY[a].hint,
-              }))}
-            />
+            <ActivityLadder value={activity} onChange={setActivity} />
           </Field>
         </>
       ),
@@ -238,16 +181,7 @@ export function ProfileForm({
       body: (
         <>
           <Field label="Goal">
-            <Segmented
-              name="goal"
-              value={goal}
-              onChange={setGoal}
-              cols="grid-cols-3"
-              options={(["lose", "maintain", "gain"] as Goal[]).map((g) => ({
-                value: g,
-                label: GOAL_LABEL[g],
-              }))}
-            />
+            <Tiles name="goal" label="Goal" options={GOALS} value={goal} onPick={setGoal} />
           </Field>
           <Field label="Target weight" hint="optional">
             <div className="flex items-center gap-3">
@@ -259,46 +193,20 @@ export function ProfileForm({
                 className={inputCls}
                 aria-label={`Target weight in ${unit}`}
               />
-              <div
-                role="radiogroup"
-                aria-label="Weight unit"
-                className="flex h-14 shrink-0 rounded-xl border border-outline p-1"
-              >
-                {(["kg", "lb"] as const).map((u) => (
-                  <button
-                    key={u}
-                    type="button"
-                    role="radio"
-                    aria-checked={unit === u}
-                    onClick={() => setUnit(u)}
-                    className={`w-12 rounded-lg text-sm font-bold ${unit === u ? "bg-primary text-primary-foreground" : "text-ink-subtle hover:text-ink"}`}
-                  >
-                    {u}
-                  </button>
-                ))}
-              </div>
-              <input type="hidden" name="unit" value={unit} />
+              <SlideSwitch name="unit" label="Weight unit" options={[{ value: "kg", label: "kg" }, { value: "lb", label: "lb" }]} value={unit} onPick={setUnit} className="w-32 shrink-0" />
             </div>
           </Field>
           {goal !== "maintain" && (
-            <Field label="Pace" hint="per week">
-              <Segmented
+            <Field label="Pace" hint={`${unit} a week`}>
+              <Tiles
                 name="weekly_rate_kg"
+                label="Change per week"
+                options={PACES.map(([r, word]) => {
+                  const n = unit === "lb" ? fromKg(Number(r), "lb").toFixed(1) : r;
+                  return { value: r, label: word, say: `${n} ${unit} a week, ${word}`, top: n };
+                })}
                 value={rate}
-                onChange={setRate}
-                cols="grid-cols-4"
-                options={["0.25", "0.5", "0.75", "1"].map((r) => ({
-                  value: r,
-                  label: `${r} kg`,
-                  hint:
-                    r === "0.25"
-                      ? "gentle"
-                      : r === "0.5"
-                        ? "steady"
-                        : r === "0.75"
-                          ? "firm"
-                          : "hard",
-                }))}
+                onPick={setRate}
               />
             </Field>
           )}
@@ -313,32 +221,10 @@ export function ProfileForm({
       body: (
         <>
           <Field label="Diet">
-            <Segmented
-              name="diet"
-              value={diet}
-              onChange={setDiet}
-              cols="grid-cols-2 lg:grid-cols-4"
-              options={(["vegan", "veg", "egg", "nonveg"] as Diet[]).map(
-                (d) => ({ value: d, label: DIET_LABEL[d] }),
-              )}
-            />
+            <DietList value={diet} onPick={setDiet} />
           </Field>
-          <Field label="Gym days per week" hint="your target">
-            <div className="grid grid-cols-8 gap-1.5" role="radiogroup">
-              {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  role="radio"
-                  aria-checked={gymDays === n}
-                  onClick={() => setGymDays(n)}
-                  className={`h-16 rounded-lg border font-display text-2xl font-bold transition-colors ${gymDays === n ? "border-ink bg-primary text-primary-foreground" : n > 0 && n < gymDays ? "border-steel bg-steel/30 text-ink" : "border-outline text-ink-variant hover:bg-hover"}`}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-            <input type="hidden" name="gym_days_target" value={gymDays} />
+          <Field label="Gym days a week" hint={`${gymDays} / 7`}>
+            <DayPegs value={gymDays} onPick={setGymDays} />
           </Field>
         </>
       ),
@@ -366,7 +252,7 @@ export function ProfileForm({
   const age = Number(birth) > 1900 ? Number(today.slice(0, 4)) - Number(birth) : null;
   const summary = [
     [height ? `${height} cm` : "—", age ? `${age}y` : null].filter(Boolean).join(" · "),
-    goal === "maintain" ? GOAL_LABEL[goal] : `${GOAL_LABEL[goal]} · ${rate}/wk`,
+    goal === "maintain" ? GOAL_LABEL[goal] : `${GOAL_LABEL[goal]} · ${unit === "lb" ? fromKg(Number(rate), "lb").toFixed(1) : rate}/wk`,
     `${DIET_LABEL[diet]} · ${gymDays}d`,
   ];
   const slide = {
@@ -527,27 +413,20 @@ export function ProfileForm({
 
         {preview ? (
           <>
-            {/* Burn vs eat: two bars on one scale instead of a sentence. */}
+            {/* Burn vs eat: a plate per 100 kcal, on one scale instead of a sentence. */}
             <div
               role="img"
               aria-label={`Burn about ${preview.tdee} kcal, eat ${preview.kcal} kcal: ${preview.adjust === 0 ? "maintenance" : `${preview.adjust > 0 ? "+" : ""}${preview.adjust} kcal a day`}${preview.floored ? ", held at a safe minimum" : ""}`}
               className="flex flex-col gap-2"
             >
               {[
-                ["Burn", preview.tdee, "bg-steel"],
-                ["Eat", preview.kcal, "bg-ink"],
+                ["Burn", preview.tdee, "var(--steel)"],
+                ["Eat", preview.kcal, "var(--chalk)"],
               ].map(([l, v, c]) => (
                 <div key={l as string} className="grid grid-cols-[40px_1fr_52px] items-center gap-2">
                   <span className="text-xs text-ink-subtle">{l}</span>
-                  <span className="h-2 overflow-hidden rounded-full bg-track">
-                    <motion.span
-                      className={`block h-full origin-left rounded-full ${c}`}
-                      initial={reduce ? false : { scaleX: 0 }}
-                      animate={{ scaleX: (v as number) / Math.max(preview.tdee, preview.kcal) }}
-                      transition={{ duration: reduce ? 0 : 0.8, ease: EASE }}
-                    />
-                  </span>
-                  <span className="text-right text-xs tabular-nums">
+                  <Loaded amount={v as number} most={Math.max(preview.tdee, preview.kcal)} each={100} color={c as string} />
+                  <span className="text-right font-display text-xl leading-none font-bold tabular-nums">
                     <Num value={v as number} />
                   </span>
                 </div>
@@ -557,27 +436,21 @@ export function ProfileForm({
                 {preview.floored && " · safe min"}
               </span>
             </div>
-            {/* The macros loaded on a bar: taller plate, more grams. Same colours as the Food page. */}
-            <dl className="relative grid grid-cols-3 gap-x-3">
-              <span aria-hidden className="absolute inset-x-0 top-16 h-2.5 -translate-y-1/2 rounded-full bg-steel/60" />
+            {/* A plate per macro, its rim in the macro's colour. */}
+            <dl className="flex justify-between gap-2">
               {(
                 [
-                  ["Protein", preview.protein, "bg-macro-protein"],
-                  ["Carbs", preview.carbs, "bg-macro-carbs"],
-                  ["Fiber", preview.fiber, "bg-macro-fiber"],
+                  ["Protein", preview.protein, "var(--macro-protein)"],
+                  ["Carbs", preview.carbs, "var(--macro-carbs)"],
+                  ["Fiber", preview.fiber, "var(--macro-fiber)"],
                 ] as const
               ).map(([l, v, c]) => (
-                <div key={l} className="relative flex flex-col-reverse items-center gap-2">
-                  <dt className="text-sm text-ink-variant">{l}</dt>
-                  <dd className="grid h-32 w-full place-items-center">
-                    <span
-                      className={`grid w-full place-items-center rounded-lg font-display text-3xl leading-none font-bold text-primary-foreground transition-[height] duration-500 motion-reduce:transition-none ${c}`}
-                      style={{ height: `${40 + (60 * v) / Math.max(preview.protein, preview.carbs, preview.fiber, 1)}%` }}
-                    >
-                      <span>
-                        <Num value={v} />
-                        <span className="text-base">g</span>
-                      </span>
+                <div key={l} className="flex min-w-0 flex-1 flex-col-reverse items-center gap-2.5">
+                  <dt className="font-display text-[1.0625rem] leading-none font-bold uppercase" style={{ color: c }}>{l}</dt>
+                  <dd className="grid aspect-square w-full max-w-28 place-items-center rounded-full border-[9px] bg-panel-high font-display text-[1.75rem] leading-none font-bold" style={{ borderColor: c }}>
+                    <span>
+                      <Num value={v} />
+                      <span className="ml-0.5 text-base text-ink-variant">g</span>
                     </span>
                   </dd>
                 </div>
