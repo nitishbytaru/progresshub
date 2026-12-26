@@ -4,7 +4,7 @@
  */
 import { EVERYDAY, EXERCISES, type Exercise } from "./fit-exercises";
 import { maxReps, newRow, numText, rowGap, type Block } from "./fit-sheet";
-import { KG_PER_LB, isMuscle, withArmParts, type Muscle, type Unit } from "./fit-units";
+import { KG_PER_LB, isMuscle, type Muscle, type Unit } from "./fit-units";
 
 /** The longest text that is read. */
 export const SAY_MAX = 1500;
@@ -51,7 +51,7 @@ const RANK = new Map(EXERCISES.map((e, i) => [e.key, i]));
  */
 export function matchExercise(said: Pick<Said, "name" | "muscle">, all: Exercise[]): { ex: Exercise | null; near: Exercise[] } {
   const mine = [...words(said.name)];
-  const fits = (e: Exercise) => !said.muscle || withArmParts([said.muscle]).includes(e.muscle);
+  const fits = (e: Exercise) => !said.muscle || said.muscle === e.muscle;
   const scored = all
     .map((e) => {
       const theirs = words(e.name);

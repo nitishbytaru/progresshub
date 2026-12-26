@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { EXERCISE_INK, type Exercise } from '../../src/lib/fit-exercises';
 import { numText, type DaySheet } from '../../src/lib/fit-sheet';
-import { MUSCLES, muscleLabel, withArmParts, type Muscle, type Unit } from '../../src/lib/fit-units';
+import { MUSCLES, muscleLabel, type Muscle, type Unit } from '../../src/lib/fit-units';
 import { Big, ExercisePic, PLATE } from './fit-kit';
 import { ArrowLeft, ChevronRight, Search, X } from './icons';
 import { holdText } from './fit-log-set';
@@ -23,7 +23,7 @@ export function ExercisePicker({ all, unit, muscles, start, last, order, sets, o
   const [q, setQ] = useState('');
   const list = useMemo(() => {
     const words = q.split(/\s+/).map(flat).filter(Boolean).map(one);
-    const inFilter = (e: Exercise) => filter === 'all' || withArmParts(filter === 'picked' ? muscles : [filter]).includes(e.muscle);
+    const inFilter = (e: Exercise) => filter === 'all' || (filter === 'picked' ? muscles : [filter]).includes(e.muscle);
     if (!q.trim()) return all.filter(inFilter).sort(order);
     const hits = words.length ? all.filter(e => words.every(w => flat(e.name).includes(w))) : [];
     const inside = hits.filter(inFilter);

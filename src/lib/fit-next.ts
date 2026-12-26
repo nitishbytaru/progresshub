@@ -1,31 +1,22 @@
 /** What to train next. One answer for the website and the app, on Home and on Coach. */
 import { fallbackPlan, mergeWeek, type WeekPlanRow } from "./fit-coach-plan";
 import { addDays, analyze, type FitLog, type FitStats } from "./fit-stats";
-import { overlaps, type Muscle } from "./fit-units";
+import type { Muscle } from "./fit-units";
 
 export type Split = FitStats["muscles"];
 
-/** Whether a day with these muscles counts for `m`: biceps and triceps days are arms days too. */
-export const worksOn = (ms: Muscle[], m: Muscle) => (m === "arms" ? overlaps(ms, m) : ms.includes(m));
-
-/** The stats Home shows. Arms is worked by biceps and triceps days as well, so it counts those. */
-export function homeStats(logs: FitLog[], today: string, gymBefore?: number): FitStats {
-  const all = analyze(logs, today, gymBefore);
-  const arms = analyze(logs.map((l) => (worksOn(l.muscles, "arms") ? { ...l, muscles: ["arms" as const] } : l)), today).muscles.find((m) => m.muscle === "arms")!;
-  return { ...all, muscles: all.muscles.map((m) => (m.muscle === "arms" ? arms : m)) };
-}
+/** The stats Home shows. */
+export const homeStats = analyze;
 
 const wait = (m: Split[number]) => m.daysAgo ?? 9999;
 /**
- * What to train next first, then the longest wait. Next is the group that has rested longest, counting groups that work
- * the same muscles: Arms is not next the day after biceps, even if it was never ticked. A tie goes to fewer days in 30.
+ * What to train next first, then the longest wait. A tie goes to fewer days in 30.
  * A muscle in `skipped` is never next.
  */
 export function rankMuscles(muscles: Split, skipped: Muscle[] = []): { next: Muscle | null; ranked: Split } {
-  const rest = (m: Split[number]) => Math.min(...muscles.filter((o) => overlaps([o.muscle], m.muscle)).map(wait));
   const byWait = [...muscles].sort((a, b) => wait(b) - wait(a) || a.count30 - b.count30);
   if (!muscles.some((m) => m.lastDay)) return { next: null, ranked: byWait };
-  const first = byWait.filter((m) => !skipped.includes(m.muscle)).sort((a, b) => rest(b) - rest(a))[0];
+  const first = byWait.find((m) => !skipped.includes(m.muscle));
   if (!first) return { next: null, ranked: byWait };
   return { next: first.muscle, ranked: [first, ...byWait.filter((m) => m !== first)] };
 }

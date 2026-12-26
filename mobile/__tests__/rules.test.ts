@@ -23,8 +23,9 @@ test('after a day that trained nearly everything, the plan picks what is left', 
   const merged = mergeWeek(null, logs, today).days;
   const plan = fallbackPlan({ today, merged, logs, gymLeft: 2 });
   const [fri, sat] = [plan[4], plan[5]];
+  // Biceps too: an arms day doesn't train them.
   expect(fri.muscles.length).toBeGreaterThan(0);
-  expect(fri.muscles.every(m => ['back', 'shoulders'].includes(m))).toBe(true);
+  expect(fri.muscles.every(m => ['back', 'biceps', 'shoulders'].includes(m))).toBe(true);
   // Saturday takes a rested muscle too, not the first pairing on the list.
   expect(sat.muscles.some(m => ['back', 'shoulders'].includes(m))).toBe(true);
 });

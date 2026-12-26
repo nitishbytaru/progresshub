@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { CustomExerciseRow } from '../../src/lib/fit-exercises';
 import { EXERCISE_BY_KEY, customKey } from '../../src/lib/fit-exercises';
 import { rowKg, setRows, withoutRow, type Block, type Row } from '../../src/lib/fit-sheet';
-import { MUSCLES, overlaps, type Muscle, type Unit } from '../../src/lib/fit-units';
+import { MUSCLES, type Muscle, type Unit } from '../../src/lib/fit-units';
 import { OFFLINE, tellSaved } from './data';
 import { loadSetIds, saveDay } from './fit-data';
 
@@ -123,7 +123,7 @@ export const forgetWorkout = (uid: string, day: string) => void write(() => Asyn
 export function trained(w: Workout): { list: Muscle[]; empty: Muscle[] } {
   const sets = w.blocks.filter(b => b.rows.length).map(b => muscleOf(b.key, w.own)).filter(m => m !== undefined);
   if (!sets.length) return { list: w.muscles, empty: [] };
-  const has = (m: Muscle) => overlaps(sets, m) || w.kept.includes(m);
+  const has = (m: Muscle) => sets.includes(m) || w.kept.includes(m);
   return { list: MUSCLES.filter(m => sets.includes(m) || (w.muscles.includes(m) && has(m))), empty: w.muscles.filter(m => !has(m)) };
 }
 

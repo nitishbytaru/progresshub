@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { addDays, type FitLog } from '../../src/lib/fit-stats';
 import { MUSCLES, muscleLabel, type Muscle } from '../../src/lib/fit-units';
 import { Avatar, type Me } from './avatar';
-import { Big, PLATE, Stamp, useClank, worksOn } from './fit-kit';
+import { Big, PLATE, Stamp, useClank } from './fit-kit';
 import { Peg, Post } from './muscle-rack';
 import { PLATE_BODY, STEEL, useTheme } from './theme';
 import { More, Muted, Sheet, useLayout } from './ui';
@@ -85,7 +85,7 @@ export function LifterCard({ me, logs, today }: { me: Me | null; logs: FitLog[];
   const longest = Math.max(...name.split(/\s+/).map(w => w.length));
   const size = Math.max(20, Math.min(rail && !short ? 56 : 46, room / (longest * 0.5)));
   const recent = logs.filter(l => l.gym && l.day >= addDays(today, -29));
-  const split = MUSCLES.map(m => ({ m, n: recent.filter(l => worksOn(l.muscles, m)).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+  const split = MUSCLES.map(m => ({ m, n: recent.filter(l => l.muscles.includes(m)).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
   const days = recent.length === 1 ? 'gym day' : 'gym days';
   return (
     <View style={{ borderWidth: 1, borderColor: t.line, borderRadius: 16, overflow: 'hidden' }}>

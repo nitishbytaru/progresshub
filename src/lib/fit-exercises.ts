@@ -1,6 +1,6 @@
 /** Exercise library for set logging, mapped to the muscle groups. Client-safe. */
 import { MORE } from "./fit-exercises-more";
-import { withArmParts, type Muscle } from "./fit-units";
+import type { Muscle } from "./fit-units";
 
 export type Exercise = {
   key: string;
@@ -72,6 +72,14 @@ const ROWS: ExerciseRow[] = [
   ["ez-bar-curl", "EZ-bar curl (curved bar)", "biceps", "isolation"], ["reverse-lat-pulldown", "Reverse-grip lat pulldown", "back", "compound"],
   ["machine-row", "Machine row (Hammer Strength)", "back", "compound"],
   ["side-plank", "Side plank", "abs", "isolation", true, true],
+  // Arms: forearms and grip.
+  ["palms-up-barbell-wrist-curl-over-a-bench", "Palms-up barbell wrist curl over a bench", "arms", "isolation"],
+  ["palms-down-wrist-curl-over-a-bench", "Palms-down wrist curl over a bench", "arms", "isolation"],
+  ["farmers-walk", "Farmer's walk", "arms", "compound", false, true],
+  ["wrist-roller", "Wrist roller", "arms", "isolation"],
+  ["cable-wrist-curl", "Cable wrist curl", "arms", "isolation"],
+  ["plate-pinch", "Plate pinch", "arms", "isolation", false, true],
+  ["finger-curl", "Finger curl", "arms", "isolation"],
 ];
 
 /**
@@ -129,7 +137,7 @@ const MOVES = new Set("curl press row pulldown pushdown pullup chinup pushup rai
 const joinedUp = (name: string) => plain(name.toLowerCase().replace(/\b(pull|push|chin|sit|step)[\s-]?(up|down)s?\b/g, "$1$2").replace(/\bflyes\b/g, "fly")).split(" ");
 const WORDS = EXERCISES.map((e, i) => ({ e, words: joinedUp(e.name), everyday: i < ROWS.length }));
 /** Shown when no name comes close: a well-known exercise for the same muscle. */
-const TYPICAL: Partial<Record<Muscle, string>> = { arms: "barbell-curl", abs: "crunch" };
+const TYPICAL: Partial<Record<Muscle, string>> = { abs: "crunch" };
 for (const e of EXERCISES) TYPICAL[e.muscle] ??= e.key;
 /**
  * Photos for an exercise of your own: the built-in one with the same words, else the closest name (same movement, the same
@@ -144,7 +152,7 @@ export function borrowed(name: string, muscle: Muscle): Pick<Exercise, "image" |
   for (const { e, words, everyday } of WORDS) {
     const shared = words.filter((w) => mine.has(w));
     if (!shared.some((w) => MOVES.has(w))) continue;
-    const score = shared.length * 3 - (words.length - shared.length) + (withArmParts([muscle]).includes(e.muscle) ? 4 : 0) + (everyday ? 2 : 0);
+    const score = shared.length * 3 - (words.length - shared.length) + (e.muscle === muscle ? 4 : 0) + (everyday ? 2 : 0);
     if (score > top) [best, top] = [e, score];
   }
   best ??= EXERCISES.find((e) => e.key === TYPICAL[muscle]);

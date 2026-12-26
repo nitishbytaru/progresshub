@@ -5,7 +5,7 @@ import { ArrowLeft, Check, Plus, Search } from "lucide-react";
 import { addCustomExercise } from "@/app/(fit)/fit/log/set-actions";
 import { EXERCISES, EXERCISE_INK, customKey, toExercises, type CustomExerciseRow, type Exercise } from "@/lib/fit-exercises";
 import { mostUsed, setText, type DaySheet } from "@/lib/fit-sheet";
-import { MUSCLES, PLATE, muscleLabel, withArmParts, type Muscle, type Unit } from "@/lib/fit-units";
+import { MUSCLES, PLATE, muscleLabel, type Muscle, type Unit } from "@/lib/fit-units";
 import { ExercisePic } from "./exercise-pic";
 import { LoadBar } from "./load-bar";
 
@@ -53,7 +53,7 @@ export function ExercisePicker({
   const all = useMemo(() => [...EXERCISES, ...toExercises(custom)], [custom]);
   const list = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).map(flat).filter(Boolean).map(one);
-    const inFilter = (e: Exercise) => filter === "all" || withArmParts(filter === "picked" ? picked : [filter]).includes(e.muscle);
+    const inFilter = (e: Exercise) => filter === "all" || (filter === "picked" ? picked : [filter]).includes(e.muscle);
     const named = all.filter((e) => words.every((w) => flat(e.name).includes(w)));
     const inside = named.filter(inFilter);
     // A muscle you chose stays chosen. "Today's" was chosen for you, so it gives way when it has nothing.

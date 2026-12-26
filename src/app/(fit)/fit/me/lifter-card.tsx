@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { HexPhoto } from "@/components/fit/hex-photo";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { addDays, type FitLog } from "@/lib/fit-stats";
-import { MUSCLES, PLATE, muscleLabel, withArmParts, type Muscle } from "@/lib/fit-units";
+import { MUSCLES, PLATE, muscleLabel, type Muscle } from "@/lib/fit-units";
 
 const DAYS = 30;
 const TALL = 104;
@@ -49,7 +49,7 @@ function Rack({ split }: { split: { m: Muscle; n: number }[] }) {
 /** Who you are, and what you trained in 30 days: photo, name and a rack with one plate per muscle. The rack opens the count of days. */
 export function LifterCard({ name, handle, photo, logs, today }: { name: string; handle: string | null; photo: string | null; logs: FitLog[]; today: string }) {
   const recent = logs.filter((l) => l.gym && l.day >= addDays(today, 1 - DAYS));
-  const split = MUSCLES.map((m) => ({ m, n: recent.filter((l) => withArmParts([m]).some((x) => l.muscles.includes(x))).length }))
+  const split = MUSCLES.map((m) => ({ m, n: recent.filter((l) => l.muscles.includes(m)).length }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n);
   const days = recent.length === 1 ? "gym day" : "gym days";

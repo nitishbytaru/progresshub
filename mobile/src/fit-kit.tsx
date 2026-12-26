@@ -1,6 +1,5 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { worksOn } from '../../src/lib/fit-next';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { EXERCISE_PHOTOS } from './exercise-photos';
 import { EXERCISES, borrowed, type Exercise, type CustomExerciseRow, customKey } from '../../src/lib/fit-exercises';
@@ -129,7 +128,6 @@ export type BarbellDay = {
   text: string;
 };
 
-export { worksOn };
 
 const BAR_H = 148;
 /** A gym day still to do: an empty outline, thinner than a loaded plate. */
@@ -187,7 +185,7 @@ export function WeekBarbell({ days, goal = 0, highlight = null, empty, slam, onD
   const { rail, short } = useLayout();
   const [width, setWidth] = useState(0);
   const loaded = days.filter(d => d.state === 'done' || (d.state === 'planned' && d.isToday));
-  const faded = (d: BarbellDay) => highlight !== null && !worksOn(d.muscles, highlight);
+  const faded = (d: BarbellDay) => highlight !== null && !d.muscles.includes(highlight);
   // On a tablet the whole bar grows with its card. A phone on its side has no height for that.
   const k = rail && !short ? Math.max(1, Math.min(1.7, width / 340)) : 1;
   const tall = Math.round(BAR_H * k);
