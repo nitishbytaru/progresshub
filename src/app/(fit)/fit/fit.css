@@ -212,6 +212,27 @@ input[type="number"] {
   animation-delay: calc(0.25s + var(--i, 0) * 110ms);
 }
 
+/* A plate rolling in from the right: it turns as far as a wheel its size would over that distance. */
+@keyframes plate-roll {
+  from { transform: translateX(150%) rotate(172deg); }
+}
+.plate-roll {
+  animation: plate-roll 1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* The streak's kettlebell swings on its chain and comes to rest. */
+@keyframes bell-swing {
+  0% { transform: rotate(11deg); }
+  22% { transform: rotate(-7deg); }
+  44% { transform: rotate(4.5deg); }
+  64% { transform: rotate(-2.5deg); }
+  82% { transform: rotate(1.2deg); }
+  100% { transform: none; }
+}
+.bell-swing {
+  animation: bell-swing 3.4s ease-in-out backwards;
+}
+
 /* A plate dropping into its slot: one hard shake, like iron landing on iron. */
 @keyframes clank-shake {
   0% { transform: translateX(0); }
@@ -268,6 +289,8 @@ input[type="number"] {
   .plate-spin,
   .coffee-card:is(:hover, :focus-visible) .coffee-bell,
   .plate-load,
+  .plate-roll,
+  .bell-swing,
   .plate-loop > *,
   .food-flash,
   .ex-move {

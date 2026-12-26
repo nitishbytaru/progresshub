@@ -9,6 +9,7 @@ import { GOAL } from "@/lib/progress";
 import { OpenLogButton } from "@/components/progress/log-launcher";
 import { StoppedIcon } from "@/components/progress/race-icons";
 import { cn } from "@/lib/utils";
+import { RaceTrack } from "@/components/progress/race-track";
 
 export type Creator = {
   name: string;
@@ -181,16 +182,11 @@ export function LeaderboardTable({ creators, today, racing, finishers, inactive,
                         <span className="hidden text-subtle sm:inline"> · {c.total >= GOAL ? "done" : `${fmtCompact(GOAL - c.total)} left`}</span>
                       </span>
                     </span>
-                    <span
-                      className="h-1.5 overflow-hidden rounded-full bg-surface-highest"
-                      role="img"
-                      aria-label={`${fmt(c.total)} of 500,000, ${c.total >= GOAL ? "goal reached" : `${fmt(GOAL - c.total)} to go`}`}
-                    >
-                      <span
-                        className={cn("animate-track-fill block h-full rounded-full", c.isYou || c.total >= GOAL ? "bg-distance" : "bg-distance-dim")}
-                        style={{ width: `${Math.min(pct, 100)}%` }}
-                      />
-                    </span>
+                    <RaceTrack
+                      pct={pct}
+                      className={c.isYou || c.total >= GOAL ? "bg-distance" : "bg-distance-dim"}
+                      label={`${fmt(c.total)} of 500,000, ${c.total >= GOAL ? "goal reached" : `${fmt(GOAL - c.total)} to go`}`}
+                    />
                   </span>
                   <span className="hidden flex-col items-end md:flex">
                     <span className={cn("font-mono text-sm font-semibold", c.lastGain && c.lastGain > 0 && "text-primary")}>

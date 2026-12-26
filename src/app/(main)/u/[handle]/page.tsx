@@ -7,12 +7,14 @@ import { TrajectoryChart } from "@/components/progress/trajectory-chart";
 import { fmt, fmtPct } from "@/lib/format";
 import { GOAL, milestones } from "@/lib/progress";
 import { cardPath, cardVersion, getPublicProgress } from "@/lib/public";
+import { createClient } from "@/lib/supabase/server";
 import { DriverForm } from "./driver-form";
 import { DriverIntro } from "./driver-intro";
 import { MilestoneRoad } from "./milestone-road";
 import { ProfileSkeleton } from "./profile-skeleton";
 import { PublicHeader } from "./public-header";
 import { RaceInvite } from "./race-invite";
+import { ReportCreator } from "./report-creator";
 import { StartingGrid } from "./starting-grid";
 import { getPublicShareData } from "@/lib/share-data";
 import { buildShareCard, isShareKind } from "@/lib/share-cards";
@@ -123,7 +125,20 @@ async function Profile({ params }: Props) {
         </div>
       )}
 
-      <p className="text-center text-xs text-subtle">Totals are self-reported daily from X analytics.</p>
+      <div className="flex flex-col gap-2">
+        <p className="text-center text-xs text-subtle">Totals are self-reported daily from X analytics.</p>
+        <Suspense>
+          <Report id={profile.id} handle={profile.handle} />
+        </Suspense>
+      </div>
     </div>
   );
+}
+
+/** Only for someone signed in, and never on their own page. */
+async function Report({ id, handle }: { id: string; handle: string }) {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const me = data?.claims.sub;
+  return me && me !== id ? <ReportCreator id={id} handle={handle} /> : null;
 }

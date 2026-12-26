@@ -26,3 +26,6 @@ export function productOrigins(hostHeader: string) {
   }
   return { x: "https://x.progresshub.space", fit: "https://fit.progresshub.space" };
 }
+
+/** Remembers the half used last, on every subdomain, so progresshub.space can open it. */
+export const HALF_COOKIE = "half";

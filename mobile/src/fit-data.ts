@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import type { CustomExerciseRow } from '../../src/lib/fit-exercises';
-import { adaptiveTdee, type FitProfile } from '../../src/lib/fit-nutrition';
+import { observedBurn, type FitProfile } from '../../src/lib/fit-nutrition';
 import { buildSheet, dayRows, type DayInput, type DaySheet, type WorkoutSet } from '../../src/lib/fit-sheet';
 import { addDays, type FitLog } from '../../src/lib/fit-stats';
 import { isMuscle, isUnit, type Unit } from '../../src/lib/fit-units';
@@ -33,9 +33,8 @@ export async function loadFitProfile(uid: string): Promise<FitProfile | null> {
 /** What you really burn a day, from four weeks of food and two months of weigh-ins; undefined until there is enough. Every target uses it. */
 export async function loadBurn(uid: string, logs: FitLog[]): Promise<number | undefined> {
   const today = localToday();
-  const perDay = new Map<string, number>();
-  (must(await supabase.from('food_logs').select('day, kcal').eq('user_id', uid).gte('day', addDays(today, -28)).lte('day', today)) ?? []).forEach(r => perDay.set(r.day, (perDay.get(r.day) ?? 0) + Number(r.kcal)));
-  return adaptiveTdee([...perDay].map(([day, kcal]) => ({ day, kcal })), logs.filter(l => l.day >= addDays(today, -60)))?.tdee;
+  const food = must(await supabase.from('food_logs').select('day, kcal').eq('user_id', uid).gte('day', addDays(today, -28)).lte('day', today)) ?? [];
+  return observedBurn(food.map(r => ({ day: r.day, kcal: Number(r.kcal) })), logs, today);
 }
 
 const UNIT_KEY = 'fit-unit';

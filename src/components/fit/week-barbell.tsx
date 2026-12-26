@@ -83,9 +83,11 @@ function Mark({ d }: { d: BarbellDay }) {
  * The week as a loaded barbell: one plate per session on each sleeve, collar outward in day order, both sides alike.
  * Trained days are solid plates, today's planned session is an outline; later ones wait in the row of days. A slim row of the seven days sits under it; tap one to open it.
  */
-export function WeekBarbell({ days, highlight = null, empty }: { days: BarbellDay[]; highlight?: Muscle | null; empty?: ReactNode }) {
+export function WeekBarbell({ days, goal = 0, highlight = null, empty, slam }: { days: BarbellDay[]; /** Gym days aimed for: the ones still to do wait on the bar as thin outlines. */ goal?: number; highlight?: Muscle | null; empty?: ReactNode; /** This day's plate goes on last. */ slam?: string }) {
   const loaded = days.filter((d) => d.state === "done" || (d.state === "planned" && d.isToday));
-  const thin = loaded.length > 4;
+  // An empty bar shows its button instead.
+  const left = loaded.length ? Math.max(0, goal - loaded.length) : 0;
+  const thin = loaded.length + left / 3 > 4;
   const faded = (d: BarbellDay) => highlight !== null && !d.muscles.includes(highlight);
   const steel = "shrink-0 bg-steel";
 
@@ -101,10 +103,13 @@ export function WeekBarbell({ days, highlight = null, empty }: { days: BarbellDa
           title={d.text}
           onClick={() => openLog(d.day)}
           className="plate-load h-full min-w-0 shrink basis-7 rounded-md bg-background outline-2 outline-offset-2 outline-transparent transition-[outline-color] enabled:hover:outline-ink-subtle disabled:cursor-default sm:basis-10 lg:basis-14"
-          style={{ "--from": side, "--i": i } as CSSProperties}
+          style={{ "--from": side, "--i": d.day === slam ? loaded.length + 2 : i } as CSSProperties}
         >
           {d.state === "done" ? <StampedPlate muscles={d.muscles} dim={faded(d)} thin={thin} /> : <PlannedPlate muscles={d.muscles} dim={faded(d)} thin={thin} />}
         </button>
+      ))}
+      {Array.from({ length: left }, (_, i) => (
+        <span key={`left-${i}`} className={`h-full w-2.5 shrink-0 rounded border-[1.5px] border-steel bg-background sm:w-3.5 lg:w-4 ${highlight ? "opacity-25" : "opacity-70"}`} />
       ))}
     </div>
   );
@@ -143,9 +148,11 @@ export function WeekBarbell({ days, highlight = null, empty }: { days: BarbellDa
               <span className="grid h-5 place-items-center" aria-hidden>
                 <Mark d={d} />
               </span>
-              <span className="grid min-h-5 place-items-center font-display text-base leading-none font-bold tabular-nums sm:text-lg" aria-hidden>
-                {d.sub}
-              </span>
+              {d.sub && (
+                <span className="grid min-h-5 place-items-center font-display text-base leading-none font-bold tabular-nums sm:text-lg" aria-hidden>
+                  {d.sub}
+                </span>
+              )}
             </button>
           </li>
         ))}

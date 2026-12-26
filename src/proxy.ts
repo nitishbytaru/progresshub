@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { hostKind, productOrigins } from "@/lib/hosts";
+import { HALF_COOKIE, hostKind, productOrigins } from "@/lib/hosts";
 import { COOKIE_OPTIONS, SUPABASE_KEY, SUPABASE_URL, hasSupabaseEnv } from "@/lib/supabase/env";
 
 const PUBLIC_PATHS = ["/login", "/auth"];
@@ -60,7 +60,20 @@ export async function proxy(request: NextRequest) {
   if (kind !== "hub" && (path === "/hub" || path.startsWith("/hub/"))) {
     return NextResponse.rewrite(new URL("/404-no-route", request.url));
   }
+  const half = request.cookies.get(HALF_COOKIE)?.value;
+  // Only the app's own pages count: a landing page or someone's public page is not a choice.
+  if (claims && kind !== "hub" && half !== kind && !path.startsWith("/api/") && !(kind === "x" && (path === "/" || path.startsWith("/u/")))) {
+    response.cookies.set(HALF_COOKIE, kind, { ...COOKIE_OPTIONS, path: "/", maxAge: 31_536_000, sameSite: "lax" });
+  }
   if (kind === "hub") {
+    // Signed in, the main address opens the half used last, as the app does. /welcome always shows both.
+    if (path === "/" && claims && (half === "x" || half === "fit")) {
+      const origins = productOrigins(host);
+      const res = NextResponse.redirect(half === "fit" ? origins.fit : `${origins.x}/analytics`, 307);
+      res.headers.set("Cache-Control", "private, no-store");
+      response.cookies.getAll().forEach((c) => res.cookies.set(c));
+      return res;
+    }
     if (path === "/" || path === "/welcome") {
       const url = request.nextUrl.clone();
       url.pathname = "/hub";

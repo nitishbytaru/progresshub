@@ -4,6 +4,8 @@ import { useEffect, useId, useRef } from "react";
 import { animate, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import type { Targets } from "@/lib/fit-nutrition";
+import { FitWindow } from "./fit-window";
+import { Shaker } from "./shaker";
 
 type Totals = { kcal: number; protein: number; carbs: number; fiber: number };
 type Key = keyof Totals;
@@ -13,10 +15,10 @@ type Key = keyof Totals;
  * the top-left carries its name, written along the curve in the ring's colour.
  */
 const RINGS: { k: Key; label: string; tile: string; r: number; w: number; color: string; unit: string }[] = [
-  { k: "kcal", label: "KCAL", tile: "Calories", r: 84, w: 11, color: "var(--macro-kcal)", unit: "" },
-  { k: "protein", label: "PROTEIN", tile: "Protein", r: 68, w: 9, color: "var(--macro-protein)", unit: "g" },
-  { k: "carbs", label: "CARBS", tile: "Carbs", r: 55, w: 9, color: "var(--macro-carbs)", unit: "g" },
-  { k: "fiber", label: "FIBER", tile: "Fiber", r: 42, w: 9, color: "var(--macro-fiber)", unit: "g" },
+  { k: "kcal", label: "KCAL", tile: "Calories", r: 86, w: 9, color: "var(--macro-kcal)", unit: "" },
+  { k: "protein", label: "PROTEIN", tile: "Protein", r: 74.5, w: 8, color: "var(--macro-protein)", unit: "g" },
+  { k: "carbs", label: "CARBS", tile: "Carbs", r: 64, w: 8, color: "var(--macro-carbs)", unit: "g" },
+  { k: "fiber", label: "FIBER", tile: "Fiber", r: 53.5, w: 8, color: "var(--macro-fiber)", unit: "g" },
 ];
 const SWEEP = 300; // degrees of each ring used for the value
 const C = 100; // centre
@@ -48,9 +50,8 @@ function Roll({ to }: { to: number }) {
 }
 
 /**
- * The day's fuel as a bumper-plate gauge: four labelled rings (calories, protein, carbs, fiber), each in
- * its own colour, filling toward its target; any calories over target run on as a dashed inner lap.
- * The hub counts what's left, and a matching row below gives the exact numbers.
+ * The day's fuel as a bumper plate: four named rings filling toward their targets (calories over target run on as a dashed
+ * inner lap), what is left in the hub, protein under it. Every other number is in `MacroWindow`, a press away.
  */
 export function FuelPlate({ totals, targets }: { totals: Totals; targets: Targets | null }) {
   const uid = useId().replace(/:/g, "");
@@ -68,7 +69,7 @@ export function FuelPlate({ totals, targets }: { totals: Totals; targets: Target
       <div className="relative shrink-0">
         <svg
           viewBox="0 0 200 200"
-          className="size-64 sm:size-60 lg:size-64"
+          className="size-[min(19rem,78vw)] lg:size-[22rem]"
           role="img"
           aria-label={
             targets
@@ -106,10 +107,10 @@ export function FuelPlate({ totals, targets }: { totals: Totals; targets: Target
                 />
                 {g.k === "kcal" && over && (
                   <motion.path
-                    d={arc(g.r - 9.5, SWEEP)}
+                    d={arc(g.r - 6.2, SWEEP)}
                     fill="none"
                     stroke={g.color}
-                    strokeWidth="2.5"
+                    strokeWidth="2"
                     strokeDasharray="3 3"
                     initial={{ pathLength: 0 }}
                     animate={{ pathLength: Math.min(1, f - 1) }}
@@ -118,7 +119,7 @@ export function FuelPlate({ totals, targets }: { totals: Totals; targets: Target
                 )}
                 <text
                   fill={g.color}
-                  fontSize={g.k === "kcal" ? 8 : 6.8}
+                  fontSize={g.k === "kcal" ? 7.4 : 6.8}
                   fontWeight="800"
                   letterSpacing="0.6"
                   dominantBaseline="central"
@@ -133,39 +134,55 @@ export function FuelPlate({ totals, targets }: { totals: Totals; targets: Target
           })}
 
           {/* Hub. */}
-          <circle cx={C} cy={C} r="31" fill="var(--rubber)" stroke="var(--outline)" strokeWidth="1" />
+          <circle cx={C} cy={C} r="46" fill="var(--background)" stroke="var(--outline)" strokeWidth="1" />
         </svg>
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <div className="flex flex-col items-center leading-none">
-            <span className="font-display text-[2.1rem] font-bold tabular-nums">
+            <span className="font-display text-[3.25rem] font-bold lg:text-6xl tabular-nums">
               <Roll to={left === null ? totals.kcal : Math.abs(left)} />
             </span>
-            <span className="mt-0.5 text-[0.625rem] font-bold tracking-[0.14em] text-ink-subtle uppercase">
-              {left === null ? "kcal" : over ? "kcal over" : "kcal left"}
+            <span className="mt-1 text-sm font-bold text-ink-variant">
+              {left === null ? "kcal eaten" : over ? "kcal over" : "kcal left"}
             </span>
           </div>
         </div>
       </div>
 
-      {/* The exact numbers, one slim row under a rule in each ring's colour. */}
-      <dl className="grid w-full min-w-0 grid-cols-4 gap-3">
-        {RINGS.map((g) => (
-          <div key={g.k} className="flex min-w-0 flex-col gap-1.5 border-t-2 pt-2.5" style={{ borderColor: g.color }}>
-            <dt className="text-xs font-semibold text-ink-variant">{g.tile}</dt>
-            <dd className="font-display text-2xl leading-none font-bold tabular-nums">
-              <Roll to={totals[g.k]} />
-              {targets?.[g.k] ? (
-                <span className="block pt-1 text-sm text-ink-subtle">
-                  / {targets[g.k]}
-                  {g.unit}
-                </span>
-              ) : (
-                <span className="ml-0.5 text-sm text-ink-subtle">{g.unit}</span>
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <p className="flex items-center gap-2 text-[0.9375rem] text-ink-variant">
+        <span className="size-2 rounded-full bg-macro-protein" aria-hidden />
+        {!targets ? `${Math.round(totals.protein)} g protein` : targets.protein > totals.protein ? `${Math.round(targets.protein - totals.protein)} g protein left` : "Protein done"}
+      </p>
     </div>
+  );
+}
+
+/** Behind the plate: every macro as a shaker filling to its target, with what is left. */
+export function MacroWindow({ totals, targets, onClose }: { totals: Totals; targets: Targets | null; onClose: () => void }) {
+  return (
+    <FitWindow title="Macros" onClose={onClose} className="sm:max-w-lg">
+      <ul className="grid grid-cols-4 gap-3">
+        {RINGS.map((g, i) => {
+          const goal = targets?.[g.k];
+          const left = goal === undefined ? null : Math.round(goal - totals[g.k]);
+          const word = left === null ? "eaten" : left < 0 ? "over" : "left";
+          return (
+            <li key={g.k} className="flex min-w-0 flex-col items-center leading-none">
+              <Shaker share={goal === undefined ? null : totals[g.k] / Math.max(1, goal)} color={g.color} i={i} />
+              <span className="mt-3.5 font-display text-[1.0625rem] font-bold uppercase" style={{ color: g.color }}>
+                {g.tile}
+              </span>
+              <span className="mt-1.5 font-display text-[2rem] font-bold tabular-nums">{Math.abs(left ?? Math.round(totals[g.k]))}</span>
+              <span className="mt-1 text-[0.8125rem] text-ink-variant">{g.unit ? `${g.unit} ${word}` : word}</span>
+              {goal !== undefined && (
+                <span className="mt-2 font-display text-[0.9375rem] font-bold text-ink-variant tabular-nums">
+                  {Math.round(totals[g.k])}/{Math.round(goal)}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {targets && <p className="text-center text-[0.8125rem] text-ink-variant">Estimates, not medical advice</p>}
+    </FitWindow>
   );
 }

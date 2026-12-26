@@ -7,7 +7,7 @@ import { PLATE } from "@/lib/fit-units";
  * shows the movement; otherwise just the start frame. Own exercises without a photo get their muscle's
  * plate colour with a dumbbell.
  */
-export function ExercisePic({ ex, move = false, className = "", round = false }: { ex: Exercise; move?: boolean; className?: string; round?: boolean }) {
+export function ExercisePic({ ex, move = false, className = "", round = false, sizes }: { ex: Exercise; move?: boolean; className?: string; round?: boolean; /** How wide it is shown, when that is large: the browser then takes the sharp 750 px photo. */ sizes?: string }) {
   const shape = round ? "rounded-full" : "rounded-xl";
   if (!ex.image) {
     return (
@@ -16,13 +16,17 @@ export function ExercisePic({ ex, move = false, className = "", round = false }:
       </span>
     );
   }
+  const photo = (frame: 0 | 1) => ({
+    src: `${ex.image}-${frame}.webp`,
+    ...(sizes && { sizes, srcSet: `${ex.image}-${frame}.webp 360w, ${ex.image!.replace("/fit/exercises/", "/fit/photos/")}-${frame}.webp 750w` }),
+  });
   return (
     <span className={`relative block shrink-0 overflow-hidden bg-white ${shape} ${className}`} aria-hidden>
       {/* eslint-disable-next-line @next/next/no-img-element -- tiny static frames; next/image adds nothing here */}
-      <img src={`${ex.image}-0.webp`} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+      <img {...photo(0)} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
       {move && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={`${ex.image}-1.webp`} alt="" loading="lazy" decoding="async" className="ex-move absolute inset-0 size-full object-cover" />
+        <img {...photo(1)} alt="" loading="lazy" decoding="async" className="ex-move absolute inset-0 size-full object-cover" />
       )}
     </span>
   );

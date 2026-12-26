@@ -8,6 +8,7 @@ import { SAY_MAX, matchExercise, saidBlock, saidText, type SaidSet } from "@/lib
 import type { Block } from "@/lib/fit-sheet";
 import type { Unit } from "@/lib/fit-units";
 import { ExercisePic } from "./exercise-pic";
+import { SetWords } from "./last-time";
 import { LoadBar } from "./load-bar";
 
 type Listener = { lang: string; continuous: boolean; interimResults: boolean; start: () => void; stop: () => void; abort: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
@@ -67,14 +68,16 @@ export function SayWorkout({ unit, all, onAdd, onClose }: { unit: Unit; all: Exe
     });
   };
 
-  const ready = useMemo(() => (items ?? []).filter((i) => i.ex), [items]);
-  const count = ready.reduce((n, i) => n + i.sets.length, 0);
+  // Only whole sets go on the day: one without its weight is logged by hand.
+  const blocks = useMemo(() => (items ?? []).flatMap((i) => (i.ex ? [saidBlock(i.sets, i.ex, unit)] : [])).map((b) => ({ ...b, rows: b.rows.filter((r) => r.done) })).filter((b) => b.rows.length), [items, unit]);
+  const count = blocks.reduce((n, b) => n + b.rows.length, 0);
+  const missing = (items ?? []).reduce((n, i) => n + i.sets.length, 0) - count;
   const edit = (id: number, patch: Partial<Item> | null) => setItems((cur) => (cur ?? []).flatMap((i) => (i.id !== id ? [i] : patch && (patch.sets?.length ?? 1) ? [{ ...i, ...patch }] : [])));
   const back = { Icon: ArrowLeft, label: items ? "Back to the text" : "Back to the sets", short: "Back", onPress: () => (items ? setItems(null) : onClose()), disabled: pending };
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 pt-5 pb-6 sm:px-6">
+      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 pt-5 pb-6 sm:px-6">
         <h2 className="font-display text-4xl leading-none font-bold uppercase">
           {items ? "Check it" : canHear ? "Say it" : "Paste it"} {!items && <span className="text-ink-subtle">{canHear ? "or paste it" : "or type it"}</span>}
         </h2>
@@ -139,9 +142,9 @@ export function SayWorkout({ unit, all, onAdd, onClose }: { unit: Unit; all: Exe
                         type="button"
                         aria-label={`Set ${n + 1}: ${saidText(s, unit, i.ex)}. Leave it out`}
                         onClick={() => edit(i.id, { sets: i.sets.filter((_, k) => k !== n) })}
-                        className="inline-flex h-11 items-center gap-2 rounded-full bg-secondary px-3.5 font-display text-lg leading-none font-bold tabular-nums hover:bg-hover"
+                        className="inline-flex h-11 items-center gap-2 rounded-full border border-outline px-4 font-display text-lg leading-none font-bold tabular-nums hover:bg-hover"
                       >
-                        {saidText(s, unit, i.ex)} <X className="size-3.5 text-ink-subtle" aria-hidden />
+                        {i.ex && (s.kg !== null || i.ex.bodyweight || i.ex.timed) ? <SetWords parts={[{ kg: s.kg ?? 0, reps: s.reps }]} ex={i.ex} unit={unit} /> : saidText(s, unit, i.ex).replace("×", "").replace(/(\d+)$/, "$1 reps")} <X className="size-3.5 text-ink-subtle" aria-hidden />
                       </button>
                     </li>
                   ))}
@@ -158,12 +161,12 @@ export function SayWorkout({ unit, all, onAdd, onClose }: { unit: Unit; all: Exe
             {note}
           </p>
         )}
-        {items && ready.length < items.length && <p className="text-center text-xs text-ink-variant">{items.length - ready.length} still to pick</p>}
+        {missing > 0 && <p role="status" className="text-center text-sm text-ink-variant">{missing} {missing === 1 ? "set needs" : "sets need"} an exercise or a weight, and won&apos;t be added</p>}
         <LoadBar
           label={items ? `Add ${count} set${count === 1 ? "" : "s"}` : "Read it"}
           busy={pending && "Reading…"}
           disabled={items ? !count : !text.trim()}
-          onPress={() => (items ? onAdd(ready.map((i) => saidBlock(i.sets, i.ex!, unit))) : read())}
+          onPress={() => (items ? onAdd(blocks) : read())}
           left={back}
         />
       </div>

@@ -3,6 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import type { CSSProperties } from "react";
 import { HexPhoto } from "@/components/fit/hex-photo";
+import { MuscleRack } from "@/components/fit/loaded-bar";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { addDays, type FitLog } from "@/lib/fit-stats";
 import { MUSCLES, PLATE, muscleLabel, type Muscle } from "@/lib/fit-units";
@@ -84,20 +85,10 @@ export function LifterCard({ name, handle, photo, logs, today }: { name: string;
           </span>
           <Rack split={split} />
         </DialogTrigger>
-        <DialogContent className="gap-4 rounded-2xl border border-outline p-5 ring-0 sm:max-w-[420px]">
-          <DialogTitle className="text-lg font-bold">Last {DAYS} days</DialogTitle>
+        <DialogContent className="max-h-[92dvh] gap-4 overflow-y-auto [scrollbar-width:none] rounded-2xl border border-outline p-5 ring-0 sm:max-w-[420px]">
+          <DialogTitle className="font-display text-3xl leading-none font-bold uppercase">Last {DAYS} days</DialogTitle>
           {count("text-5xl")}
-          <ul className="flex flex-col gap-2.5 border-t border-outline-variant pt-4">
-            {split.map(({ m, n }) => (
-              <li key={m} aria-label={`${muscleLabel(m)}: ${n} ${n === 1 ? "day" : "days"}`} className="grid grid-cols-[5.5rem_1fr_1.75rem] items-center gap-3">
-                <span className="text-sm text-ink-variant">{muscleLabel(m)}</span>
-                <span className="h-3 rounded-full bg-track">
-                  <span className="block h-full rounded-full" style={{ width: `${(n / split[0].n) * 100}%`, background: PLATE[m].fill }} />
-                </span>
-                <span className="text-right font-display text-2xl leading-none font-bold">{n}</span>
-              </li>
-            ))}
-          </ul>
+          <MuscleRack split={split} />
         </DialogContent>
       </Dialog>
     </section>

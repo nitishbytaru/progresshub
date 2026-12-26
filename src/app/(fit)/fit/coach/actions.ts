@@ -8,7 +8,7 @@ import { COACH, COACH_AI_CAP, MAX_TURNS, setCounts, validateMealEdit, validateWe
 import { cleanIngredients, remainingMeals, validatePrep } from "@/lib/fit-coach-meals";
 import { fallbackPlan, lastTrained, lockedDays, mergeWeek, openDays, validatePlan, WEEKDAYS } from "@/lib/fit-coach-plan";
 import { MEALS, mealLabel, type CoreMeal } from "@/lib/fit-foods";
-import { adaptiveTdee, sum, targets } from "@/lib/fit-nutrition";
+import { observedBurn, sum, targets } from "@/lib/fit-nutrition";
 import { addDays, weekStart } from "@/lib/fit-stats";
 import { MUSCLES } from "@/lib/fit-units";
 import { createClient } from "@/lib/supabase/server";
@@ -101,14 +101,12 @@ export async function generateMealPrep(list: string[]): Promise<PrepResult> {
   if (!user) return { error: "Your session expired. Sign in again." };
   const ingredients = cleanIngredients(list);
   if (!ingredients.length) return { error: "Add the ingredients you have first." };
-  const [profile, { logs }, food] = await Promise.all([getProfile(), getWeights(60), getFoodRange(addDays(today, -28), today)]);
+  const [profile, { logs }, food] = await Promise.all([getProfile(), getWeights(61), getFoodRange(addDays(today, -28), today)]);
   const kg = logs[0]?.kg ?? null;
   if (!profile || !kg) return { error: "Set up your profile and log a weight so the coach knows your targets." };
 
-  const perDay = new Map<string, number>();
-  food.forEach((e) => perDay.set(e.day, (perDay.get(e.day) ?? 0) + e.kcal));
-  const observed = adaptiveTdee([...perDay].map(([day, kcal]) => ({ day, kcal })), logs.map((l) => ({ day: l.day, kg: l.kg })));
-  const t = targets(profile, kg, today, observed?.tdee);
+  const burn = observedBurn(food, logs, today);
+  const t = targets(profile, kg, today, burn);
   const todays = food.filter((e) => e.day === today);
   const eaten = sum(todays);
   const logged = new Set(todays.map((e) => e.meal));
@@ -177,10 +175,8 @@ async function coachState(today: string) {
   const [profile, { logs }, plan, prep, food] = await Promise.all([getProfile(), getWeights(120), getWeekPlan(monday), getMealPrep(today), getFoodRange(addDays(today, -28), today)]);
   const merged = mergeWeek(plan, logs, today);
   const kg = logs[0]?.kg ?? null;
-  const perDay = new Map<string, number>();
-  food.forEach((e) => perDay.set(e.day, (perDay.get(e.day) ?? 0) + e.kcal));
-  const observed = adaptiveTdee([...perDay].map(([day, kcal]) => ({ day, kcal })), logs.map((l) => ({ day: l.day, kg: l.kg })));
-  const t = profile && kg ? targets(profile, kg, today, observed?.tdee) : null;
+  const burn = observedBurn(food, logs, today);
+  const t = profile && kg ? targets(profile, kg, today, burn) : null;
   const todays = food.filter((e) => e.day === today);
   const eaten = sum(todays);
   const logged = new Set(todays.map((e) => e.meal));
@@ -336,4 +332,14 @@ export async function clearCoachChat(): Promise<ChatResult> {
   if (!user) return { error: "Your session expired. Sign in again." };
   await supabase.from("coach_chats").delete().eq("user_id", user.id).eq("day", today);
   return { turns: [] };
+}
+
+/** Sends one of Coach's replies to us for review, as the app does. */
+export async function reportReply(text: string): Promise<{ error?: string }> {
+  const { supabase, user } = await session();
+  if (!user) return { error: "Your session expired. Sign in again." };
+  const content = String(text).trim().slice(0, 1000);
+  if (!content) return { error: "Nothing to report." };
+  const { error } = await supabase.from("content_reports").insert({ kind: "coach_reply", content });
+  return error ? { error: "Couldn't send the report. Try again in a moment." } : {};
 }

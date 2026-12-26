@@ -1,3 +1,4 @@
+import { RaceTrack } from "@/components/progress/race-track";
 import { Check, Flag } from "lucide-react";
 import { fmtCompact, fmtDateShort, fmtPct } from "@/lib/format";
 import { GOAL, MILESTONE_STEP, type MilestoneStatus } from "@/lib/progress";
@@ -112,13 +113,9 @@ function NextMilestone({ total, milestones }: { total: number; milestones: Miles
           <span className="font-semibold text-primary">{fmtPct((total / GOAL) * 100)}</span> of 500K
         </span>
       </div>
-      <div
-        className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-surface-highest"
-        role="img"
-        aria-label={next ? `${fmtCompact(total)} on the way to the next milestone, ${fmtCompact(end)}` : "500K reached"}
-      >
-        <div className="animate-track-fill h-full rounded-full bg-distance" style={{ width: `${pct}%` }} />
-      </div>
+      <span className="mt-3 block">
+        <RaceTrack pct={pct} label={next ? `${fmtCompact(total)} on the way to the next milestone, ${fmtCompact(end)}` : "500K reached"} />
+      </span>
       <div className="mt-2 flex items-center justify-between gap-3 font-mono text-xs text-muted-foreground">
         <span>{fmtCompact(start)}</span>
         <span className="flex items-center gap-1 font-semibold text-primary">

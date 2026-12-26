@@ -3,6 +3,7 @@
  * calories comes from here (the AI never invents targets).
  */
 import type { Diet } from "./fit-foods";
+import { addDays } from "./fit-stats";
 
 export type Sex = "male" | "female";
 export type Activity = "sedentary" | "light" | "moderate" | "active" | "very_active";
@@ -118,4 +119,11 @@ export function adaptiveTdee(
   const tdee = Math.round(meanIntake - (delta * KCAL_PER_KG) / gapDays);
   if (tdee < 1000 || tdee > 6000) return null;
   return { tdee, days: logged.length };
+}
+
+/** What someone really burns a day, from four weeks of food and two months of weigh-ins; undefined until there is enough. Every page and the app use it, so they all show one target. */
+export function observedBurn(food: { day: string; kcal: number }[], logs: { day: string; kg: number }[], today: string): number | undefined {
+  const perDay = new Map<string, number>();
+  food.filter((e) => e.day >= addDays(today, -28) && e.day <= today).forEach((e) => perDay.set(e.day, (perDay.get(e.day) ?? 0) + e.kcal));
+  return adaptiveTdee([...perDay].map(([day, kcal]) => ({ day, kcal })), logs.filter((l) => l.day >= addDays(today, -60)))?.tdee;
 }

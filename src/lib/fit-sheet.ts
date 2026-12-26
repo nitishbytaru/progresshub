@@ -147,6 +147,18 @@ export type Row = { id: string; /** Every database row behind it (a long hold ha
 export type Block = { key: string; rows: Row[] };
 export type Draft = { at: number; weight: string; weightTouched: boolean; weighed?: boolean; unit: Unit; gym: boolean | null; muscles: Muscle[]; blocks: Block[] | null; removed: string[]; /** Set rows the server had when this was kept. One that it no longer has was deleted on another device. */ sent?: string[] };
 
+/** Numbers set but not logged yet: the next set of an exercise. */
+export type Entry = Pick<Row, "weight" | "kg" | "reps" | "drop">;
+/** A day as the website keeps it until it is finished. `cur` is the exercise on screen; `queue` came from a repeated workout. */
+export type WebDraft = Draft & { queue?: string[]; cur?: string | null; entries?: Record<string, Entry>; kept?: Muscle[] };
+
+/** The muscles a workout trained: those with sets, and picked ones that were kept without any. `empty` are left to ask about. */
+export function trainedMuscles(withSets: Muscle[], picked: Muscle[], kept: Muscle[]): { list: Muscle[]; empty: Muscle[] } {
+  if (!withSets.length) return { list: MUSCLES.filter((m) => picked.includes(m)), empty: [] };
+  const has = (m: Muscle) => withSets.includes(m) || kept.includes(m);
+  return { list: MUSCLES.filter((m) => withSets.includes(m) || (picked.includes(m) && has(m))), empty: picked.filter((m) => !has(m)) };
+}
+
 /** "20", "22.5": no trailing zero, as lifters write it. */
 export const numText = (kg: number, unit: Unit) => {
   const n = fromKg(kg, unit);
@@ -244,16 +256,16 @@ export function repeatable(sessions: Session[], muscles: Muscle[], n = 2): Sessi
 
 const DRAFT_DAYS = 14;
 const draftKey = (uid: string, day: string) => `fit-log:${uid}:${day}`;
-export function readDraft(uid: string, day: string): Draft | null {
+export function readDraft(uid: string, day: string): WebDraft | null {
   try {
-    const d = JSON.parse(localStorage.getItem(draftKey(uid, day)) ?? "null") as Draft | null;
+    const d = JSON.parse(localStorage.getItem(draftKey(uid, day)) ?? "null") as WebDraft | null;
     if (!d || !Array.isArray(d.muscles) || !Array.isArray(d.removed) || Date.now() - d.at > DRAFT_DAYS * 86_400_000) return null;
     return d;
   } catch {
     return null;
   }
 }
-export function writeDraft(uid: string, day: string, d: Omit<Draft, "at"> | null) {
+export function writeDraft(uid: string, day: string, d: Omit<WebDraft, "at"> | null) {
   try {
     if (d) localStorage.setItem(draftKey(uid, day), JSON.stringify({ ...d, at: Date.now() }));
     else localStorage.removeItem(draftKey(uid, day));

@@ -3,6 +3,7 @@ import { ArrowUpRight, Flame } from "lucide-react";
 import { CarIcon } from "@/components/progress/race-icons";
 import { Avatar } from "@/components/shell/brand";
 import { fmt, fmtCompact, fmtDate, fmtPct } from "@/lib/format";
+import { GOAL, addDays, daysBetween } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -16,18 +17,36 @@ type Props = {
   place: { position: number; of: number } | null;
   total: number;
   pct: number;
-  logs: number;
+  /** Every day logged, oldest first. */
+  logged: string[];
+  today: string;
   streak: number;
 };
 
 /** Who you are, as a driver's licence: photo, name, place, and your car on the straight to 500K. */
-export function RaceLicence({ name, handle, photo, publicHref, since, place, total, pct, logs, streak }: Props) {
+export function RaceLicence({ name, handle, photo, publicHref, since, place, total, pct, logged, today, streak }: Props) {
+  const done = new Set(logged);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  // Days since the first log, today included.
+  const span = logged.length ? Math.max(logged.length, daysBetween(logged[0], today) + 1) : 0;
   // Phones: long names get smaller type, so no word breaks.
   const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
   const stats = [
-    { label: "Logs", value: fmt(logs) },
-    { label: "Streak", value: `${fmt(streak)}d`, flame: streak > 0 },
-    { label: "To 500K", value: fmtPct(pct) },
+    {
+      label: "Logged",
+      value: fmt(logged.length),
+      tag: span > 0 && `/${fmt(span)}`,
+      say: `${fmt(logged.length)} of ${fmt(span)} days logged`,
+      visual: <span className="block h-full bg-days" style={{ width: `${span ? (logged.length / span) * 100 : 0}%` }} />,
+    },
+    {
+      label: "Streak",
+      value: `${fmt(streak)}d`,
+      flame: streak > 0,
+      say: `Logged ${week.filter((d) => done.has(d)).length} of the last 7 days`,
+      visual: week.map((d) => <span key={d} className={cn("flex-1", done.has(d) ? "bg-days" : "bg-surface-highest", d === today && !done.has(d) && "ring-1 ring-days ring-inset")} />),
+    },
+    { label: "To go", value: fmtCompact(Math.max(0, GOAL - total)), say: `${fmtPct(pct)} of the way to 500K`, visual: <span className="block h-full bg-distance" style={{ width: `${pct}%` }} /> },
   ];
   return (
     <section aria-label="Your account" className="panel-dark overflow-hidden rounded-2xl">
@@ -83,7 +102,11 @@ export function RaceLicence({ name, handle, photo, publicHref, since, place, tot
             <dt className="text-xs text-muted-foreground">{s.label}</dt>
             <dd className="flex items-center gap-1.5 font-race text-[min(1.875rem,7.5vw)] leading-none font-extrabold text-foreground tabular-nums sm:text-5xl">
               {s.value}
+              {s.tag && <span className="-ml-1 self-end text-[0.55em] text-muted-foreground">{s.tag}</span>}
               {s.flame && <Flame className="size-5 shrink-0 text-days sm:size-6" aria-hidden />}
+            </dd>
+            <dd role="img" aria-label={s.say} title={s.say} className={cn("mt-1 flex h-2.5 -skew-x-12 sm:h-3.5", s.label === "Streak" ? "gap-0.5 sm:gap-1" : "bg-surface-highest")}>
+              {s.visual}
             </dd>
           </div>
         ))}
