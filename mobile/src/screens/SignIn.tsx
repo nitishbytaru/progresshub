@@ -36,7 +36,7 @@ export function SignInScreen() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: race.bg }} contentContainerStyle={{ flexGrow: 1, gap: 32, width: '100%', maxWidth: 640, alignSelf: 'center', padding: 24, paddingLeft: 24 + insets.left, paddingRight: 24 + insets.right, paddingTop: insets.top + (short ? 12 : 48), paddingBottom: insets.bottom + 24, justifyContent: 'space-between' }}>
+    <ScrollView showsVerticalScrollIndicator={false} style={{ backgroundColor: race.bg }} contentContainerStyle={{ flexGrow: 1, gap: 32, width: '100%', maxWidth: 640, alignSelf: 'center', padding: 24, paddingLeft: 24 + insets.left, paddingRight: 24 + insets.right, paddingTop: insets.top + (short ? 12 : 48), paddingBottom: insets.bottom + 24, justifyContent: 'space-between' }}>
       <View style={{ gap: 20 }}>
         <Mark />
         <Text accessibilityRole="header" style={{ color: race.text, fontFamily: race.display, fontSize: 56, lineHeight: 64 }}>progresshub</Text>

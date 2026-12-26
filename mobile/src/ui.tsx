@@ -130,7 +130,7 @@ export function Screen({ children, onRefresh: reload, gap = 16, max = 1240 }: { 
   }, [bar]);
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.bg }} keyboardVerticalOffset={header}>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         ref={scroll}
         onScroll={() => scrolled.forEach(look => look())}
         scrollEventThrottle={100}
@@ -353,7 +353,7 @@ export function Sheet({ title, mark, onClose, children }: { title: string; mark?
             {mark ? <View accessible accessibilityRole="header" accessibilityLabel={title} style={{ flexShrink: 1 }}>{mark}</View> : <H style={t.display === 'Barlow-Bold' ? { flexShrink: 1, fontFamily: t.display, fontSize: 26, lineHeight: 32, textTransform: 'uppercase' } : { flexShrink: 1 }}>{title}</H>}
             <IconBtn label="Close" onPress={onClose}><X size={20} color={t.text} /></IconBtn>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: pad, paddingTop: 6, paddingBottom: pad + (short ? insets.bottom : 0), gap: 14 }}>
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: pad, paddingTop: 6, paddingBottom: pad + (short ? insets.bottom : 0), gap: 14 }}>
             {children}
           </ScrollView>
         </View>

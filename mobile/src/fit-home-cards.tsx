@@ -11,6 +11,7 @@ import { MuscleWall, agoText, sinceText } from './muscle-rack';
 import { NextPlate, NextRack } from './next-plate';
 import { BEAM_H, WeightBeam } from './weight-beam';
 import { WeightDial } from './weight-dial';
+import { useSkips } from './skips';
 import { STEEL, useTheme } from './theme';
 import { More, Muted, Sheet, TapCard, useLayout } from './ui';
 
@@ -36,13 +37,17 @@ function Face({ muscle, size, count }: { muscle: Muscle | null; size: number; co
 }
 
 /** What to train next (Coach's session if there is a plan) and how long it has rested. Every muscle's 30 days are behind the tap. */
-export function NextCard({ muscles, session, onPick }: { muscles: Split; session: Session | null; onPick: (m: Muscle) => void }) {
+export function NextCard({ muscles, session: plan, onPick }: { muscles: Split; session: Session | null; onPick: (m: Muscle) => void }) {
   const [open, setOpen] = useState(false);
   const t = useTheme();
   const { wide } = useLayout();
   const [row, setRow] = useState(0);
   const size = wide ? Math.min(260, Math.max(180, row * 0.48)) : 160;
-  const split = rankMuscles(muscles);
+  const { skipped, setSkipped } = useSkips(muscles);
+  const split = rankMuscles(muscles, skipped);
+  // Coach's session without what was skipped. Nothing left of it: the longest rested instead.
+  const planned = plan?.muscles.filter(m => !skipped.includes(m)) ?? [];
+  const session = plan && planned.length ? { ...plan, muscles: planned } : null;
   const nextUp = session?.muscles ?? (split.next ? [split.next] : []);
   const ranked = [...split.ranked].sort((a, b) => Number(nextUp.includes(b.muscle)) - Number(nextUp.includes(a.muscle)));
   const next = nextUp.length > 0 && ranked[0];
@@ -53,7 +58,7 @@ export function NextCard({ muscles, session, onPick }: { muscles: Split; session
   const name = nextUp.length ? nextUp.map(muscleLabel).join(' + ') : 'Your pick';
   // One size for every line, small enough for the longest word.
   const type = Math.min(wide ? 84 : 64, Math.max(80, row - size - 12) / (Math.max(...words.map(w => w.length)) * 0.52), size / (words.length * 1.5));
-  const line = session ? session.when : next ? 'Longest rest' : 'No muscles logged yet';
+  const line = session ? session.when : next ? 'Longest rest' : skipped.length ? 'All skipped' : 'No muscles logged yet';
   const [when, rest] = line.split('. ');
   const spoken = why.map(m => `${muscleLabel(m.muscle)}: ${agoText(m.daysAgo).toLowerCase()}`).join(', ');
   return (
@@ -82,7 +87,7 @@ export function NextCard({ muscles, session, onPick }: { muscles: Split; session
       </TapCard>
       {open ? (
         <Sheet title="Muscles" onClose={() => setOpen(false)}>
-          <MuscleWall ranked={ranked} nextUp={nextUp} onPick={m => { setOpen(false); onPick(m); }} />
+          <MuscleWall ranked={ranked} nextUp={nextUp} skipped={skipped} onSkip={setSkipped} onPick={m => { setOpen(false); onPick(m); }} />
         </Sheet>
       ) : null}
     </>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, Image, Pressable, Text, View, type ViewStyle } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { worksOn } from '../../src/lib/fit-next';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { EXERCISE_PHOTOS } from './exercise-photos';
@@ -138,7 +138,7 @@ export const SLAM_MS = 500;
 const GRIP = 0.16;
 
 /** A plate from the side: one band per muscle with its name stamped down it. Outlined while it's still to do. */
-function SidePlate({ d, width, tall, from, delay, dim }: { d: BarbellDay; width: number; tall: number; from: number; delay: number; dim: boolean }) {
+function SidePlate({ d, width, tall, from, delay, dim, onPress }: { d: BarbellDay; width: number; tall: number; from: number; delay: number; dim: boolean; onPress: () => void }) {
   const t = useTheme();
   // The plate that slams on stops dead against the others, never through them.
   const x = useClank(0, from, delay, delay === SLAM_MS);
@@ -158,6 +158,8 @@ function SidePlate({ d, width, tall, from, delay, dim }: { d: BarbellDay; width:
         );
       })}
       {solid ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 6, borderWidth: 3, borderColor: 'rgba(0,0,0,0.25)' }} /> : null}
+      {/* Screen readers use the row of days under the bar, which says the same. */}
+      <Pressable testID={`plate-${d.day}`} accessible={false} onPress={onPress} style={({ pressed }) => [StyleSheet.absoluteFill, { backgroundColor: pressed ? 'rgba(0,0,0,0.3)' : 'transparent' }]} />
     </Animated.View>
   );
 }
@@ -178,7 +180,7 @@ function Mark({ d }: { d: BarbellDay }) {
 
 /**
  * The week as a loaded barbell, the same as the website's: one plate per session on each sleeve, then the seven days
- * under it. Tap a day to open it.
+ * under it. Tap a plate or a day to open that day's log.
  */
 export function WeekBarbell({ days, goal = 0, highlight = null, empty, slam, onDay }: { days: BarbellDay[]; /** Gym days aimed for: the ones still to do wait on the bar as thin outlines. */ goal?: number; /** This day's plate waits, then slams on from off the screen. */ slam?: string; highlight?: Muscle | null; empty?: ReactNode; onDay: (day: string) => void }) {
   const t = useTheme();
@@ -197,7 +199,7 @@ export function WeekBarbell({ days, goal = 0, highlight = null, empty, slam, onD
   const side = (dir: 1 | -1) => (
     <View style={{ flex: 1, height: tall, gap: 3, alignItems: 'center', overflow: 'hidden', flexDirection: dir < 0 ? 'row-reverse' : 'row' }}>
       <View style={{ width: 8 * k, height: 48 * k, borderRadius: 2, backgroundColor: STEEL }} />
-      {width ? loaded.map((d, i) => <SidePlate key={d.day} d={d} width={plate} tall={tall} from={dir * (d.day === slam ? 420 : 160)} delay={d.day === slam ? SLAM_MS : i * 60} dim={faded(d)} />) : null}
+      {width ? loaded.map((d, i) => <SidePlate key={d.day} d={d} width={plate} tall={tall} from={dir * (d.day === slam ? 420 : 160)} delay={d.day === slam ? SLAM_MS : i * 60} dim={faded(d)} onPress={() => onDay(d.day)} />) : null}
       {width ? Array.from({ length: left }, (_, i) => <View key={`left-${i}`} style={{ width: GHOST * k, height: tall, borderRadius: 4, borderWidth: 1.5, borderColor: STEEL, backgroundColor: t.bg, opacity: highlight ? 0.25 : 0.7 }} />) : null}
     </View>
   );

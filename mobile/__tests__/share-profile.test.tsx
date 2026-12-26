@@ -66,4 +66,11 @@ test('Profile: signing out asks first, and is not in the same box as deleting', 
   const erase = app.root.findAll(n => n.props.accessibilityLabel === 'Erase')[0];
   expect(erase.findAll(n => label(n) === 'Delete account').length).toBeGreaterThan(0);
   expect(erase.findAll(n => label(n) === 'Sign out')).toHaveLength(0);
+  await press(/^Sign out$/);
+  const sure = buttons(/^Sign out$/).at(-1)!;
+  await act(async () => { await sure.props.onPress(); });
+  await settle();
+  expect(out).toHaveBeenCalledWith({ scope: 'local' });
+  expect(buttons(/Google/).length).toBeGreaterThan(0);
+  expect(buttons(/profile/i)).toHaveLength(0);
 });

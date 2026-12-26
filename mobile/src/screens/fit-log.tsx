@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNod
 import { StatusBar, ActivityIndicator, Animated, AppState, BackHandler, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Exercise } from '../../../src/lib/fit-exercises';
+import { EVERYDAY, isCustomKey, type Exercise } from '../../../src/lib/fit-exercises';
 import { buildBlocks, bySet, inUnit, mostUsed, repeatable, rowGap, rowKg, numText, scoreOf, withoutRow, type DaySheet, type Block, type Row, type Session, nextFrom, type DoneSet } from '../../../src/lib/fit-sheet';
-import { LastTime } from '../last-time';
+import { LastTime, SetWords } from '../last-time';
 import { LoadBar, type Plate } from '../load-bar';
 import { headsUp, muscleAlert, weightVerdict, type FlowGoal } from '../../../src/lib/fit-verdict';
 import { addDays, weekStart, type FitLog } from '../../../src/lib/fit-stats';
@@ -14,7 +14,7 @@ import { MonthPicker } from '../calendar';
 import { localToday, useLoad } from '../data';
 import { ExercisePicker } from '../exercise-picker';
 import { MAX_BACK, keepAim, keepUnit, loadFitProfile, loadSheet, loadWeights, readAim, readUnit, savedSheet, type Aim } from '../fit-data';
-import { Big, ExercisePic, LIBRARY, PLATE, SLAM_MS, SessionBar, Slices, Stamp, useClank, WeekBarbell, goalDir, ownExercises, worksOn } from '../fit-kit';
+import { Big, ExercisePic, LIBRARY, PLATE, SLAM_MS, SessionBar, Slices, Stamp, WeekBarbell, goalDir, ownExercises, worksOn } from '../fit-kit';
 import { AimSheet, HOLD_CUTS, HoldTimer, SetSheet, Stepper, gapText, holdText, lighter, setText, stepOf, type HoldBar, type HoldHandle } from '../fit-log-set';
 import { ScaleStep } from '../fit-log-steps';
 import { GymStep } from '../gym-step';
@@ -33,10 +33,12 @@ import { Empty, Tag } from '../visual';
 const dDay = new Intl.DateTimeFormat('en', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const dayName = (d: string) => `${dDay.format(new Date(`${d}T00:00:00Z`))}${d.slice(0, 4) === localToday().slice(0, 4) ? '' : ` ${d.slice(0, 4)}`}`;
 const names = (ms: Muscle[]) => ms.map(muscleLabel).join(' + ');
-/** On a button: at most three names, so they stay readable. */
 const s = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /** Exercises offered before "All exercises". */
 const TILES = 6;
+/** On a phone they are cards to swipe, so there is room for all the everyday ones of a muscle. */
+const CARDS = 16;
+const COMMON = new Set(EVERYDAY);
 
 type Base = { logs: FitLog[]; gymBefore: number; goal: FlowGoal | null; /** Coach's muscles for today. */ plan: Muscle[] };
 
@@ -60,6 +62,7 @@ export function LogDayScreen() {
   const go = (d: string) => { Keyboard.dismiss(); setPicking(false); setDay(d); };
   const arrow = (label: string, off: boolean, to: string, Icon: typeof ChevronLeft) => <View style={{ opacity: off ? 0.3 : 1 }}><IconBtn label={label} onPress={() => !off && go(to)}><Icon size={22} color={t.text} /></IconBtn></View>;
   const [badge, setBadge] = useState<Badge | null>(null);
+  const doing = rail ? undefined : badge?.ex;
   /** One step back inside the day. False when there is none left, and the page itself closes. */
   const stepBack = useRef<() => boolean>(() => false);
   const pick = () => { Keyboard.dismiss(); setPicking(true); };
@@ -71,11 +74,19 @@ export function LogDayScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top + (short ? 4 : rail ? 8 : 0), paddingLeft: insets.left, paddingRight: insets.right }}>
       <StatusBar hidden={short} />
-      {/* Back in the left corner, the weigh-in in the right one, the day between them. The day's arrows need a wide window; on a phone the calendar does their job. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingLeft: rail && !short ? 12 : 4, paddingRight: rail && !short ? 24 : 16 }}>
-        <View style={{ flex: 1, alignItems: 'flex-start' }}>
+      {/* Back in the left corner, the weigh-in in the right one, the day between them. The day's arrows need a wide window; on a phone the calendar does their job.
+          During an exercise a phone shows only its name and moving photo: one tap for how it goes, last time and the best. */}
+      <View key={doing ? 'exercise' : 'day'} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingLeft: rail && !short ? 12 : 4, paddingRight: rail && !short ? 24 : 16 }}>
+        <View style={doing ? { width: 48 } : { flex: 1, alignItems: 'flex-start' }}>
           <IconBtn label="Go back" onPress={() => { if (!stepBack.current()) close(); }}><ArrowLeft size={24} color={t.text} /></IconBtn>
         </View>
+        {doing ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`${doing.it.name}. Show how it moves, last time and your best`} onPress={doing.onPress} style={({ pressed }) => ({ flexGrow: 100, flexShrink: 1, flexBasis: 0, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
+            <View style={{ flex: 1 }}><Stamp header size={28} lines={2}>{doing.it.name}</Stamp></View>
+            <View style={{ padding: 3, borderRadius: 13, backgroundColor: doing.it.color }}><ExercisePic ex={doing.it} width={78} height={52} move /></View>
+          </Pressable>
+        ) : (
+          <>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
           {rail ? earlier : null}
           <Pressable accessibilityRole="button" accessibilityLabel={`${name}. Pick another day`} accessibilityState={{ expanded: picking }} onPress={pick} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, paddingHorizontal: 4 }}>
@@ -84,7 +95,9 @@ export function LogDayScreen() {
           </Pressable>
           {rail ? later : null}
         </View>
-        <View style={{ flex: 1, alignItems: 'flex-end' }}>{badge ? <WeightBadge {...badge} /> : null}</View>
+        <View style={{ flex: 1, alignItems: 'flex-end' }}>{badge ? <WeightBadge kg={badge.kg} unit={badge.unit} onPress={badge.onPress} /> : null}</View>
+          </>
+        )}
       </View>
       {picking ? <Sheet title="Pick a day" onClose={() => setPicking(false)}><MonthPicker value={day} min={first} max={today} onPick={go} /></Sheet> : null}
       {base ? (
@@ -96,7 +109,7 @@ export function LogDayScreen() {
   );
 }
 
-type Badge = { kg: number | null; unit: Unit; onPress: () => void };
+type Badge = { kg: number | null; unit: Unit; onPress: () => void; /** The exercise being done. On a phone it takes the place of the day and the weight. */ ex?: { it: Exercise; onPress: () => void } };
 type OnBadge = (b: Badge | null) => void;
 type StepBack = React.RefObject<() => boolean>;
 type LoaderProps = { stepBack: StepBack; onBadge: OnBadge; uid: string; day: string; today: string; base: Base; onSaved: (l: FitLog) => void; onClose: () => void };
@@ -192,6 +205,8 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
   const [all, setAll] = useState(false);
   const [saying, setSaying] = useState(false);
   const [more, setMore] = useState(false);
+  /** Only this muscle's exercises on the workout page. A way to look, so it is never saved. */
+  const [only0, setOnly] = useState<Muscle | null>(null);
   /** Which exercise the big card shows. */
   const [shown, setShown] = useState(0);
   const [note, setNote] = useState<string | null>(null);
@@ -465,9 +480,9 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
   // ---- What is on the screen
   const inHead = !done && !all && (page !== 'ask' || (w?.gym ?? saved?.gym ?? null) !== null);
   useEffect(() => {
-    onBadge(inHead ? { kg: weighedKg, unit, onPress: () => { Keyboard.dismiss(); setWindow({ kind: 'weight' }); } } : null);
+    onBadge(inHead ? { kg: weighedKg, unit, onPress: () => { Keyboard.dismiss(); setWindow({ kind: 'weight' }); }, ex: ex && { it: ex, onPress: () => { Keyboard.dismiss(); setWindow({ kind: 'about' }); } } } : null);
     return () => onBadge(null);
-  }, [inHead, weighedKg, unit, onBadge]);
+  }, [inHead, weighedKg, unit, onBadge, ex]);
   /** Buttons, with an undo or a problem above them. A bar at the foot of a phone; inside the page (`inline`) where there is room. */
   const bottom = (children: ReactNode, inline = rail, line = true) => (
     <View style={inline ? { gap: 8, width: '100%', maxWidth: 440, alignSelf: 'center' } : { gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 + insets.bottom, borderTopWidth: 1, borderColor: line ? t.line : 'transparent' }}>
@@ -485,8 +500,6 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
     <Windows
       window={window} unit={unit} ex={ex} entry={entry} carry={carry} prev={prev} goal={goal} weighedKg={weighedKg} aims={aims} total={total}
       last={last} best={best} hasSets={Boolean(block)}
-      sets={ex ? bySet(rowsOf(ex.key)).map(rows => ({ rows, pr: rows.some(r => isPr(ex.key, r)) })) : []}
-      onSet={(no, rows) => setWindow({ kind: 'set', no, rows })}
       onUnit={switchUnit}
       onClose={() => setWindow(null)}
       onWeigh={kg => { const then = window?.kind === 'weight' ? window.then : undefined; setWindow(null); if (then) return then(kg); update(() => ({ kg })); sync(); }}
@@ -495,6 +508,7 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
       onSaveSet={rows => { if (window?.kind !== 'set' || !ex) return; const ids = new Set(window.rows.map(r => r.id)); setRows(ex.key, all0 => all0.flatMap(r => (r.id === window.rows[0].id ? rows : ids.has(r.id) ? [] : [r]))); setWindow(null); }}
       onRemoveSet={() => { if (window?.kind === 'set' && ex) { const ids = window.rows.map(r => r.id); takeOff('Set removed', ex.key, rows => ids.reduceRight((rs, id) => withoutRow(rs, id), rows)); } }}
       onRemoveExercise={() => ex && takeOff(`${ex.name} removed`, ex.key, () => [])}
+      onReps={() => setWindow({ kind: 'aim', aim: 'reps' })}
       onLogIt={() => { setWindow(null); if (logSet()) leave(); }}
       onLeaveIt={() => { setEntry(null); setWindow(null); leave(); }}
       onEmpty={did => { if (window?.kind !== 'empty') return; const now = current(); if (did) finish({ kept: [...now.kept, ...window.muscles] }); else finish({ muscles: now.muscles.filter(m => !window.muscles.includes(m)) }); }}
@@ -505,14 +519,14 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
   if (done) return <Saved day={day} today={today} logs={logs} unit={unit} done={done} offline={offline} onRetry={sync} onEdit={onRetry} onClose={onClose} />;
 
   if (all) {
-    return <ExercisePicker all={exercises} unit={unit} muscles={muscles} last={sheet?.last ?? {}} order={mostUsed(sheet)} sets={new Map(blocks.map(b => [b.key, setsOf(b.key)]))} onPick={open} onDone={() => setAll(false)} bottom={insets.bottom} />;
+    return <ExercisePicker all={exercises} unit={unit} muscles={muscles} start={only0 && muscles.length > 1 && muscles.includes(only0) ? only0 : null} last={sheet?.last ?? {}} order={mostUsed(sheet)} sets={new Map(blocks.map(b => [b.key, setsOf(b.key)]))} onPick={open} onDone={() => setAll(false)} bottom={insets.bottom} />;
   }
 
   if (page === 'ask') {
     const answered = w?.gym ?? saved?.gym ?? null;
     return (
       <View key="ask" style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, gap: short ? 12 : 20, justifyContent: rail && !short ? 'center' : 'flex-start', width: '100%', maxWidth: 1000, alignSelf: 'center', padding: pad, paddingTop: short ? 4 : pad, paddingBottom: 24 + insets.bottom }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: short ? 12 : 20, justifyContent: rail && !short ? 'center' : 'flex-start', width: '100%', maxWidth: 1000, alignSelf: 'center', padding: pad, paddingTop: short ? 4 : pad, paddingBottom: 24 + insets.bottom }}>
           <GymStep gym={answered} gymDay={gymDay} week={logs.filter(l => l.gym && l.day >= weekStart(day) && l.day < day).sort((a, b) => a.day.localeCompare(b.day)).map(l => l.muscles)} onPick={g => !busy && pickGym(g)} />
           {busy ? <ActivityIndicator accessibilityLabel="Saving" color={t.accent} /> : null}
         </ScrollView>
@@ -532,7 +546,7 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
     );
     return (
       <View key="muscles" style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, gap: short ? 4 : 20, justifyContent: short ? 'flex-start' : 'center', paddingBottom: 16 + (rail ? insets.bottom : 0), width: '100%', maxWidth: 960, alignSelf: 'center' }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: short ? 4 : 20, justifyContent: short ? 'flex-start' : 'center', paddingBottom: 16 + (rail ? insets.bottom : 0), width: '100%', maxWidth: 960, alignSelf: 'center' }}>
           {/* One quiet line with a set height, so the body stays put when a warning takes its place. */}
           <View accessibilityLiveRegion="polite" style={{ minHeight: 40, paddingHorizontal: 24, justifyContent: 'center' }}>
             <Text accessibilityRole="header" accessibilityLabel={heads || 'What are you training?'} maxFontSizeMultiplier={1.3} style={{ color: heads ? t.text : t.muted, fontFamily: t.body, fontSize: 15, lineHeight: 20, textAlign: 'center' }}>{heads || (muscles.length ? '' : 'Tap what you train')}</Text>
@@ -552,20 +566,20 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
     const sets = bySet(block?.rows ?? []);
     const no = entry.drop ? sets.length : sets.length + 1;
     // As large as the screen allows, so the thumb has room to turn it.
-    const dial = short ? Math.round(Math.max(150, Math.min(250, screenH * 0.58))) : rail ? Math.round(Math.min(380, screenW * 0.42, screenH * 0.42)) : Math.round(Math.max(170, Math.min(250, screenW * 0.6, screenH * 0.27)));
+    const dial = short ? Math.round(Math.max(150, Math.min(250, screenH * 0.58))) : rail ? Math.round(Math.min(380, screenW * 0.42, screenH * 0.42)) : screenH >= 760 ? Math.round(Math.min(330, screenW - 32 - 124, screenH * 0.36)) : Math.round(Math.max(170, Math.min(250, screenW * 0.6, screenH * 0.27)));
     const others = [...blocks.map(b => b.key), ...(w?.queue ?? [])].filter((k, i, a) => k !== ex.key && a.indexOf(k) === i && byKey.has(k));
     const weighted = !ex.bodyweight || entry.weight !== '' || adding === ex.key;
     const timer = ex.timed && !byHand;
     const reps = Number(entry.reps) || 0;
     const offer = w?.short?.key === ex.key && !entry.drop ? { label: `Finish ${w.short.left} ${w.short.left === 1 ? 'rep' : 'reps'} lighter`, onPress: drop } : undefined;
-    const doneLabel = `${s(sets.length, 'set')} done: ${sets.map(rows => rows.map(x => setText({ reps: Number(x.reps), kg: rowKg(x, unit) }, unit, ex)).join(' + ')).join(', ')}. Show or change them`;
     const aside = { pointerEvents: holding ? ('none' as const) : ('auto' as const), importantForAccessibility: holding ? ('no-hide-descendants' as const) : ('auto' as const) };
     const small = sets.length > 0 || timer;
+    const roomy = !rail && screenH >= 760;
     /** As many sets as a day can hold. */
     const full = sets.length >= 30 && !entry.drop;
     const addWeight = () => setEntry({ weight: numText(Math.max(...(last?.sets ?? []).map(x => x.kg), 0), unit) === '0' ? String(unit === 'lb' ? 10 : 5) : numText(Math.max(...(last?.sets ?? []).map(x => x.kg)), unit), kg: undefined });
     const weight = <Stepper inputRef={weightField} label={`${ex.bodyweight ? 'Added weight' : 'Weight'} in ${unit}`} text={entry.weight} step={stepOf(unit)} max={unit === 'lb' ? 1320 : 600} decimal zero={!ex.bodyweight} empty={ex.bodyweight ? 'BW' : '–'} under={<Muted>{ex.bodyweight ? `+ ${unit}` : unit}</Muted>} onText={v => { setAdding(ex.key); setEntry({ weight: v, kg: undefined }); }} />;
-    const photo = short ? 96 : rail ? (small ? 200 : 260) : small && screenH < 760 ? 108 : small ? 138 : 156;
+    const photo = short ? 96 : small ? 200 : 260;
     const next: Plate = { Icon: ArrowRight, label: sets.length ? 'Next exercise' : 'Other exercise', short: sets.length ? 'Next' : 'Other', onPress: leave };
     const actions = holding ? (
       <LoadBar label={holding.label} quiet={holding.label !== 'Done'} onPress={() => hold.current?.stop()} left={holding.extra ? { Icon: Plus, label: `Add ${holding.extra} s`, short: `${holding.extra} s`, onPress: () => hold.current?.longer() } : undefined} />
@@ -581,9 +595,10 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
     // phone, beside each other when there is width. The pieces stay the same ones, so a running hold survives a rotation.
     return (
       <View key="set" style={{ flex: 1 }}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, flexDirection: side ? 'row' : 'column', alignItems: side ? 'center' : 'stretch', gap: side ? 0 : 14, paddingBottom: rail ? 12 + insets.bottom : 14, justifyContent: side || tall ? 'center' : 'flex-start' }}>
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, flexDirection: side ? 'row' : 'column', alignItems: side ? 'center' : 'stretch', gap: side ? 0 : 14, paddingBottom: rail ? 12 + insets.bottom : 14, justifyContent: roomy ? 'space-evenly' : 'center' }}>
           <View style={{ width: short ? '34%' : wide ? '40%' : '100%', gap: rail && !short ? 24 : 14, alignSelf: side ? 'flex-start' : 'center', maxWidth: rail ? 640 : undefined }}>
-          {others.length ? (
+          {/* On a phone the name and photo are in the top row, and the other exercises one step back. */}
+          {rail && others.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }} style={{ flexGrow: 0 }}>
               {others.map(k => (
                 <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Switch to ${byKey.get(k)!.name}, ${s(setsOf(k), 'set')} done`} onPress={() => open(byKey.get(k)!)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
@@ -592,34 +607,26 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
               ))}
             </ScrollView>
           ) : null}
-          <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}. ${last ? `Last time ${last.sets.map(x => setText(x, unit, ex)).join(', ')}. ` : ''}Show how it moves and your best`} onPress={() => { Keyboard.dismiss(); setWindow({ kind: 'about' }); }} android_ripple={{ color: t.soft }} style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            {/* Larger until the first set is in, then the marks need the room. */}
-            <View style={{ alignSelf: 'flex-start', padding: 3, borderRadius: 11, backgroundColor: ex.color }}><ExercisePic ex={ex} width={photo} height={Math.round(photo / 1.5)} move /></View>
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1, gap: 4 }}>
-              <Stamp header size={rail && !short ? 36 : 26} lines={2}>{ex.name}</Stamp>
-            </View>
-            <More /></View>
-          </Pressable>
-          {last ? (
-            <LastTime
-              key={`last-${ex.key}`} ex={ex} unit={unit} last={{ day: last.day, sets: bySet(last.sets) }} done={sets.map(piecesOf)} at={no - 1}
-              live={full ? null : [...(entry.drop ? piecesOf(sets.at(-1) ?? []) : []), ...piecesOf([{ ...entry, id: '', done: false }])]}
-              doneLabel={doneLabel} onPress={sets.length ? () => { Keyboard.dismiss(); setWindow({ kind: 'sets' }); } : undefined}
-            />
+          {rail ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}. ${last ? `Last time ${last.sets.map(x => setText(x, unit, ex)).join(', ')}. ` : ''}Show how it moves and your best`} onPress={() => { Keyboard.dismiss(); setWindow({ kind: 'about' }); }} android_ripple={{ color: t.soft }} style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              {/* Larger until the first set is in, then the marks need the room. */}
+              <View style={{ alignSelf: 'flex-start', padding: 3, borderRadius: 11, backgroundColor: ex.color }}><ExercisePic ex={ex} width={photo} height={Math.round(photo / 1.5)} move /></View>
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1, gap: 4 }}>
+                <Stamp header size={rail && !short ? 36 : 26} lines={2}>{ex.name}</Stamp>
+              </View>
+              <More /></View>
+            </Pressable>
           ) : null}
-          {/* Last time's strip already says today's sets. */}
-          {sets.length && !last ? (
-            <SetRow
-              key={ex.key} color={ex.color} strokes={strokesOf(ex.key)}
-              text={sets.at(-1)!.map(x => setText({ reps: Number(x.reps), kg: rowKg(x, unit) }, unit, ex))}
-              label={doneLabel}
-              onPress={() => { Keyboard.dismiss(); setWindow({ kind: 'sets' }); }}
-              offer={offer}
+          {last || sets.length ? (
+            <LastTime
+              key={`last-${ex.key}`} ex={ex} unit={unit} last={last ? bySet(last.sets) : []} done={sets.map(piecesOf)} at={no - 1}
+              live={full ? null : [...(entry.drop ? piecesOf(sets.at(-1) ?? []) : []), ...piecesOf([{ ...entry, id: '', done: false }])]}
+              onSet={i => { Keyboard.dismiss(); setWindow({ kind: 'set', no: i + 1, rows: sets[i] }); }}
             />
           ) : null}
           </View>
-          <View style={{ width: short ? '66%' : wide ? '55%' : '100%', maxWidth: wide ? 560 : tall ? 640 : undefined, alignSelf: short ? 'flex-start' : 'center', marginTop: rail ? 0 : 'auto', marginBottom: timer && !rail ? 'auto' : 0, gap: rail && !short ? 20 : 8, paddingLeft: short ? 8 : 16, paddingRight: 16, flexDirection: short ? 'row' : 'column', alignItems: short ? 'center' : 'stretch', justifyContent: 'center' }}>
-          <View style={{ gap: 8, width: short ? '62%' : '100%' }}>
+          <View style={{ width: short ? '66%' : wide ? '55%' : '100%', maxWidth: wide ? 560 : tall ? 640 : undefined, alignSelf: short ? 'flex-start' : 'center', gap: rail && !short ? 20 : 8, paddingLeft: short ? 8 : 16, paddingRight: 16, flexDirection: short ? 'row' : 'column', alignItems: short ? 'center' : 'stretch', justifyContent: 'center' }}>
+          <View style={{ gap: roomy ? 32 : 8, width: short ? '62%' : '100%' }}>
             {full ? <Muted style={{ textAlign: 'center', paddingVertical: 32 }}>30 sets is the most</Muted> : timer ? (
               <>
                 {weighted && !rail ? <View {...aside} style={{ alignSelf: 'center', width: 230, opacity: holding ? 0 : 1 }}>{weight}</View> : !weighted ? <View {...aside} style={{ alignItems: 'center', opacity: holding ? 0 : 1 }}><Link label="Add weight" onPress={addWeight} /></View> : null}
@@ -627,18 +634,14 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
               </>
             ) : (
               <>
-                <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Stamp size={28}>{entry.drop ? `Set ${no}, lighter` : `Set ${no}`}</Stamp>
-                  {entry.drop ? <Link label="Skip" onPress={() => setEntry(null)} /> : last && offer ? <Offer {...offer} /> : ex.timed ? (weighted ? null : <Link label="Add weight" onPress={addWeight} />) : (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`${aims.reps} reps per set. Change it for every exercise`} onPress={() => { Keyboard.dismiss(); setWindow({ kind: 'aim', aim: 'reps' }); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                      <Muted>{`of ${aims.reps} reps`}</Muted><ChevronRight size={16} color={t.muted} />
-                    </Pressable>
-                  )}
-                </View>
+                {/* The button already says which set this is, so there is a line here only when there is a choice to make. */}
+                {entry.drop ? (
+                  <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Stamp size={28}>{`Set ${no}, lighter`}</Stamp><Link label="Skip" onPress={() => setEntry(null)} /></View>
+                ) : offer ? <View style={{ alignItems: 'center' }}><Offer {...offer} /></View> : ex.timed && !weighted ? <View style={{ alignItems: 'center' }}><Link label="Add weight" onPress={addWeight} /></View> : null}
                 {ex.timed ? (
                   <Stepper inputRef={repsField} label="Seconds" text={entry.reps} step={5} max={3600} onText={v => setEntry({ reps: v })} under={<Muted>seconds</Muted>} />
                 ) : (
-                  <RepDial key={`${ex.key}-${no}-${entry.drop ? 'drop' : ''}`} inputRef={repsField} size={dial} color={ex.color} aim={aims.reps} before={entry.drop ? (sets.at(-1) ?? []).map(x => ({ reps: Number(x.reps), kg: rowKg(x, unit) })) : []} kg={rowKg(entry, unit)} label="Reps" print={rowKg(entry, unit) > 0 ? `${numText(rowKg(entry, unit), unit)} ${unit}`.toUpperCase() : undefined} text={entry.reps} onText={v => setEntry({ reps: v })} />
+                  <RepDial key={`${ex.key}-${no}-${entry.drop ? 'drop' : ''}`} inputRef={repsField} size={dial} color={ex.color} aim={aims.reps} before={entry.drop ? (sets.at(-1) ?? []).map(x => ({ reps: Number(x.reps), kg: rowKg(x, unit) })) : []} kg={rowKg(entry, unit)} label="Reps" print="REPS" text={entry.reps} onText={v => setEntry({ reps: v })} />
                 )}
                 {weighted && !rail ? <View style={{ alignSelf: 'center', width: 250 }}>{weight}</View> : null}
               </>
@@ -658,10 +661,16 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
 
   // ---- The workout: what is done, and what comes next
   const queue = (w?.queue ?? []).flatMap(k => byKey.get(k) ?? []);
-  const pool = exercises.filter(e => !blocks.some(b => b.key === e.key) && !queue.includes(e) && (!muscles.length || withArmParts(muscles).includes(e.muscle)));
+  const only = only0 && muscles.length > 1 && muscles.includes(only0) ? only0 : null;
+  const seen = (e?: Exercise) => !only || (e !== undefined && withArmParts([only]).includes(e.muscle));
+  const doneSeen = blocks.filter(b => seen(byKey.get(b.key)));
+  const pool = exercises.filter(e => seen(e) && !blocks.some(b => b.key === e.key) && !queue.includes(e) && (!muscles.length || withArmParts(muscles).includes(e.muscle)));
   // The ones you do most, first.
-  const fresh = [...pool].sort(mostUsed(sheet));
-  const next = [...queue, ...(muscles.length > 1 ? spread(fresh, muscles) : fresh)].slice(0, Math.max(TILES, queue.length));
+  const ranked = [...pool].sort(mostUsed(sheet));
+  // The cards are the everyday ones, yours and what you have done; the rest is behind "All exercises".
+  const fresh = rail ? ranked : ranked.filter(e => COMMON.has(e.name) || isCustomKey(e.key) || sheet?.last[e.key]);
+  const queued = queue.filter(seen);
+  const next = [...queued, ...(muscles.length > 1 && !only ? spread(fresh, muscles) : fresh)].slice(0, Math.max(rail ? TILES : CARDS, queued.length));
   const again = sheet && !blocks.length && !queue.length ? repeatable(sheet.sessions, withArmParts(muscles), 1)[0] : undefined;
   const card = next[Math.min(shown, next.length - 1)] as Exercise | undefined;
   // One thing to do next: the exercise on the card, then, once there are sets, finishing.
@@ -671,6 +680,9 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
     : { label: 'All exercises', onPress: () => setAll(true) };
   const short3 = muscles.length > 2 ? `${muscleLabel(muscles[0])} + ${muscles.length - 1}` : names(muscles) || 'Muscles';
   const from = (fn: () => void) => () => { setMore(false); fn(); };
+  // One muscle at a time, once there are several: their names above everything they sort.
+  const several = muscles.length > 1;
+  const tabs = several ? <MuscleTabs muscles={muscles} only={only} onPick={setOnly} /> : null;
   const finishBar = bottom(
     <>
           {offline && w?.pending !== false ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><View style={{ flex: 1 }}>{carry === null && w?.kg == null ? <Tag Icon={Scale} label="Weigh in to save" say="Weigh in to save this" /> : <Tag Icon={Smartphone} label="On this phone" say="No signal. Kept on this phone." />}</View>{carry === null && w?.kg == null ? null : <Link label="Try again" onPress={sync} />}</View> : null}
@@ -685,11 +697,12 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
   return (
     <View key="session" style={{ flex: 1 }}>
       {/* With width to spare, today's workout stands on the left and what to do next on the right. */}
-      <ScrollView contentContainerStyle={{ flexGrow: 1, flexDirection: side ? 'row' : 'column', justifyContent: rail ? 'flex-start' : 'center', gap: side ? 0 : 24, paddingTop: rail ? 0 : 12, paddingHorizontal: side ? pad - 12 : pad, paddingBottom: 18 + (side ? insets.bottom : 0) }}>
-        <View style={{ gap: 18, width: short ? '40%' : side ? '36%' : '100%', paddingHorizontal: side ? 12 : 0 }}>
-        {total ? (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, flexDirection: side ? 'row' : 'column', justifyContent: rail ? 'flex-start' : 'space-evenly', gap: side ? 0 : 16, paddingTop: rail ? 0 : 12, paddingHorizontal: side ? pad - 12 : pad, paddingBottom: 18 + (side ? insets.bottom : 0) }}>
+        {side ? null : tabs}
+        {side || doneSeen.length ? <View style={{ gap: 18, width: short ? '40%' : side ? '36%' : '100%', paddingHorizontal: side ? 12 : 0 }}>
+        {doneSeen.length ? (
           <View style={{ gap: 6 }}>
-            {rail ? blocks.map(b => {
+            {rail ? doneSeen.map(b => {
               const e = byKey.get(b.key);
               return (
                 <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={`${e?.name ?? 'Deleted exercise'}, ${s(setsOf(b.key), 'set')}. Open it`} disabled={!e} onPress={() => e && open(e)} android_ripple={{ color: t.soft }} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -702,12 +715,12 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
             }) : (
               // One row on a phone, however long the workout gets.
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -pad }} contentContainerStyle={{ gap: 12, paddingHorizontal: pad - 4 }}>
-                {blocks.map(b => {
+                {doneSeen.map(b => {
                   const e = byKey.get(b.key);
                   return (
                     <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={`${e?.name ?? 'Deleted exercise'}, ${s(setsOf(b.key), 'set')}. Open it`} disabled={!e} onPress={() => e && open(e)} style={({ pressed }) => ({ minWidth: 80, alignItems: 'center', gap: 5, opacity: pressed ? 0.7 : 1 })}>
-                      <View style={{ padding: 2, borderRadius: 32, backgroundColor: e?.color ?? STEEL }}>{e ? <ExercisePic ex={e} width={56} height={56} round /> : <View style={{ width: 56, height: 56 }} />}</View>
-                      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ maxWidth: 84, color: t.muted, fontFamily: t.bold, fontSize: 12 }}>{e?.name ?? 'Deleted'}</Text>
+                      <View style={{ padding: 3, borderRadius: 38, backgroundColor: e?.color ?? STEEL }}>{e ? <ExercisePic ex={e} width={70} height={70} round /> : <View style={{ width: 70, height: 70 }} />}</View>
+                      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ maxWidth: 92, color: t.muted, fontFamily: t.bold, fontSize: 13 }}>{e?.name ?? 'Deleted'}</Text>
                       <Tally strokes={strokesOf(b.key)} color={e?.color ?? STEEL} height={20} most={10} />
                     </Pressable>
                   );
@@ -717,15 +730,16 @@ function LogDay({ stepBack, onBadge, uid, day, today, logs, gymBefore, goal, pla
           </View>
         ) : null}
         {side ? finishBar : null}
-        </View>
+        </View> : null}
         <View style={{ gap: 18, width: short ? '60%' : side ? '64%' : '100%', paddingHorizontal: side ? 12 : 0 }}>
+        {side ? tabs : null}
         {!known ? (
           failed ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ flex: 1 }}><Muted>Your sets didn't load.</Muted></View><Link label="Try again" onPress={onRetry} /></View>
           ) : <ActivityIndicator accessibilityLabel="Loading your sets" color={t.accent} style={{ margin: 24 }} />
         ) : (
           rail ? <Tiles list={next} unit={unit} last={sheet?.last ?? {}} onPick={open} />
-            : <Deck key={next.map(e => e.key).join()} list={next} at={shown} unit={unit} last={sheet?.last ?? {}} tall={screenH - insets.top - insets.bottom - (total ? 400 : 290)} onShow={setShown} onPick={open} />
+            : <Deck key={next.map(e => e.key).join()} list={next} at={shown} unit={unit} last={sheet?.last ?? {}} tall={screenH - insets.top - insets.bottom - (doneSeen.length ? 410 : 290) - (several ? 50 : 0)} onShow={setShown} onPick={open} />
         )}
         </View>
       </ScrollView>
@@ -757,23 +771,6 @@ function Offer({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-/** The sets so far on one line: chalk marks and the last set. A tap lists them all. A new set drops its numbers in. */
-function SetRow({ strokes, color, text, label, onPress, offer }: { strokes: Stroke[]; color: string; text: string[]; label: string; onPress: () => void; offer?: { label: string; onPress: () => void } }) {
-  const t = useTheme();
-  const [was] = useState(strokes.length);
-  const drop = useClank(0, strokes.length > was ? -26 : 0);
-  return (
-    <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} android_ripple={{ color: t.soft }} style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ flex: 1 }}><Tally strokes={strokes} color={color} most={offer ? 10 : 25} /></View>
-        {offer ? null : <Animated.View style={{ transform: [{ translateY: drop }] }}><Big size={24}>{text.join(' + ')}</Big></Animated.View>}
-        {offer ? null : <More />}
-      </Pressable>
-      {offer ? <Offer {...offer} /> : null}
-    </View>
-  );
-}
-
 /** Takes turns between the picked muscles, so chest and triceps both show among the first few. */
 function spread(list: Exercise[], muscles: Muscle[]): Exercise[] {
   const lanes = muscles.map(m => list.filter(e => withArmParts([m]).includes(e.muscle)));
@@ -802,6 +799,28 @@ function WeightBadge({ kg, unit, onPress }: { kg: number | null; unit: Unit; onP
   );
 }
 
+/** The day's muscles by name, to show the exercises of one of them. The picked one is chalk, over a line in its plate's colour. */
+function MuscleTabs({ muscles, only, onPick }: { muscles: Muscle[]; only: Muscle | null; onPick: (m: Muscle | null) => void }) {
+  const t = useTheme();
+  const tab = (m: Muscle | null) => {
+    const on = only === m;
+    return (
+      <Pressable key={m ?? 'all'} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={m ? `Show ${muscleLabel(m)} only` : 'Show all muscles'} hitSlop={{ left: 10, right: 10 }} onPress={() => onPick(m)} style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+        <View style={{ alignSelf: 'flex-start', gap: 5 }}>
+          <Stamp size={22} color={on ? t.text : t.muted}>{m ? muscleLabel(m) : 'All'}</Stamp>
+          <View style={{ height: 3, borderRadius: 2, backgroundColor: on ? (m ? PLATE[m].fill : t.text) : 'transparent' }} />
+        </View>
+      </Pressable>
+    );
+  };
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ gap: 20, paddingHorizontal: 16 }}>
+      {tab(null)}
+      {muscles.map(tab)}
+    </ScrollView>
+  );
+}
+
 /** One choice in the More window: its picture and a few words. */
 function MoreRow({ label, title, left, onPress }: { label: string; title: string; left: ReactNode; onPress: () => void }) {
   const t = useTheme();
@@ -820,7 +839,7 @@ function Deck({ list, at, unit, last, tall, onShow, onPick }: { list: Exercise[]
   const { width } = useLayout();
   const w = width - 32 - (list.length > 1 ? 36 : 0);
   const step = w + 14;
-  const photo = Math.round(Math.max(150, Math.min(w * 0.75, tall - 100)));
+  const photo = Math.round(Math.max(150, Math.min(w, tall - 100)));
   useEffect(() => onShow(0), [onShow]);
   return (
     <ScrollView
@@ -835,9 +854,10 @@ function Deck({ list, at, unit, last, tall, onShow, onPick }: { list: Exercise[]
               <ExercisePic ex={e} width={w} height={photo} move={i === at} />
               <View style={{ height: 6, backgroundColor: PLATE[e.muscle].fill }} />
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, paddingTop: 16, opacity: i === at ? 1 : 0 }}>
+            {/* Always room for a name of two lines, so the page stays put when the cards change. */}
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, paddingTop: 16, minHeight: 88, opacity: i === at ? 1 : 0 }}>
               <View style={{ flex: 1 }}><Stamp size={30} lines={2}>{e.name}</Stamp></View>
-              {was ? <Big size={26} color={t.muted}>{setText(was, unit, e)}</Big> : null}
+              {was ? <SetWords parts={[was]} ex={e} unit={unit} size={26} color={t.muted} /> : null}
             </View>
           </Pressable>
         );
@@ -875,45 +895,24 @@ type Window =
   | { kind: 'weight'; then?: (kg: number) => void }
   | { kind: 'aim'; aim: Aim }
   | { kind: 'set'; no: number; rows: Row[] }
-  | { kind: 'about' | 'unlogged' | 'rest' | 'sets' }
+  | { kind: 'about' | 'unlogged' | 'rest' }
   | { kind: 'empty'; muscles: Muscle[] };
 type WindowsProps = {
   window: Window | null; unit: Unit; ex?: Exercise; entry: Entry | null; carry: number | null; prev: FitLog | null; goal: FlowGoal | null; weighedKg: number | null; aims: Record<Aim, number>; total: number;
-  last?: DaySheet['last'][string]; best: number; hasSets: boolean; sets: { rows: Row[]; pr: boolean }[]; onSet: (no: number, rows: Row[]) => void;
-  onUnit: (u: Unit) => void; onClose: () => void; onWeigh: (kg: number) => void; onAim: (a: Aim, n: number) => void; onRest: () => void; onSaveSet: (rows: Row[]) => void; onRemoveSet: () => void; onRemoveExercise: () => void; onLogIt: () => void; onLeaveIt: () => void; onEmpty: (did: boolean) => void;
+  last?: DaySheet['last'][string]; best: number; hasSets: boolean;
+  onUnit: (u: Unit) => void; onClose: () => void; onWeigh: (kg: number) => void; onAim: (a: Aim, n: number) => void; onRest: () => void; onSaveSet: (rows: Row[]) => void; onRemoveSet: () => void; onRemoveExercise: () => void; onLogIt: () => void; onLeaveIt: () => void; onEmpty: (did: boolean) => void; onReps: () => void;
 };
 /** Everything that opens over the page. */
-function Windows({ window, unit, ex, entry, carry, prev, goal, weighedKg, aims, total, last, best, hasSets, sets, onSet, onUnit, onClose, onWeigh, onAim, onRest, onSaveSet, onRemoveSet, onRemoveExercise, onLogIt, onLeaveIt, onEmpty }: WindowsProps) {
+function Windows({ window, unit, ex, entry, carry, prev, goal, weighedKg, aims, total, last, best, hasSets, onUnit, onClose, onWeigh, onAim, onRest, onSaveSet, onRemoveSet, onRemoveExercise, onLogIt, onLeaveIt, onEmpty, onReps }: WindowsProps) {
   switch (window?.kind) {
     case 'weight':
       return <WeighSheet start={weighedKg ?? carry} unit={unit} prev={prev} goal={goal} onUnit={onUnit} onWeigh={onWeigh} onClose={onClose} />;
     case 'aim':
       return <AimSheet aim={window.aim} color={ex?.color} value={window.aim === 'hold' ? Number(entry?.reps) || aims.hold : aims.reps} onPick={n => onAim(window.aim, n)} onClose={onClose} />;
-    case 'sets':
-      return ex ? (
-        <Sheet title={ex.name} onClose={onClose}>
-          <View>
-            {sets.map(({ rows, pr }, i) => {
-              const parts = rows.map(r => ({ reps: Number(r.reps), kg: rowKg(r, unit) }));
-              const text = parts.map(p => setText(p, unit, ex)).join(' + ');
-              return (
-                <View key={rows[0].id}>
-                  {i ? <Rule /> : null}
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Set ${i + 1}: ${text}${pr ? ', new record' : ''}. Change it`} onPress={() => onSet(i + 1, rows)} android_ripple={{ color: 'rgba(127,127,127,0.25)' }} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                    <RepPlate size={44} parts={parts} of={ex.timed ? aims.hold : aims.reps} cuts={ex.timed ? HOLD_CUTS : undefined} color={ex.color}><Big size={14} color={pr ? ex.color : undefined}>{pr ? 'PR' : String(i + 1)}</Big></RepPlate>
-                    <View style={{ flex: 1 }}><Big size={24}>{text}</Big></View>
-                    <More />
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-        </Sheet>
-      ) : null;
     case 'set':
       return <SetSheet title={`Set ${window.no}`} ex={ex} aim={ex?.timed ? aims.hold : aims.reps} rows={window.rows} unit={unit} onSave={onSaveSet} onRemove={onRemoveSet} onClose={onClose} />;
     case 'about':
-      return ex ? <AboutSheet ex={ex} aim={ex.timed ? aims.hold : aims.reps} unit={unit} last={last} best={best} onRemove={hasSets ? onRemoveExercise : undefined} onClose={onClose} /> : null;
+      return ex ? <AboutSheet ex={ex} aim={ex.timed ? aims.hold : aims.reps} unit={unit} last={last} best={best} onReps={ex.timed ? undefined : onReps} onRemove={hasSets ? onRemoveExercise : undefined} onClose={onClose} /> : null;
     case 'unlogged':
       return entry ? (
         <Sheet title="Not logged yet" onClose={onClose}>
@@ -965,13 +964,13 @@ function WeighSheet({ start, unit, prev, goal, onUnit, onWeigh, onClose }: { sta
     <Sheet title="Weigh in" onClose={onClose}>
       <ScaleStep text={text} value={kg === null ? fromKg(start ?? 70, unit) : fromKg(kg, unit)} unit={unit} min={min} max={max} revealed={touched} verdict={weightVerdict(delta, goal ?? 'maintain')} delta={delta === null ? null : fromKg(delta, unit)} since={prev ? dayName(prev.day) : null} dir={goalDir(goal)} onText={type} onValue={v => type(v.toFixed(1))} onUnit={u => { if (kg !== null) setText0(fmtWeight(kg, u)); onUnit(u); }} onEnter={save} />
       {note ? <Text accessibilityRole="alert" style={{ color: t.text, fontFamily: t.bold, fontSize: 14 }}>{note}</Text> : null}
-      <Btn label="Weigh in" onPress={save} />
     </Sheet>
   );
 }
 
 /** Behind an exercise's name: how it moves, last time, and the best so far. */
-function AboutSheet({ ex, aim, unit, last, best, onRemove, onClose }: { ex: Exercise; aim: number; unit: Unit; last?: DaySheet['last'][string]; best: number; onRemove?: () => void; onClose: () => void }) {
+function AboutSheet({ ex, aim, unit, last, best, onReps, onRemove, onClose }: { ex: Exercise; /** Opens the reps a full set has. Not for holds. */ onReps?: () => void; aim: number; unit: Unit; last?: DaySheet['last'][string]; best: number; onRemove?: () => void; onClose: () => void }) {
+  const t = useTheme();
   const [width, setWidth] = useState(0);
   return (
     <Sheet title={ex.name} onClose={onClose}>
@@ -990,6 +989,14 @@ function AboutSheet({ ex, aim, unit, last, best, onRemove, onClose }: { ex: Exer
         ) : null}
       </Stat>
       {best ? <><Rule /><Stat main label={ex.timed ? 'Longest hold' : 'Best, for one rep'} value={ex.timed ? holdText(best) : `${numText(best, unit)} ${unit}`} /></> : null}
+      {onReps ? (
+        <>
+          <Rule />
+          <Pressable accessibilityRole="button" accessibilityLabel={`${aim} reps per set. Change it for every exercise`} onPress={onReps} android_ripple={{ color: t.soft }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ flex: 1 }}><Muted>Reps per set</Muted></View><Big size={22}>{String(aim)}</Big><More />
+          </Pressable>
+        </>
+      ) : null}
       {onRemove ? <Btn kind="outline" label="Remove today's sets" accessibilityLabel={`Remove today's sets of ${ex.name}`} onPress={onRemove} /> : null}
     </Sheet>
   );
@@ -1025,7 +1032,7 @@ function Saved({ day, today, logs, unit, done, offline, onRetry, onEdit, onClose
   );
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, flexDirection: short ? 'row' : 'column', alignItems: 'center', justifyContent: 'center', gap: short ? 0 : rail ? 40 : 24, padding: 20 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, flexDirection: short ? 'row' : 'column', alignItems: 'center', justifyContent: 'center', gap: short ? 0 : rail ? 40 : 24, padding: 20 }}>
         {done.gym ? <Animated.View pointerEvents="none" style={{ width: short ? '55%' : '100%', maxWidth: 640, transform: [{ translateY: jolt }] }}><WeekBarbell days={week} slam={day} onDay={() => undefined} /></Animated.View> : <Moon size={72} color={STEEL} />}
         <View style={{ width: short ? '45%' : '100%', alignItems: 'center', gap: short ? 12 : 24 }}>
         <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', gap: 6 }}>

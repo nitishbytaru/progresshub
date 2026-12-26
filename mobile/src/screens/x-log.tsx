@@ -101,7 +101,7 @@ function LogForm({ tight, uid, entries, bottom, onDone, onChange, onShare }: For
     const lap = laps(withDeltas([...entries.filter(e => e.date !== date), { date, total: saved.total }].sort((a, b) => a.date.localeCompare(b.date)))).get(date);
     return (
       <View style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 16 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 16 }}>
           <View style={{ width: 72, height: 72, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accent }}><Check size={40} color={t.accentInk} strokeWidth={3} /></View>
           <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ color: t.text, fontFamily: t.bold, fontSize: 20, textAlign: 'center' }}>{saved.crossed ? `You passed ${fmtCompact(saved.crossed)}!` : `Saved ${date === today ? 'today' : fmtDateShort(date)}`}</Text>
           {saved.gain === null ? (
@@ -135,7 +135,7 @@ function LogForm({ tight, uid, entries, bottom, onDone, onChange, onShare }: For
           <View style={{ flex: 1 }}>{actions}</View>
         </View>
       ) : null}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: 1000, alignSelf: 'center', padding: rail && !short ? 24 : 16, paddingTop: rail && !short ? 28 : 4, paddingBottom: rail ? 16 + bottom : 16 }}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: 1000, alignSelf: 'center', padding: rail && !short ? 24 : 16, paddingTop: rail && !short ? 28 : 4, paddingBottom: rail ? 16 + bottom : 16 }}>
         <Cols gap={rail && !short ? 48 : 24}>
         <View style={{ gap: short ? 10 : 18 }}>
         {tight ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

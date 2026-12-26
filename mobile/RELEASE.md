@@ -33,7 +33,8 @@
     - [x] Check links to the X site: its main address is the landing page now, and the app is at `/analytics`
 - [x] Merge the `android-app` branch into `main`. That deploys the website. Last merged 2026-12-23, with the new chooser page.
 - [x] App round of 2026-12-25: Fit cards and windows redrawn, logging as a screen, tap-the-body muscle picker, one exercise at a time, sharp moving photos, the app reopens on the half used last
-- [ ] Not checked yet: the 2026-12-25 screens on a tablet, in pounds, and without a weight goal
+- [x] App round of 2026-12-26: scrolling weigh-in scale, set blocks, muscle filter and search, Skip in Train next, new exercises, no scrollbars, sign out in the sample app
+- [ ] Not checked yet: the 2026-12-25 and 2026-12-26 screens on a tablet, in pounds, and without a weight goal
 - [x] App round of 2026-12-23: live workout logging, calmer screens, streak chain, gym days calendar, plain labels, no mascot, tablet and sideways layouts
 - [ ] Back up the upload key somewhere off the laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
 - [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it, but the domain has no MX records (checked 2026-12-21), so mail sent there bounces.

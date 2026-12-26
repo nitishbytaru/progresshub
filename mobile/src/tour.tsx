@@ -148,7 +148,7 @@ export function Tour({ offer }: { offer: boolean }) {
       <Modal visible={at !== null} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={finish}>
         <View style={{ flex: 1, justifyContent: 'center', padding: 16, paddingTop: 16 + insets.top, paddingBottom: 16 + insets.bottom, backgroundColor: 'rgba(0,0,0,0.88)' }}>
           {at ? (
-            <ScrollView style={{ flexGrow: 0, width: '100%', maxWidth: 440, alignSelf: 'center', borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14 }}>
+            <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0, width: '100%', maxWidth: 440, alignSelf: 'center', borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <View accessible accessibilityLabel={`Step ${step! + 1} of ${STEPS.length}`} style={{ flexDirection: 'row', gap: 6 }}>
                   {STEPS.map((s, i) => <View key={s.title} style={{ width: i === step ? 20 : 6, height: 6, borderRadius: 3, backgroundColor: i === step ? TOUR : i < step! ? t.text : t.track }} />)}

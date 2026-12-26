@@ -35,27 +35,35 @@ const ROWS: ExerciseRow[] = [
   ["deadlift", "Deadlift", "back", "compound"], ["pullup", "Pull-up", "back", "compound", true],
   ["lat-pulldown", "Lat pulldown", "back", "compound"], ["barbell-row", "Barbell row", "back", "compound"],
   ["db-row", "One-arm dumbbell row", "back", "compound"], ["seated-row", "Seated cable row", "back", "compound"],
-  ["tbar-row", "T-bar row", "back", "compound"], ["face-pull", "Face pull", "back", "isolation"],
+  ["tbar-row", "T-bar row", "back", "compound"],
   ["straight-arm-pulldown", "Straight-arm pulldown", "back", "isolation"], ["hyperextension", "Back extension", "back", "isolation", true],
   ["ohp", "Overhead press", "shoulders", "compound"], ["db-shoulder-press", "Dumbbell shoulder press", "shoulders", "compound"],
   ["arnold-press", "Arnold press", "shoulders", "compound"], ["lateral-raise", "Lateral raise", "shoulders", "isolation"],
   ["front-raise", "Front raise", "shoulders", "isolation"], ["rear-delt-fly", "Rear delt fly", "shoulders", "isolation"],
+  ["face-pull", "Face pull", "shoulders", "isolation"], ["front-plate-raise", "Front plate raise", "shoulders", "isolation"],
   ["upright-row", "Upright row", "shoulders", "compound"], ["shrug", "Shrugs", "shoulders", "isolation"],
   ["barbell-curl", "Barbell curl", "biceps", "isolation"], ["db-curl", "Dumbbell curl", "biceps", "isolation"],
   ["hammer-curl", "Hammer curl", "biceps", "isolation"], ["preacher-curl", "Preacher curl", "biceps", "isolation"],
   ["incline-curl", "Incline dumbbell curl", "biceps", "isolation"], ["cable-curl", "Cable curl", "biceps", "isolation"],
   ["concentration-curl", "Concentration curl", "biceps", "isolation"], ["chinup", "Chin-up", "biceps", "compound", true],
-  ["pushdown", "Triceps pushdown", "triceps", "isolation"], ["skullcrusher", "Skull crusher", "triceps", "isolation"],
+  ["pushdown", "Triceps pushdown", "triceps", "isolation"],
+  ["high-pulley-rope-extension", "High-pulley overhead rope triceps extension", "triceps", "isolation"],
+  ["cable-rope-overhead-triceps-extension", "Low-pulley overhead rope triceps extension", "triceps", "isolation"],
+  ["skullcrusher", "Skull crusher", "triceps", "isolation"],
   ["overhead-ext", "Overhead triceps extension", "triceps", "isolation"], ["close-grip-bench", "Close-grip bench press", "triceps", "compound"],
   ["dips-triceps", "Triceps dips", "triceps", "compound", true], ["kickback", "Triceps kickback", "triceps", "isolation"],
   ["diamond-pushup", "Diamond push-up", "triceps", "compound", true],
-  ["squat", "Back squat", "legs", "compound"], ["front-squat", "Front squat", "legs", "compound"],
+  ["squat", "Back squat", "legs", "compound"], ["standing-lunge", "Standing lunge", "legs", "compound"],
+  ["front-squat", "Front squat", "legs", "compound"],
   ["leg-press", "Leg press", "legs", "compound"], ["rdl", "Romanian deadlift", "legs", "compound"],
   ["lunge", "Walking lunge", "legs", "compound"], ["bulgarian-split", "Bulgarian split squat", "legs", "compound"],
   ["leg-extension", "Leg extension", "legs", "isolation"], ["leg-curl", "Leg curl", "legs", "isolation"],
   ["calf-raise", "Calf raise", "legs", "isolation", true], ["hip-thrust", "Hip thrust", "legs", "compound"],
   ["goblet-squat", "Goblet squat", "legs", "compound", true], ["hack-squat", "Hack squat", "legs", "compound"],
   // Added later: new rows go at the end, so every exercise keeps its shade.
+  // The first abs cards (user request, 2026-12-26).
+  ["plank", "Plank", "abs", "isolation", true, true], ["cross-body-crunch", "Cross-body crunch", "abs", "compound", true],
+  ["mountain-climber", "Mountain climber", "abs", "compound", true],
   ["crunch", "Crunch", "abs", "isolation", true], ["cable-crunch", "Cable crunch", "abs", "isolation"],
   ["hanging-leg-raise", "Hanging leg raise", "abs", "isolation", true], ["lying-leg-raise", "Lying leg raise", "abs", "isolation", true],
   ["russian-twist", "Russian twist", "abs", "isolation", true], ["ab-wheel", "Ab wheel rollout", "abs", "compound", true],
@@ -63,8 +71,7 @@ const ROWS: ExerciseRow[] = [
   ["reverse-crunch", "Reverse crunch", "abs", "isolation", true], ["decline-crunch", "Decline crunch", "abs", "isolation", true],
   ["ez-bar-curl", "EZ-bar curl (curved bar)", "biceps", "isolation"], ["reverse-lat-pulldown", "Reverse-grip lat pulldown", "back", "compound"],
   ["machine-row", "Machine row (Hammer Strength)", "back", "compound"],
-  ["plank", "Plank", "abs", "isolation", true, true], ["side-plank", "Side plank", "abs", "isolation", true, true],
-  ["mountain-climber", "Mountain climber", "abs", "compound", true],
+  ["side-plank", "Side plank", "abs", "isolation", true, true],
 ];
 
 /**
@@ -86,6 +93,9 @@ const shader = () => {
 };
 export const EXERCISE_INK = "#141414";
 
+/** Exercises with no photos of their own show the same move from another one. */
+const SAME_PHOTOS: Record<string, string> = { "standing-lunge": "dumbbell-lunge" };
+
 const shade = shader();
 export const EXERCISES: Exercise[] = [...ROWS, ...MORE].map(
   ([key, name, muscle, kind, bodyweight, timed]) => ({
@@ -96,7 +106,7 @@ export const EXERCISES: Exercise[] = [...ROWS, ...MORE].map(
     bodyweight,
     timed,
     color: shade(muscle),
-    image: `/fit/exercises/${key}`,
+    image: `/fit/exercises/${SAME_PHOTOS[key] ?? key}`,
   }),
 );
 /** Names of the everyday exercises. */
@@ -119,7 +129,7 @@ const MOVES = new Set("curl press row pulldown pushdown pullup chinup pushup rai
 const joinedUp = (name: string) => plain(name.toLowerCase().replace(/\b(pull|push|chin|sit|step)[\s-]?(up|down)s?\b/g, "$1$2").replace(/\bflyes\b/g, "fly")).split(" ");
 const WORDS = EXERCISES.map((e, i) => ({ e, words: joinedUp(e.name), everyday: i < ROWS.length }));
 /** Shown when no name comes close: a well-known exercise for the same muscle. */
-const TYPICAL: Partial<Record<Muscle, string>> = { arms: "barbell-curl" };
+const TYPICAL: Partial<Record<Muscle, string>> = { arms: "barbell-curl", abs: "crunch" };
 for (const e of EXERCISES) TYPICAL[e.muscle] ??= e.key;
 /**
  * Photos for an exercise of your own: the built-in one with the same words, else the closest name (same movement, the same
