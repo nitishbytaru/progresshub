@@ -1,6 +1,6 @@
 # Releasing progresshub on Google Play
 
-**Status on 2027-01-01: 1.0.0 (2) is out to the internal testers, and nothing is sent for review.** Left: test Google sign-in from the Play version, the BillDesk merchant check and the closed test.
+**Status on 2027-01-01: 1.0.0 (2) is out to the internal testers, and the closed test is in Google's review.** Left: 12 testers for 14 days and the BillDesk merchant check.
 
 ## Done
 
@@ -28,8 +28,8 @@
 - [ ] Not checked yet: the 2026-12-25 and 2026-12-26 screens on a tablet, in pounds, and without a weight goal
 - [x] App round of 2026-12-23: live workout logging, calmer screens, streak chain, gym days calendar, plain labels, no mascot, tablet and sideways layouts
 - [x] Upload key backed up off the laptop (2027-01-01). Never commit it here
-- [x] Mailbox support@progresshub.space set up in Resend (2027-01-01). Receiving is not tested yet: send it one email
-- [ ] Remove `progresshub://auth` from Supabase → Authentication → Redirect URLs. It is listed (checked 2027-01-01) and the app no longer uses it
+- [x] Mailbox support@progresshub.space set up in Resend (2027-01-01). Mail to the domain arrives (tested with reviewer@ the same day)
+- [x] `progresshub://auth` removed from Supabase → Authentication → Redirect URLs (2027-01-01)
 - [x] Check on a phone. Offline on 2026-12-24 with airplane mode: a set logged with no signal survives a restart and is sent once back online. TalkBack was checked on the tablet the same day.
 - [x] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
 - [x] Banner redrawn to match the start screen (`store/feature-1024x500.png`)
@@ -42,9 +42,10 @@
 - [x] One-time product `data_export`, "Export data", $1.99, active since 2027-01-01. Add yourself under License testing to try it without paying. Sales outside India wait for the BillDesk check.
 - [x] Internal testing: 1.0.0 (2) released on 2027-01-01 to the 8-person list. The next upload needs `versionCode` 3
 - [x] Google Cloud (project `progresshub-514018`): Android clients added on 2027-01-01 for all three Play signing keys: "progresshub Play classical", "progresshub Play post-quantum" and "progresshub Play previous key". Google says changes can take from five minutes to a few hours
-- [ ] Test Google sign-in from the Play-installed build
+- [x] Google sign-in works (confirmed by the user, 2027-01-01)
 - [x] Reviewer login created, sample data loaded, saved under Sign-in details (2027-01-01). Run `store/reviewer-data.sql` again before a review so the days end yesterday
 - [x] Store listing saved: texts, icon, banner, phone and tablet screenshots. Icon and banner are labelled as made with AI. All App content forms are saved (2027-01-01)
+- [x] Closed test (Alpha) submitted for review on 2027-01-01: 1.0.0 (2), all countries, the 8-person list, with the store listing and App content. Reviewer email sign-in tested first
 - [ ] If the Play account is personal and was created after November 13, 2023: closed test with 12 testers opted in for 14 days in a row, then apply for production
 
 The first Android client uses the upload key's SHA-1: `52:92:5E:BB:E3:19:8C:29:F7:E3:D8:7E:60:63:2B:FB:5C:ED:71:E3`. Leave the web client alone; the website and Supabase use it.
