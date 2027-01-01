@@ -4,6 +4,7 @@ import { fmt, fmtDate, fmtPct } from '../../../src/lib/format';
 import { GOAL, addDays, streak, type DayRow } from '../../../src/lib/progress';
 import { validateDisplayName } from '../../../src/lib/validation';
 import { AccountEnd } from '../account-end';
+import { ExportRow } from '../export-row';
 import { Avatar, forgetMe } from '../avatar';
 import { OFFLINE, localToday, useLoad } from '../data';
 import { API_URL } from '../env';
@@ -174,6 +175,8 @@ export function ProfileScreen() {
               <Rule />
             </>
           ) : null}
+          <ExportRow />
+          <Rule />
           <SettingRow icon={Shield} label="Privacy policy" end="web" onPress={() => Linking.openURL(`${API_URL}/privacy`)} />
         </View>
         <AccountEnd />

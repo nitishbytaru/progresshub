@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy policy"
-      intro="Covers the progresshub Android app, progresshub.space and progresshub fit. Last updated December 24, 2026."
+      intro="Covers the progresshub Android app, progresshub.space and progresshub fit. Last updated January 1, 2027."
     >
       <LegalSection title="What we collect">
         <ul>
@@ -17,6 +17,7 @@ export default function PrivacyPage() {
           <li><strong>Fit:</strong> the body weight, gym days, sets, meals, height, birth year, sex, goal and diet you choose to enter, and your messages to the coach.</li>
           <li><strong>Reports:</strong> what you reported and when, if you report a creator or a coach reply.</li>
           <li><strong>Messaging bots (optional):</strong> your Telegram ID or WhatsApp number if you link one, and the messages you send the bot.</li>
+          <li><strong>Purchases:</strong> Google Play takes the payment in the Android app. We never see your card details.</li>
           <li><strong>Website visits:</strong> the website uses Google Analytics and Vercel Analytics. The Android app has no analytics, ads or tracking.</li>
         </ul>
       </LegalSection>
@@ -33,7 +34,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Supabase:</strong> sign-in and database.</li>
           <li><strong>Vercel:</strong> hosting.</li>
-          <li><strong>Google:</strong> sign-in, and analytics on the website.</li>
+          <li><strong>Google:</strong> sign-in, payments in the Android app, and analytics on the website.</li>
           <li><strong>Groq:</strong> AI. It receives your coach and bot messages and any workout or meal you ask it to read, plus the training and food details needed to answer. We don&apos;t send your name, email or handle with them.</li>
           <li><strong>Your browser&apos;s speech service:</strong> only if you tap Speak on the website. It turns your voice into text, and in Chrome the audio can go to Google. We never receive or keep the audio.</li>
           <li><strong>Telegram and Meta (WhatsApp):</strong> only if you link a bot.</li>
@@ -45,6 +46,7 @@ export default function PrivacyPage() {
           We keep your data until you delete it. You can delete your account and everything in it from the app or the website at any
           time: <Link href="/delete-account">how to delete your account</Link>.
         </p>
+        <p>You can also email us for a copy of your data, free of charge.</p>
       </LegalSection>
       <LegalSection title="Health">
         <p>progresshub fit shows estimates for general fitness. It isn&apos;t medical advice, and it isn&apos;t a medical device.</p>

@@ -8,6 +8,7 @@ import { KG_PER_LB, fmtWeight, type Unit, fromKg } from '../../../src/lib/fit-un
 import { fmt } from '../../../src/lib/format';
 import { FIT_CLEAR_CONFIRM_WORD } from '../../../src/lib/validation';
 import { AccountEnd } from '../account-end';
+import { ExportRow } from '../export-row';
 import { useMe } from '../avatar';
 import { Balance } from '../balance';
 import { YearPicker } from '../calendar';
@@ -247,6 +248,8 @@ export function MeScreen() {
           <View accessibilityLabel="Your profile" style={{ borderWidth: 1, borderColor: t.line, borderRadius: 16, overflow: 'hidden' }}>
             {rows.map(row => <View key={row.label}><SettingRow {...row} /><Rule /></View>)}
             <TelegramRow product="fit" />
+            <Rule />
+            <ExportRow />
             <Rule />
             <SettingRow icon={Shield} label="Privacy policy" end="web" onPress={() => Linking.openURL(`${API_URL}/privacy`)} />
           </View>

@@ -19,6 +19,12 @@ export async function signInWithGoogle() {
   if (error) throw error;
 }
 
+/** Email and password, for accounts we made ourselves (Google's reviewers). Nobody can sign up this way in the app. */
+export async function signInWithEmail(email: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw error;
+}
+
 type AuthValue = { session: Session | null; ready: boolean };
 
 const AuthContext = createContext<AuthValue>({ session: null, ready: false });

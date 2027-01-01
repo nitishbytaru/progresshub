@@ -47,11 +47,12 @@
 
 ## 2. Publishing
 
-- [ ] Play Console → Create app: `progresshub`, App, Free
+- [ ] Play Console → Create app: `progresshub: 500K & fit`, App, Free, with the export as the one thing for sale (user decision, 2027-01-01). Once published, a free app can't become a paid download.
+- [ ] Payments profile, then Monetize → Products → One-time products: ID `data_export`, name "Export data", $1.99, active. The button says "Export isn't on sale yet" until this exists. Add yourself under License testing to try it without paying.
 - [ ] Testing → Internal testing: upload the `.aab` and add yourself as a tester
 - [ ] Play Console → App signing: copy the SHA-1 under "App signing key certificate". In Google Cloud → Credentials, create a second Android client with it and `space.progresshub.app`. Play re-signs the app, so sign-in fails with error 10 in the Play version until this exists.
 - [ ] Test Google sign-in from the Play-installed build
-- [ ] Make a Google test account with sample logs for Play's reviewers
+- [ ] Reviewer login: in Supabase → Authentication → Users add `reviewer@progresshub.space` (auto confirm), run `store/reviewer-data.sql`, and put the email and password in Play Console → App access with the note "On the first screen tap Sign in with email"
 - [ ] Fill in the store listing (`store/listing.md`, `store/`) and the App content forms
 - [ ] If the Play account is personal and was created after November 13, 2023: closed test with 12 testers opted in for 14 days in a row, then apply for production
 
@@ -79,7 +80,7 @@ Upload `app/build/outputs/bundle/release/app-release.aab`. Raise `versionCode` i
 |---|---|
 | Privacy policy | https://x.progresshub.space/privacy |
 | Account deletion URL | https://x.progresshub.space/delete-account |
-| App access | Sign-in required. Give a Google test account with sample logs and no 2-step verification |
+| App access | Sign-in required. `reviewer@progresshub.space`, through "Sign in with email" on the first screen |
 | Ads | None |
 | Target audience | 13 and over |
 | Health apps | Fitness: activity, nutrition and weight tracking. Not a medical device |

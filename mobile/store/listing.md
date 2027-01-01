@@ -27,6 +27,9 @@ PROGRESSHUB FIT
 • Calorie and protein targets from your own details
 • A weekly plan, and an AI coach you can ask about it
 
+EXPORT (one-time purchase)
+• All your logs as spreadsheets in one file, as often as you like
+
 YOUR DATA
 You type in every number; progresshub never connects to your X account. Make your profile private at any time. Delete your account and all its data from inside the app. No ads.
 
