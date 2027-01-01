@@ -207,7 +207,8 @@ export function Btn({ label, accessibilityLabel, onPress, busy, disabled, kind =
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      // Always a label: without one, Android keeps saying "busy" after the spinner is gone.
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: Boolean(disabled || busy), busy: Boolean(busy) }}
       onPress={onPress}
       disabled={busy || disabled}

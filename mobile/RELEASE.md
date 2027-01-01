@@ -1,15 +1,6 @@
 # Releasing progresshub on Google Play
 
-**Status on 2026-12-25: listing on Play is the next job.** The website is live. The app was redesigned on 2026-12-25, so it needs a new `.aab` and new screenshots first. Nothing has been uploaded to Play yet.
-
-**Next session, in this order**
-
-1. Look at the new screens on the tablet, then a new `.aab` and new screenshots (Claude; needs the phone plugged in and unlocked, and the tablet charged)
-2. Upload key backup and the support mailbox (you)
-3. Play Console: create the app, upload the `.aab`, fill in the forms (you, with the texts and answers below)
-4. The second Google client from Play's SHA-1, then test sign-in from the Play version (both)
-
-**Have ready:** a Google Play developer account (one-time $25 fee and an identity check, which can take days), and a spare Google account for Play's reviewers.
+**Status on 2027-01-01: 1.0.0 (2) is out to the internal testers, and nothing is sent for review.** Left: test Google sign-in from the Play version, the BillDesk merchant check and the closed test.
 
 ## Done
 
@@ -36,24 +27,24 @@
 - [x] App round of 2026-12-26: scrolling weigh-in scale, set blocks, muscle filter and search, Skip in Train next, new exercises, no scrollbars, sign out in the sample app
 - [ ] Not checked yet: the 2026-12-25 and 2026-12-26 screens on a tablet, in pounds, and without a weight goal
 - [x] App round of 2026-12-23: live workout logging, calmer screens, streak chain, gym days calendar, plain labels, no mascot, tablet and sideways layouts
-- [ ] Back up the upload key somewhere off the laptop: `~/progresshub-upload-key.jks` and `mobile/android/keystore.properties`. Never commit either.
-- [ ] Create the mailbox support@progresshub.space, or change `SUPPORT_EMAIL` in `src/components/shell/legal-page.tsx` and `store/listing.md`. The live privacy page already shows it, but the domain has no MX records (checked 2026-12-21), so mail sent there bounces.
-- [ ] Remove `progresshub://auth` from Supabase → Authentication → Redirect URLs if it was added. The app no longer uses it.
+- [x] Upload key backed up off the laptop (2027-01-01). Never commit it here
+- [x] Mailbox support@progresshub.space set up in Resend (2027-01-01). Receiving is not tested yet: send it one email
+- [ ] Remove `progresshub://auth` from Supabase → Authentication → Redirect URLs. It is listed (checked 2027-01-01) and the app no longer uses it
 - [x] Check on a phone. Offline on 2026-12-24 with airplane mode: a set logged with no signal survives a restart and is sent once back online. TalkBack was checked on the tablet the same day.
 - [x] Read the privacy page and the answers under "Play Console → App content", and update both if the changes collect new data
 - [x] Banner redrawn to match the start screen (`store/feature-1024x500.png`)
-- [ ] Retake the screenshots: the app changed on 2026-12-25. The last ones are from 2026-12-24, with sample data: eight for phones in `store/screenshots/`, eight for tablets in `store/screenshots/tablet/` (upload the same eight for the 7-inch and the 10-inch slot). To retake: install the debug build with `./gradlew :app:installDebug -Psample` (`space.progresshub.app.dev`, beside the real app; without `-Psample` it replaces the real app), serve it with `SAMPLE_DATA=1 npx react-native start`, and crop to at most a 2:1 shape.
-- [ ] Build the `.aab` again. The file built on 2026-12-24 is out of date since the redesign of 2026-12-25. The version stays 1.0.0 (1) until the first upload. The website part that "Say it or paste it" needs is live. Build again whenever anything under `mobile/` or `src/lib` changes.
+- [x] Screenshots retaken on 2027-01-01 with sample data: eight for phones in `store/screenshots/` (9:16), eight for tablets in `store/screenshots/tablet/` (16:9, the same eight for 7-inch and 10-inch). To retake: install the debug build with `./gradlew :app:installDebug -Psample` (`space.progresshub.app.dev`, beside the real app; without `-Psample` it replaces the real app), serve it with `SAMPLE_DATA=1 npx react-native start`, and make them 9:16 or 16:9, the only shapes Play takes.
+- [x] `.aab` built on 2027-01-01: version 1.0.0 (2). Build again, with a higher `versionCode`, whenever anything under `mobile/` or `src/lib` changes
 
 ## 2. Publishing
 
-- [ ] Play Console → Create app: `progresshub: 500K & fit`, App, Free, with the export as the one thing for sale (user decision, 2027-01-01). Once published, a free app can't become a paid download.
-- [ ] Payments profile, then Monetize → Products → One-time products: ID `data_export`, name "Export data", $1.99, active. The button says "Export isn't on sale yet" until this exists. Add yourself under License testing to try it without paying.
-- [ ] Testing → Internal testing: upload the `.aab` and add yourself as a tester
-- [ ] Play Console → App signing: copy the SHA-1 under "App signing key certificate". In Google Cloud → Credentials, create a second Android client with it and `space.progresshub.app`. Play re-signs the app, so sign-in fails with error 10 in the Play version until this exists.
+- [x] Play Console app created: `progresshub: 500K & fit`, Free, with the export as the one thing for sale (user decision, 2027-01-01). Once published, a free app can't become a paid download
+- [x] One-time product `data_export`, "Export data", $1.99, active since 2027-01-01. Add yourself under License testing to try it without paying. Sales outside India wait for the BillDesk check.
+- [x] Internal testing: 1.0.0 (2) released on 2027-01-01 to the 8-person list. The next upload needs `versionCode` 3
+- [x] Google Cloud (project `progresshub-514018`): Android clients added on 2027-01-01 for all three Play signing keys: "progresshub Play classical", "progresshub Play post-quantum" and "progresshub Play previous key". Google says changes can take from five minutes to a few hours
 - [ ] Test Google sign-in from the Play-installed build
-- [ ] Reviewer login: in Supabase → Authentication → Users add `reviewer@progresshub.space` (auto confirm), run `store/reviewer-data.sql`, and put the email and password in Play Console → App access with the note "On the first screen tap Sign in with email"
-- [ ] Fill in the store listing (`store/listing.md`, `store/`) and the App content forms
+- [x] Reviewer login created, sample data loaded, saved under Sign-in details (2027-01-01). Run `store/reviewer-data.sql` again before a review so the days end yesterday
+- [x] Store listing saved: texts, icon, banner, phone and tablet screenshots. Icon and banner are labelled as made with AI. All App content forms are saved (2027-01-01)
 - [ ] If the Play account is personal and was created after November 13, 2023: closed test with 12 testers opted in for 14 days in a row, then apply for production
 
 The first Android client uses the upload key's SHA-1: `52:92:5E:BB:E3:19:8C:29:F7:E3:D8:7E:60:63:2B:FB:5C:ED:71:E3`. Leave the web client alone; the website and Supabase use it.

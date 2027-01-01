@@ -100,7 +100,7 @@ function XFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Every tab carries the log button in its corner. */
+/** Home and every X tab carry the log button in the corner. */
 const xBar = (p: BottomTabBarProps) => (p.descriptors[p.state.routes[p.state.index].key].options.tabBarPosition === 'left' ? <Rail {...p} on="X" theme={race} account="Profile" /> : <BottomTabBar {...p} />);
 const fitBar = (p: BottomTabBarProps) => (p.descriptors[p.state.routes[p.state.index].key].options.tabBarPosition === 'left' ? <Rail {...p} on="Fit" theme={plates} account="Me" /> : <BottomTabBar {...p} />);
 type TabLayout = { children: React.ReactNode; route: { name: string }; navigation: any };
@@ -113,8 +113,8 @@ function XTab({ children, route, navigation }: TabLayout) {
 function FitTab({ children, route, navigation }: TabLayout) {
   const { rail } = useLayout();
   const bar = useMemo(() => (rail ? null : <TopBar on="Fit" theme={plates} account="Me" navigation={navigation} />), [rail, navigation]);
-  // Food has a "+" on every meal; the button would cover one.
-  return <PageBar.Provider value={bar}><WithLogPlate on="Fit" bare={route.name === 'Food'}>{children}</WithLogPlate></PageBar.Provider>;
+  // The button would cover a meal's "+" on Food, and Send on Coach.
+  return <PageBar.Provider value={bar}><WithLogPlate on="Fit" bare={route.name !== 'Home'}>{children}</WithLogPlate></PageBar.Provider>;
 }
 const xLayout = (p: TabLayout) => <XTab {...p} />;
 const fitLayout = (p: TabLayout) => <FitTab {...p} />;
